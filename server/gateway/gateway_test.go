@@ -3,6 +3,7 @@ package gateway
 import (
 	"bufio"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -13,14 +14,40 @@ import (
 )
 
 const testToken = "0123456789abcdef0123456789abcdef"
+const testBackendToken = "abcdef0123456789abcdef0123456789"
 
-func newTestGateway(t *testing.T, backend string, mutate func(*Config)) *Gateway {
+func newUnixBackend(t *testing.T, handler http.Handler) string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "token")
-	if err := os.WriteFile(path, []byte(testToken+"\n"), 0600); err != nil {
+	socket := filepath.Join(t.TempDir(), "backend.sock")
+	listener, err := net.Listen("unix", socket)
+	if err != nil {
 		t.Fatal(err)
 	}
-	cfg := Config{ListenAddr: "127.0.0.1:7869", BackendURL: backend, TokenFile: path, MaxBodyBytes: 1024, MaxInFlight: 2}
+	if err := os.Chmod(socket, 0o770); err != nil {
+		t.Fatal(err)
+	}
+	server := &http.Server{Handler: handler}
+	go func() { _ = server.Serve(listener) }()
+	t.Cleanup(func() { _ = server.Close() })
+	return socket
+}
+
+func newTestGateway(t *testing.T, backendSocket string, mutate func(*Config)) *Gateway {
+	t.Helper()
+	dir := t.TempDir()
+	tokenPath := filepath.Join(dir, "client-token")
+	backendTokenPath := filepath.Join(dir, "engine-token")
+	if err := os.WriteFile(tokenPath, []byte(testToken+"\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(backendTokenPath, []byte(testBackendToken+"\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cfg := Config{
+		ListenAddr: "127.0.0.1:7869", BackendSocket: backendSocket,
+		BackendTokenFile: backendTokenPath, TokenFile: tokenPath,
+		MaxBodyBytes: 1024, MaxInFlight: 2,
+	}
 	if mutate != nil {
 		mutate(&cfg)
 	}
@@ -50,35 +77,59 @@ func TestSafeDefaultsAndConfigurationGuards(t *testing.T) {
 	if cfg.ListenAddr != "127.0.0.1:7869" || cfg.MaxInFlight < 1 || cfg.MaxBodyBytes <= 0 {
 		t.Fatalf("unsafe defaults: %+v", cfg)
 	}
-	backend := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
-	defer backend.Close()
-	path := filepath.Join(t.TempDir(), "token")
-	if err := os.WriteFile(path, []byte(testToken), 0600); err != nil {
+	dir := t.TempDir()
+	clientToken := filepath.Join(dir, "client-token")
+	engineToken := filepath.Join(dir, "engine-token")
+	if err := os.WriteFile(clientToken, []byte(testToken), 0600); err != nil {
 		t.Fatal(err)
 	}
-	cfg.TokenFile, cfg.BackendURL, cfg.ListenAddr = path, backend.URL, "0.0.0.0:7869"
+	if err := os.WriteFile(engineToken, []byte(testBackendToken), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cfg.TokenFile, cfg.BackendTokenFile = clientToken, engineToken
+	cfg.BackendSocket = newUnixBackend(t, http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	cfg.ListenAddr = "0.0.0.0:7869"
 	if _, err := New(cfg); err == nil || !strings.Contains(err.Error(), "require TLS") {
 		t.Fatalf("remote bind accepted without TLS: %v", err)
 	}
-	cfg.ListenAddr, cfg.BackendURL = "127.0.0.1:7869", "http://example.com:8081"
+	cfg.ListenAddr, cfg.BackendSocket = "127.0.0.1:7869", "relative.sock"
 	if _, err := New(cfg); err == nil {
-		t.Fatal("non-loopback backend accepted")
+		t.Fatal("relative backend socket path accepted")
 	}
-	cfg.BackendURL = "http://localhost:8081"
+	cfg.BackendSocket = filepath.Join(dir, "missing.sock")
 	if _, err := New(cfg); err == nil {
-		t.Fatal("DNS backend accepted")
+		t.Fatal("missing backend socket accepted")
+	}
+	wrongType := filepath.Join(dir, "not-a-socket")
+	if err := os.WriteFile(wrongType, []byte("file"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cfg.BackendSocket = wrongType
+	if _, err := New(cfg); err == nil {
+		t.Fatal("regular file accepted as backend socket")
+	}
+	worldSocket := newUnixBackend(t, http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	if err := os.Chmod(worldSocket, 0o777); err != nil {
+		t.Fatal(err)
+	}
+	cfg.BackendSocket = worldSocket
+	if _, err := New(cfg); err == nil {
+		t.Fatal("world-accessible backend socket accepted")
 	}
 }
 
 func TestTokenMustBeStrongPrivateRegularFile(t *testing.T) {
-	backend := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
-	defer backend.Close()
+	backend := newUnixBackend(t, http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	dir := t.TempDir()
 	weak := filepath.Join(dir, "weak")
 	if err := os.WriteFile(weak, []byte("short"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	cfg := Config{ListenAddr: "127.0.0.1:7869", BackendURL: backend.URL, TokenFile: weak, MaxInFlight: 1}
+	backendToken := filepath.Join(dir, "backend-token")
+	if err := os.WriteFile(backendToken, []byte(testBackendToken), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cfg := Config{ListenAddr: "127.0.0.1:7869", BackendSocket: backend, BackendTokenFile: backendToken, TokenFile: weak, MaxInFlight: 1}
 	if _, err := New(cfg); err == nil {
 		t.Fatal("weak token accepted")
 	}
@@ -101,8 +152,11 @@ func TestTokenMustBeStrongPrivateRegularFile(t *testing.T) {
 }
 
 func TestAuthenticatedRouteAllowlistAndHeaderIsolation(t *testing.T) {
-	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		for _, h := range []string{"Authorization", "Proxy-Authorization", "Cookie", "X-Api-Key", "X-Forwarded-For", "Forwarded"} {
+	backend := newUnixBackend(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer "+testBackendToken {
+			t.Errorf("backend authentication token missing or incorrect")
+		}
+		for _, h := range []string{"Proxy-Authorization", "Cookie", "X-Api-Key", "X-Forwarded-For", "Forwarded"} {
 			if r.Header.Get(h) != "" {
 				t.Errorf("forwarded sensitive header %s", h)
 			}
@@ -111,10 +165,12 @@ func TestAuthenticatedRouteAllowlistAndHeaderIsolation(t *testing.T) {
 			t.Errorf("upstream path=%s", r.URL.Path)
 		}
 		w.Header().Set("Set-Cookie", "backend=secret")
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+		w.Header().Set("Access-Control-Expose-Headers", "X-Private")
 		w.WriteHeader(http.StatusOK)
 	}))
-	defer backend.Close()
-	g := newTestGateway(t, backend.URL, nil)
+	g := newTestGateway(t, backend, nil)
 	unauth := call(g, http.MethodGet, "/v1/models", "", "Bearer wrong-token-value-xxxxxxxx")
 	if unauth.Code != http.StatusUnauthorized {
 		t.Fatalf("unauthorized status=%d", unauth.Code)
@@ -122,6 +178,10 @@ func TestAuthenticatedRouteAllowlistAndHeaderIsolation(t *testing.T) {
 	unknown := call(g, http.MethodGet, "/admin", "", "Bearer "+testToken)
 	if unknown.Code != http.StatusNotFound {
 		t.Fatalf("unknown route status=%d", unknown.Code)
+	}
+	query := call(g, http.MethodGet, "/v1/models?format=full", "", "Bearer "+testToken)
+	if query.Code != http.StatusBadRequest {
+		t.Fatalf("query parameter status=%d", query.Code)
 	}
 	wrong := call(g, http.MethodPost, "/v1/models", "{}", "Bearer "+testToken)
 	if wrong.Code != http.StatusMethodNotAllowed || wrong.Header().Get("Allow") != http.MethodGet {
@@ -132,10 +192,17 @@ func TestAuthenticatedRouteAllowlistAndHeaderIsolation(t *testing.T) {
 	req.Header.Set("Authorization", "Bearer "+testToken)
 	req.Header.Set("Cookie", "session=secret")
 	req.Header.Set("X-Forwarded-For", "203.0.113.8")
+	req.Header.Set("X-Real-IP", "203.0.113.8")
+	req.Header.Set("X-Original-URL", "/admin")
 	rr := httptest.NewRecorder()
 	g.ServeHTTP(rr, req)
 	if rr.Code != http.StatusOK || rr.Header().Get("Set-Cookie") != "" {
 		t.Fatalf("proxy response=%d cookie=%q", rr.Code, rr.Header().Get("Set-Cookie"))
+	}
+	for key := range rr.Header() {
+		if strings.HasPrefix(strings.ToLower(key), "access-control-") {
+			t.Fatalf("backend CORS header was forwarded: %s", key)
+		}
 	}
 	if rr.Header().Get("Cache-Control") != "no-store" || rr.Header().Get("X-Content-Type-Options") != "nosniff" {
 		t.Fatal("missing response security headers")
@@ -143,9 +210,8 @@ func TestAuthenticatedRouteAllowlistAndHeaderIsolation(t *testing.T) {
 }
 
 func TestJSONBodyIsBoundedAndValidated(t *testing.T) {
-	backend := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Error("rejected body reached backend") }))
-	defer backend.Close()
-	g := newTestGateway(t, backend.URL, func(c *Config) { c.MaxBodyBytes = 8 })
+	backend := newUnixBackend(t, http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Error("rejected body reached backend") }))
+	g := newTestGateway(t, backend, func(c *Config) { c.MaxBodyBytes = 8 })
 	large := call(g, http.MethodPost, "/v1/chat/completions", "{\"prompt\":\"too long\"}", "Bearer "+testToken)
 	if large.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("large body status=%d", large.Code)
@@ -168,13 +234,12 @@ func TestJSONBodyIsBoundedAndValidated(t *testing.T) {
 
 func TestInflightLimitRejectsExcessRequests(t *testing.T) {
 	started, release := make(chan struct{}, 1), make(chan struct{})
-	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	backend := newUnixBackend(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		started <- struct{}{}
 		<-release
 		w.WriteHeader(http.StatusOK)
 	}))
-	defer backend.Close()
-	g := newTestGateway(t, backend.URL, func(c *Config) { c.MaxInFlight = 1 })
+	g := newTestGateway(t, backend, func(c *Config) { c.MaxInFlight = 1 })
 	done := make(chan struct{})
 	go func() { defer close(done); _ = call(g, http.MethodGet, "/v1/models", "", "Bearer "+testToken) }()
 	select {
@@ -197,9 +262,8 @@ func TestInflightLimitRejectsExcessRequests(t *testing.T) {
 }
 
 func TestHealthIsUnauthenticatedButLoopbackOnly(t *testing.T) {
-	backend := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Error("health should not proxy") }))
-	defer backend.Close()
-	g := newTestGateway(t, backend.URL, nil)
+	backend := newUnixBackend(t, http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Error("health should not proxy") }))
+	g := newTestGateway(t, backend, nil)
 	local := httptest.NewRequest(http.MethodGet, "/healthz", nil)
 	local.RemoteAddr = "127.0.0.1:1234"
 	rr := httptest.NewRecorder()
@@ -218,7 +282,7 @@ func TestHealthIsUnauthenticatedButLoopbackOnly(t *testing.T) {
 
 func TestStreamingResponseFlushesFirstEvent(t *testing.T) {
 	firstSent, release := make(chan struct{}), make(chan struct{})
-	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	backend := newUnixBackend(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/event-stream")
 		f := w.(http.Flusher)
 		_, _ = io.WriteString(w, "data: first\n\n")
@@ -228,8 +292,7 @@ func TestStreamingResponseFlushesFirstEvent(t *testing.T) {
 		_, _ = io.WriteString(w, "data: second\n\n")
 		f.Flush()
 	}))
-	defer backend.Close()
-	g := newTestGateway(t, backend.URL, nil)
+	g := newTestGateway(t, backend, nil)
 	server := httptest.NewServer(g)
 	defer server.Close()
 	req, _ := http.NewRequest(http.MethodPost, server.URL+"/v1/chat/completions", strings.NewReader("{\"stream\":true}"))
