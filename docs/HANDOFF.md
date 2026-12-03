@@ -2,90 +2,128 @@
 
 Updated: 2026-12-02
 
-## Repository state
+## Repository and source pins
 
-Carbide is the integration monorepo. Its current `main` commit is
-`11b49ab610e997db81382ffe99817a9329034d79`. The recursive GitHub tree has
-been verified and contains the root integration docs, `.gitmodules`, and two
-gitlinks. A local recursive clone has not yet been run in this environment.
+Carbide is the destination integration monorepo. Resolve the live GitHub
+`main` ref before work; the hash in a previous handoff is not necessarily the
+current head. The GitHub recursive tree contains the root integration docs,
+`.gitmodules`, and two submodule gitlinks.
 
-Initialize the source components with:
+Initialize and verify the source projects locally:
 
 ```bash
 git clone --recurse-submodules https://github.com/HelaFaye/Carbide.git
-# Or, inside an existing clone:
-git submodule update --init --recursive
+cd Carbide
 git submodule status
+git status --short
 ```
 
-The integration pins are:
+Pinned source commits:
 
 - `platform/mi50-arm`: `52a37357d840fc19b8a9145d1bcde96322a4c88a`
 - `workbench/omnicortex`: `c310dbcb5194d4208024ae04e85b53da75ee555b`
 
-Inspect `git submodule status` before changing either pin. The workbench pin
-is the head of open OmniCortex PR #12; exact-head CI run 47003800221 succeeded.
-The MI50 image-builder PR #3 head is
-`af3b4e1f57c5011fde5a749b05d52ebe06f8ebcb`, but that PR is currently
-non-mergeable against the base recorded on the PR. Do not silently substitute
-its branch for the platform pin.
+Do not advance gitlinks simply to follow upstream branches. Read each
+submodule's `AGENTS.md` and project plan/progress/handoff before editing.
 
-## Authoritative files
+## Authoritative integration docs
 
-- `AGENTS.md` — Carbide integration rules and security/hardware boundaries.
-- `docs/ARCHITECTURE.md` — component ownership and runtime boundaries.
-- `docs/PLAN.md` — ordered integration plan.
-- `docs/PROGRESS.md` — current source and validation state.
-- `docs/SECURITY-BASELINE.md` — server and workbench exposure rules.
-- `docs/HARDENING-REVIEW.md` — why the submitted RK3588 SPL refresh patch
-  is blocked.
+- `AGENTS.md` — cross-component rules, hardware limits, security invariants.
+- `docs/ARCHITECTURE.md` — component ownership and service boundaries.
+- `docs/PLAN.md` — integration phases and acceptance gates.
+- `docs/PROGRESS.md` — verified current state and evidence boundaries.
+- `docs/SECURITY-BASELINE.md` — serving/workbench security contract.
+- `docs/ENGINE-REVIEW.md` — MX candidate, fork divergence, server constraints.
+- `docs/HARDENING-REVIEW.md` — blocked RK3588 SPL refresh patch review.
+- `server/README.md` and `server/AGENTS.md` — gateway/engine subtree rules.
 
-Read the component-level guidance before working inside a submodule:
-`platform/mi50-arm/AGENTS.md` and `workbench/omnicortex/AGENTS.md`.
+## Implemented server state
 
-## Immediate next steps
+The Go gateway under `server/`:
+- defaults to `127.0.0.1:7869`;
+- authenticates the client bearer token and requires TLS for non-loopback binds;
+- exposes only `GET /v1/models` and the three POST inference endpoints;
+- bounds JSON request bodies and in-flight requests, strips caller credentials
+  and forwarded identity, strips backend CORS/cookies, and preserves SSE;
+- sends to `/run/carbide/engine.sock` over AF_UNIX and replaces the client
+  credential with an independent engine API key;
+- validates the socket path and protected parent directory, while allowing
+  the socket itself to appear after engine model loading begins.
 
-1. Clone Carbide with submodules and verify both checked-out commits against
-   the gitlinks. Keep the source working trees clean before editing.
-2. Complete a file-level review of OmniCortex PR #12 and its documentation/
-   benchmark changes; decide whether to merge it upstream or retain the
-   already-tested PR-head pin.
-3. Rebase/review MI50 PR #3 against the current platform head or port its
-   image-builder improvements into Carbide-owned image code. It is currently
-   non-mergeable and its PR head had no associated pull-request workflow run
-   in the check performed for this handoff.
-4. Lock the target engine repository and commit, then specify a minimal
-   command/health/API contract for the Carbide daemon. OmniCortex's
-   `docs/MX_LLAMA.md` documents the mx-llama.cpp fork and gfx906 build
-   options, but the physical MI50 HIP build/runtime remains unverified.
-5. Continue the gateway work from `server/`. The initial authenticated API
-   front door is implemented and locally tested; run 47019380770 to completion
-   before treating CI as green.
-6. Pin the exact mx-llama.cpp revision, compile the ARM64 HIP backend, confirm
-   its supported endpoints/flags, then add a separate `carbide-engine.service`
-   with only the required MI50 device access. Keep the gateway unprivileged and
-   independent from GPU access.
-7. Add model-path confinement, an explicit model allowlist, verified model
-   artifact hashes, prompt/completion limits, and engine-specific timeouts.
-8. Add OmniCortex's core/no-PyTorch runtime to the image with a hash-locked
-   ARM64 dependency set, a separate service identity, and a distinct Studio
-   exposure policy. Do not install research/training dependencies by default.
-7. Correct and test the RK3588 refresh-register design before adding a
-   U-Boot patch to any image build.
-8. Add image-integrity and target-rootfs tests to a Carbide workflow; keep the
-   long image build and physical hardware gates separate.
+The engine template is `server/systemd/carbide-engine.service`; the gateway
+template is `server/systemd/carbide-gateway.service`. The engine runs as
+`carbide-engine:carbide-api`, creates `/run/carbide/engine.sock` with
+`UMask=0007`, and is the only service granted the configured DRM/KFD device
+nodes. The gateway runs as `carbide-gateway:carbide-api` with
+`PrivateDevices=yes`. Both services load distinct keys via
+`LoadCredential=`.
 
-## Safety and evidence boundaries
+The engine service remains a template. The candidate binary/model are not
+packaged, and the unit has not been exercised against a real MX server or MI50.
+Do not enable it in a release image until the exact engine build and runtime
+contract pass acceptance.
+
+## Verification already performed
+
+From `server/` after the current gateway socket-readiness change:
+
+```bash
+go test -race -count=1 ./...
+go vet ./...
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags='-s -w' \
+  -o /tmp/carbide-gateway-arm64 ./cmd/carbide-gateway
+file /tmp/carbide-gateway-arm64
+```
+
+All passed; the output is a static AArch64 ELF. Earlier
+`systemd-analyze verify` passed for the two service templates with placeholder
+executables; it is syntax validation only.
+
+GitHub Actions run
+[47020892546](https://github.com/HelaFaye/Carbide/actions/runs/47020892546)
+passed gateway race tests, `go vet`, and ARM64 cross-build. That run predates
+the latest missing-socket/startup-readiness test change. The latest branch head
+must complete a new CI run before that change is marked CI-verified.
+
+## Ordered next steps
+
+1. Run a recursive local clone and verify both checked-out gitlinks exactly.
+2. Finish the fork-only MX review documented in `docs/ENGINE-REVIEW.md`.
+   Compare its 217 commits since the common base against the 449 upstream
+   commits. Choose a fixed MX commit or a better-supported upstream-plus-patch
+   strategy; do not use floating `master`.
+3. Run the latest Carbide CI after the socket readiness change. Fix any race,
+   vet, cross-build or CI failures, then update this handoff to its exact run.
+4. Build the selected engine for ARM64 with the mi50-arm ROCm 6.3.3 toolchain.
+   Verify the real binary accepts the template's `--host *.sock`,
+   `--api-key-file`, `--load-mode dio`, `--no-ui-mcp-proxy`, `--offline`,
+   and `--split-mode none` options.
+5. Test actual socket mode/ownership, independent API-key handling, gateway
+   route allowlist, SSE streaming, readiness after model-load delay, engine
+   restart/shutdown, and prove that no engine TCP listener is open.
+6. Add model allowlists/path containment, immutable model/tokenizer revisions
+   and hashes, prompt/completion limits, queue/timeout policy, and process
+   lifecycle/readiness checks.
+7. Build the OmniCortex core/no-PyTorch dependencies for the target ARM64
+   Python/OS release with exact version and hash pins. Add a separate
+   `carbide-studio` systemd unit and configure Studio as a client of the
+   gateway; do not allow it to spawn an unrestricted local inference engine.
+8. Reconcile MI50 image PR #3 with the current platform source. Port reviewed
+   build/image logic into Carbide's `image/` subtree; do not merge the
+   currently non-mergeable PR blindly.
+9. Add reproducible image assembly, target-rootfs dependency and service
+   audits, manifest/checksums, and image CI. Keep full image builds manual if
+   they require dedicated storage/runners.
+10. Rework the RK3588 refresh patch from the correct TRM register map. Do not
+    add the supplied patch to an image build; it is unsafe as submitted.
+
+## Hardware and release gates
 
 Do not flash U-Boot, change DDR timings, enable the optional memory guard
-overlay, or run destructive hardware tests from a cloud environment. These
-require the physical board, a captured original bootloader/recovery method,
-correct UART access, and an explicitly reviewed test procedure.
+overlay, or run destructive hardware tests from a cloud environment.
 
-The submitted patch's SHA-256 is verified, not its hardware correctness. Its
-RK3588 register programming is not safe to apply as submitted. See
-`docs/HARDENING-REVIEW.md` for the exact register mismatches and redesign
-requirements.
-
-No Carbide image, running server, successful Orange Pi boot, MI50 HIP runtime,
-or security qualification has yet been produced by the integration bootstrap.
+The MX candidate has not been built on ARM64 or run on the physical MI50.
+There is no completed Carbide image, board boot, PCIe/KFD validation, HIP
+correctness/parity test, long inference soak, thermal qualification, or full
+security audit. The rowhammer patch SHA-256 is verified, not its correctness;
+see `docs/HARDENING-REVIEW.md`.
