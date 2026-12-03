@@ -1,35 +1,69 @@
-# Carbide gateway
+# Carbide gateway and engine service
 
-This is the first executable Carbide serving component. It is a deliberately
-small Go reverse proxy in front of a separately supervised, loopback-only
-inference engine such as the pinned mx-llama.cpp `llama-server` build.
+This directory contains the initial hardened serving boundary for Carbide. The
+gateway is a dependency-free Go reverse proxy; the inference engine is a
+separate, GPU-enabled process behind a private Unix-domain socket.
 
-## Security properties implemented
+## Trust boundary
 
-- Binds to `127.0.0.1:7869` by default. A non-loopback IP bind is rejected
-  unless both a valid TLS certificate and private key are supplied.
-- Requires a bearer token for every inference route. The token is loaded from
-  a regular, non-symlink file; at least 256 bits of printable token material
-  are required. It is never accepted in argv or logged.
-- The backend must be an explicit HTTP origin on a loopback IP literal. DNS
-  names, non-loopback backends, URL credentials and backend paths are rejected.
+```text
+client
+  -- HTTPS or loopback HTTP + client bearer token -->
+carbide-gateway : 127.0.0.1:7869
+  -- private /run/carbide/engine.sock + independent engine API key -->
+carbide-engine (llama-server; no TCP listener)
+  -- /dev/kfd and /dev/dri/renderD* -->
+AMD MI50 / gfx906
+```
+
+The client token and engine API key are independent secrets. The gateway
+validates the former and replaces it with the latter for the engine hop. The
+gateway user is a member of the narrow `carbide-api` group, which grants access
+to the engine socket; it has no GPU device access. The engine runs as a
+separate `carbide-engine` identity, binds only a Unix socket, and gets access
+to the exact device classes required for ROCm.
+
+## Gateway controls implemented
+
+- Binds to `127.0.0.1:7869` by default. Non-loopback IP binds are rejected
+  unless a valid TLS certificate and private key are configured.
+- Requires a client bearer token from a regular non-symlink file or systemd
+  credential. It requires at least 256 bits of printable token material and
+  never accepts secrets in argv or logs.
+- Requires a private, existing Unix-domain socket for the backend. Relative
+  paths, symlinks, regular files, missing sockets, and world-accessible
+  sockets are rejected at startup.
+- Loads a second independent engine token and forwards it as a new
+  `Authorization: Bearer` header. Caller authorization, cookies, API-key,
+  forwarded-identity, client-IP, and original-URL headers are stripped first.
 - Exposes only `GET /v1/models`, `POST /v1/chat/completions`,
   `POST /v1/completions`, and `POST /v1/embeddings`. Engine admin, metrics,
-  slot, health, and file-serving routes are not reverse-proxied.
-- Removes client authorization, cookies, API-key, and forwarded-identity
-  headers before sending a request to the engine.
-- Buffers and bounds JSON request bodies, caps concurrent requests, and
-  preserves streaming/SSE response flushing.
-- Adds no-store and content-sniffing response protections and removes backend
-  cookies/CORS headers. Logs contain only request method/path on upstream error.
-- Refuses to start as root. The systemd unit runs separately from the engine,
-  has no GPU device access, and uses a systemd credential for the API token.
+  MCP proxy, slot, health, and file-serving routes are not exposed.
+- Rejects query strings, unsupported content encodings, non-JSON POSTs,
+  malformed/empty JSON, over-sized bodies, and excess in-flight requests.
+- Removes backend cookies, server-identification and all CORS response headers;
+  adds no-store and content-sniffing protections.
+- Preserves streaming/SSE flush behaviour and emits no prompt/completion/token
+  content in its upstream-error log.
+- Refuses to run as root. The gateway systemd unit uses `PrivateDevices=yes`
+  and receives no GPU device access.
 
-This is a gateway boundary, not an inference engine, and it does not prove
-hardware operation. The engine must remain bound to loopback and must not be
-reachable from the LAN. The initial unit assumes the engine listens at
-`127.0.0.1:8081` and the gateway at `127.0.0.1:7869`; those ports are initial
-integration defaults to be locked with the engine build and image plan.
+## Engine service template
+
+`systemd/carbide-engine.service` records the intended isolation boundary:
+- no TCP listener; use `--host /run/carbide/engine.sock`;
+- authenticate the local HTTP API using a second credential file passed via
+  `--api-key-file`;
+- disable the embedded web UI, MCP CORS proxy and offline-download paths;
+- use `--split-mode none` for the single-MI50 target;
+- run as `carbide-engine`, with GPU device permissions but no root/capabilities;
+- use `HSA_USERPTR_FOR_PAGED_MEM=0` for the documented non-coherent RK3588 path.
+
+This is a template, not a qualified service yet. The exact engine commit, build
+flags, CLI compatibility, model path/hash, ROCm environment, device node names,
+socket permissions produced by the actual server, startup/readiness behaviour,
+and systemd sandbox must be verified before enabling the unit. Do not enable
+the engine service on an image with no validated engine binary and model.
 
 ## Build and test
 
@@ -38,25 +72,38 @@ From this directory:
 ```bash
 go test -race ./...
 go vet ./...
-CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o dist/carbide-gateway ./cmd/carbide-gateway
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags='-s -w' -o dist/carbide-gateway ./cmd/carbide-gateway
 ```
 
-Create a token outside the image build and install it as a root-owned protected
-file, readable only by the gateway's service credential mechanism:
+The root workflow `.github/workflows/ci.yml` runs the same source tests and
+ARM64 cross-build. It does not build ROCm or the inference engine.
+
+Generate both secrets separately on the target image or in a secret-provisioning
+step; never bake either token into the image:
 
 ```bash
 openssl rand -hex 32
+openssl rand -hex 32
 ```
 
-The default systemd unit loads `/etc/carbide/api-token` as a systemd credential.
-It listens only on loopback and does not configure TLS because remote exposure
-is disabled. To expose a remote listener, provide a certificate/key through
-systemd credentials and add `--tls-cert` / `--tls-key` and a non-loopback
-`--listen` address in a reviewed unit drop-in. Do not add a plaintext LAN bind.
+Install them as root-owned protected files:
 
-The gateway service is intentionally independent of the not-yet-packaged engine
-unit. Add an explicit systemd ordering/dependency on `carbide-engine.service`
-once Carbide owns and validates that unit and its exact backend CLI.
+- `/etc/carbide/api-token` — client-facing token;
+- `/etc/carbide/engine-api-token` — engine-facing token.
 
-The current implementation is only source/test validated until the ARM64 build,
-rootfs integration, systemd startup, engine contract, and hardware tests pass.
+Both systemd units load the necessary file through `LoadCredential=`. The
+gateway service requires `carbide-engine.service`; the engine unit is not
+automatically enabled by an install target because the engine and hardware
+remain unqualified.
+
+Remote gateway binds require a reviewed TLS certificate/key provision and an
+explicit unit drop-in; never add a plaintext LAN listener. A VPN or TLS
+terminating proxy exception must be separately documented.
+
+## Evidence boundary
+
+The gateway's local race tests, vet, static ARM64 compile and systemd syntax
+checks are source/software evidence. They do not qualify the selected mx fork,
+HIP execution, the hardware DMA/coherency path, boot reliability, model
+compatibility, throughput, thermal behaviour, or the complete security
+boundary on an Orange Pi 5 Plus with an MI50.
