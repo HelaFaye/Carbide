@@ -97,8 +97,19 @@ func TestSafeDefaultsAndConfigurationGuards(t *testing.T) {
 		t.Fatal("relative backend socket path accepted")
 	}
 	cfg.BackendSocket = filepath.Join(dir, "missing.sock")
+	if _, err := New(cfg); err != nil {
+		t.Fatalf("gateway rejected a secure socket path while the engine is still starting: %v", err)
+	}
+	badDir := filepath.Join(dir, "world-writable")
+	if err := os.Mkdir(badDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(badDir, 0777); err != nil {
+		t.Fatal(err)
+	}
+	cfg.BackendSocket = filepath.Join(badDir, "engine.sock")
 	if _, err := New(cfg); err == nil {
-		t.Fatal("missing backend socket accepted")
+		t.Fatal("world-writable backend socket directory accepted")
 	}
 	wrongType := filepath.Join(dir, "not-a-socket")
 	if err := os.WriteFile(wrongType, []byte("file"), 0600); err != nil {
