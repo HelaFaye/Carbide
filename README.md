@@ -8,9 +8,9 @@ The project brings three workstreams together without erasing their provenance:
 
 - **MI50 platform enablement** — kernel/amdgpu/KFD, firmware, PCIe/BAR and
   coherency work, ARM64 ROCm/HIP, Vulkan fallback, and Armbian image support.
-- **Carbide serving** — the security boundary, model-serving process,
-  deployment defaults, image integration, and end-to-end qualification owned
-  by this repository.
+- **Carbide serving** — the authenticated Go API gateway is the first
+  executable component; Carbide also owns the separate inference engine
+  service, deployment defaults, image integration, and end-to-end qualification.
 - **OmniCortex workbench** — model/library management, evaluation, orchestration,
   and its Studio interface. OmniCortex is a workbench and API client layer;
   it is not a substitute for Carbide's independently hardened inference
@@ -63,6 +63,13 @@ access, gfx906 runtime coverage, and the non-coherent-host memory policy.
 Compilation and image assembly do not prove that the physical GPU is stable or
 that HIP inference works.
 
+## Carbide gateway
+
+The initial gateway source is in `server/`. It provides a loopback-only
+OpenAI-compatible front door, bearer authentication, TLS-required remote
+binds, a loopback-only engine backend, strict route/method filtering, bounded
+JSON and concurrency, and SSE streaming. See [server/README.md](server/README.md).
+
 ## Security baseline
 
 - Carbide's serving API defaults to loopback-only exposure.
@@ -90,10 +97,15 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
   That is software/CPU integration evidence, not MI50/HIP qualification.
 - MI50 image PR #3 is open but currently non-mergeable against its stated base.
   Carbide does not silently depend on that unmerged branch.
+- The first gateway implementation passes local Go race tests, static analysis,
+  and an ARM64 Linux cross-build; its CI workflow is committed but has not yet
+  been observed passing on GitHub.
+- The engine daemon, locked ARM64 dependency set, and image composition are
+  not yet implemented. Gateway source tests do not qualify the GPU runtime.
 - The supplied RK3588 SPL refresh patch is blocked by register-map mismatches
   against the Rockchip RK3588 TRM. See
   [docs/HARDENING-REVIEW.md](docs/HARDENING-REVIEW.md).
-- No physical RK3588/MI50 boot, PCIe/KFD, ROCm/HIP, inference soak, or security
-  penetration result is claimed by this initial repository state.
+- No physical RK3588/MI50 boot, PCIe/KFD, ROCm/HIP inference, soak, or security
+  penetration result is claimed.
 
 The ordered engineering plan and handoff are maintained in `docs/`.
