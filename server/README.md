@@ -55,9 +55,11 @@ to the exact device classes required for ROCm.
 - authenticate the local HTTP API using a second credential file passed via
   `--api-key-file`;
 - disable the embedded web UI, MCP CORS proxy and offline-download paths;
-- use `--split-mode none` for the single-MI50 target;
+- use `--split-mode none --load-mode dio` for the single-MI50 target;
 - run as `carbide-engine`, with GPU device permissions but no root/capabilities;
-- use `HSA_USERPTR_FOR_PAGED_MEM=0` for the documented non-coherent RK3588 path.
+- load the prebuilt ROCm environment from `/etc/mi50-rocm.env` when present;
+- use `HSA_USERPTR_FOR_PAGED_MEM=0` for the documented non-coherent RK3588 path;
+- keep the fork's experimental custom peer-write AllReduce disabled initially.
 
 This is a template, not a qualified service yet. The exact engine commit, build
 flags, CLI compatibility, model path/hash, ROCm environment, device node names,
