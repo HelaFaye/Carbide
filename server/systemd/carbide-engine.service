@@ -17,8 +17,7 @@ StateDirectoryMode=0750
 LoadCredential=engine-api-token:/etc/carbide/engine-api-token
 UMask=0007
 
-# Source-level integration template only. Lock the exact engine revision,
-# binary path, model artifact, and supported flags before enabling.
+# Candidate template only. Lock and build the engine before enabling.
 ExecStart=/opt/carbide/engine/bin/llama-server --model /var/lib/carbide/models/default.gguf --host /run/carbide/engine.sock --api-key-file=%d/engine-api-token --no-ui --no-ui-mcp-proxy --offline --split-mode none --load-mode dio
 Restart=on-failure
 RestartSec=3s
@@ -57,5 +56,5 @@ Environment=ROCR_VISIBLE_DEVICES=0
 Environment=GGML_ENABLE_CUSTOM_AR=0
 UnsetEnvironment=LLAMA_ARG_UI_MCP_PROXY LLAMA_SERVER_DEBUG_PROXY_ALLOW_PRIVATE LLAMA_ARG_HOST LLAMA_ARG_PORT LLAMA_ARG_API_KEY LLAMA_API_KEY LLAMA_ARG_API_KEY_FILE
 
-# Do not enable automatically: installation does not qualify the selected
-# mx-llama.cpp source, model, or physical MI50.
+[Install]
+WantedBy=multi-user.target
