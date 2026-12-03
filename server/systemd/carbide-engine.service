@@ -1,0 +1,60 @@
+[Unit]
+Description=Carbide local MI50 inference engine
+Documentation=https://github.com/HelaFaye/Carbide
+After=local-fs.target
+
+[Service]
+Type=simple
+User=carbide-engine
+Group=carbide-api
+SupplementaryGroups=render video
+RuntimeDirectory=carbide
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=yes
+WorkingDirectory=/var/lib/carbide/engine-cache
+StateDirectory=carbide/engine-cache
+StateDirectoryMode=0750
+LoadCredential=engine-api-token:/etc/carbide/engine-api-token
+UMask=0007
+
+# Source-level integration template only. Lock the exact engine revision,
+# binary path, model artifact, and supported flags before enabling.
+ExecStart=/opt/carbide/engine/bin/llama-server --model /var/lib/carbide/models/default.gguf --host /run/carbide/engine.sock --api-key-file=%d/engine-api-token --no-ui --no-ui-mcp-proxy --offline --split-mode none
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=30s
+KillSignal=SIGTERM
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=no
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+DevicePolicy=closed
+DeviceAllow=/dev/kfd rw
+DeviceAllow=/dev/dri/renderD* rw
+DeviceAllow=/dev/dri/card* rw
+ReadOnlyPaths=/var/lib/carbide/models
+ReadWritePaths=/run/carbide /var/lib/carbide/engine-cache
+Environment=HSA_USERPTR_FOR_PAGED_MEM=0
+Environment=HIP_VISIBLE_DEVICES=0
+Environment=ROCR_VISIBLE_DEVICES=0
+UnsetEnvironment=LLAMA_ARG_UI_MCP_PROXY LLAMA_SERVER_DEBUG_PROXY_ALLOW_PRIVATE LLAMA_ARG_HOST LLAMA_ARG_PORT LLAMA_ARG_API_KEY
+
+# Do not enable automatically: installation does not qualify the selected
+# mx-llama.cpp source, model, or physical MI50.
