@@ -63,6 +63,18 @@ The service must not expose operating-system shell, arbitrary file access,
 model repository Python execution, MCP administration, or image-build
 functionality through the inference API.
 
+The first implementation lives in `server/gateway/`. It is a Go
+standard-library reverse proxy which authenticates callers, applies a strict
+route/method allowlist, enforces JSON body and in-flight request limits, and
+forwards only to a literal loopback backend. It strips caller credentials and
+forwarded identity headers before the engine sees the request. The systemd
+unit in `server/systemd/` runs the gateway as an unprivileged service and does
+not grant it GPU device access.
+
+This gateway is not the engine. The backend's exact mx-llama.cpp revision,
+launch options, supported API routes, GPU-device policy, model allowlist,
+health contract, and systemd unit remain to be implemented and tested.
+
 ### 4. OmniCortex workbench
 
 OmniCortex provides Studio, model/library operations, evaluations, routing,
