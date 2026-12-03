@@ -1,0 +1,22 @@
+# Server subtree guidance
+
+Root `AGENTS.md` applies. These additional rules govern `server/`.
+
+- The gateway is a policy boundary, not an inference engine. The GPU backend
+  remains a separate loopback-only process. Never grant the gateway access to
+  `/dev/kfd`, DRM render nodes, model write paths, or engine-admin endpoints.
+- Keep the initial gateway dependency-free (Go standard library) unless a
+  dependency has a clear security/maintenance case and a pinned version.
+- Preserve the loopback-only default, token authentication, TLS requirement
+  for non-loopback binds, loopback-only backend, strict route/method allowlist,
+  request-body and concurrency limits, and streaming/SSE behaviour.
+- Do not forward caller credentials, cookies, API keys, or caller-supplied
+  forwarded-identity headers to the inference engine. Do not log prompts,
+  completions, tokens, or authorization headers.
+- Any new API route or method expands the attack surface. Add a specific test,
+  validate the matching engine API contract, and update the security review.
+- Keep the gateway service unprivileged and separate from the engine service.
+  Use systemd credentials for secrets, not argv or environment-variable values.
+- Run `go test -race ./...`, `go vet ./...`, and an ARM64 Linux cross-build
+  before changing the gateway. Physical runtime, systemd sandbox, TLS exposure,
+  and MI50 hardware tests remain separate evidence levels.
