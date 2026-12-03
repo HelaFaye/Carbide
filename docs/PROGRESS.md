@@ -57,13 +57,48 @@ engineering rules.
   errors. The register review cites extracted TRM text and is not described as
   visual-PDF verification.
 
+## Carbide gateway milestone
+
+Added and committed the initial Go gateway under `server/`:
+- `server/gateway/gateway.go` and `gateway_test.go`;
+- `server/cmd/carbide-gateway/main.go`;
+- `server/systemd/carbide-gateway.service`;
+- `server/AGENTS.md`, `server/README.md`, and `server/go.mod`;
+- root workflow `.github/workflows/ci.yml` (the first draft was mistakenly
+  placed below `server/.github` and was removed because GitHub only discovers
+  repository-root workflows).
+
+Local validation from `server/` using Go 1.23.2:
+```bash
+go test -race ./...
+go vet ./...
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags='-s -w' \
+  -o /tmp/carbide-gateway-arm64 ./cmd/carbide-gateway
+```
+All completed successfully. `file` and `readelf` identify the output as a
+static 64-bit AArch64 ELF. `systemd-analyze verify
+server/systemd/carbide-gateway.service` also passed with a temporary expected
+`ExecStart` binary present in the validation environment.
+
+The root CI workflow was triggered on commit
+`5a02fb9170da29eb99c8e3c13690939729d1759b`: run
+[47019380770](https://github.com/HelaFaye/Carbide/actions/runs/47019380770).
+At the last check the job was in progress at Go setup; race tests, vet, and the
+CI-side ARM64 cross-build had not yet reported results. Do not mark this
+commit's CI green until the run completes.
+
 ## Not yet done
 
 - No recursive local clone or git-submodule checkout verification has run.
-- No Carbide inference daemon, systemd service, or rootfs integration scripts
-  exist yet.
-- No locked ARM64 OmniCortex runtime dependency set exists.
-- No Carbide ARM64 cross-build or target-rootfs validation has run.
-- No Carbide image has been built.
+- The inference engine itself is not yet packaged or supervised. The gateway
+  expects a loopback backend at `127.0.0.1:8081`; this is a provisional port,
+  not a verified mx-llama.cpp contract.
+- The exact mx-llama.cpp revision and CLI/API route compatibility remain to be
+  pinned and tested on ARM64.
+- Model-directory confinement, model allowlists, artifact hash enforcement,
+  completion-token limits, and engine-specific timeouts remain unimplemented.
+- No locked ARM64 OmniCortex runtime dependency set or Studio systemd service
+  exists yet.
+- No image composition, rootfs audit, or Carbide image build has been run.
 - No physical RK3588 boot, MI50 detection, HIP execution, inference soak, or
   security qualification has been run from Carbide.
