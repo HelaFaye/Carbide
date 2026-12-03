@@ -71,7 +71,11 @@ route/method allowlist, enforces JSON body and in-flight request limits, and
 forwards only to a private Unix-domain socket. It replaces the caller token
 with an independent engine API key and strips caller credentials, cookies,
 client-IP, original-URL, and forwarded-identity headers before the engine sees
-the request. The gateway runs unprivileged and has no GPU device access.
+the request. The gateway runs unprivileged and has no GPU device access. A separate
+`carbide-studio` service runs the OmniCortex UI on loopback port 7870 with its
+own credential, state directory, and no GPU devices; it reaches inference
+through a private linked-host configuration to the gateway, not by starting
+an unrestricted engine.
 
 `server/systemd/carbide-engine.service` is an initial, not-yet-qualified
 llama-server template. It uses the same independent engine credential, creates
@@ -89,6 +93,9 @@ remain behind their own authentication/TLS policy and must not be conflated
 with the Carbide inference API.
 
 The image integration should begin with the no-PyTorch/core workbench path.
+The Studio process must remain a third, distinct security principal: it does
+not join the API socket group or model-read group, and it does not receive
+GPU device access.
 GPU inference is provided by the dedicated engine process; this does not
 justify installing PyTorch, bitsandbytes, training stacks, or optional research
 dependencies into the base serving image. Add those only as a separately

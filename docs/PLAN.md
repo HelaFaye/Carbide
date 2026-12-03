@@ -39,8 +39,9 @@ component plans remain in their submodules and are not copied here.
 
 ## Phase 2 — define and implement Carbide serving
 
-**Status: partial — the authenticated gateway and engine service template are
-implemented; the pinned engine binary and hardware qualification remain open.**
+**Status: partial — gateway, engine and Studio service templates, linked-host
+credential handling, and service provisioning are implemented; the pinned
+engine binary, ARM64 workbench environment and hardware qualification remain open.**
 
 Implemented in `server/`:
 - Go standard-library gateway, loopback-only default, client bearer-token
@@ -50,10 +51,14 @@ Implemented in `server/`:
   them with the engine credential.
 - Strict OpenAI route/method allowlist, JSON/body/concurrency limits,
   no-store/CORS response filtering, and SSE flushing.
-- Separate non-root gateway and GPU engine systemd templates; only the engine
-  is granted the configured DRM/KFD device access.
-- GitHub CI run 47020892546 passes gateway race tests, `go vet`, and the static
-  ARM64 Linux cross-build.
+- Separate non-root gateway, GPU engine and OmniCortex Studio systemd
+  templates; only the engine is granted the configured DRM/KFD device access.
+- Studio uses an independent token and a generated linked-host configuration
+  to access the gateway at loopback; it does not launch its own engine.
+- Add sysusers.d/tmpfiles.d provisioning and regression coverage to ensure
+  the gateway and Studio cannot access model files or the engine cache.
+- GitHub CI run 47022397609 passed gateway race tests, `go vet`, linked-host
+  credential tests, and the static ARM64 Linux cross-build on the previous head.
 
 Remaining:
 1. Complete the 217-commit MX fork-only review and choose/freeze the engine
@@ -68,8 +73,9 @@ Remaining:
 
 ## Phase 3 — integrate OmniCortex into the image
 
-**Status: planned.** The source is pinned as a submodule; the image runtime
-and service have not yet been assembled.
+**Status: partial.** The source is pinned as a submodule and a separate
+loopback-only Studio service plus linked-host credential adapter are committed;
+the ARM64 Python environment and image packaging are not assembled.
 
 1. Start with the core/no-PyTorch dependency set from
    `workbench/omnicortex/requirements-core.txt`.
@@ -78,12 +84,14 @@ and service have not yet been assembled.
    serving image by accident.
 3. Install a pinned read-only source snapshot under `/opt/carbide/omnicortex`
    and a dedicated target-rootfs virtual environment.
-4. Package a separate Studio systemd unit, running as a non-root service
-   identity, with its own bind/auth policy.
-5. Configure Studio to point at Carbide's endpoint. Preserve separate
-   inference and management ports, credentials, permissions, and logs.
+4. Build a hash-locked ARM64 virtual environment from the core/no-PyTorch
+   dependency set and install the pinned OmniCortex snapshot read-only.
+5. Install sysusers/tmpfiles provisioning, the separate `carbide-studio`
+   service, three protected credentials, and the linked-host configuration
+   tool. Preserve separate inference/workbench ports, tokens, state directories,
+   and logs.
 6. Audit the final Resolute rootfs for Python/ELF dependencies, ownership,
-   systemd syntax, startup ordering, and secret absence.
+   sysusers/tmpfiles results, systemd syntax, startup ordering, and secret absence.
 
 ## Phase 4 — integrate RK3588 hardening safely
 

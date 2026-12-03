@@ -33,7 +33,10 @@ the client token with the engine token, applies a route/method allowlist,
 bounds JSON bodies and concurrency, strips caller credentials and sensitive
 forwarded headers, removes backend CORS/cookie headers, and preserves SSE
 delivery. The gateway is non-root and has no GPU device access. The engine is
-a separate non-root service with narrowly granted DRM/KFD access.
+a separate non-root service with narrowly granted DRM/KFD access. Studio is
+also a separate non-root process with no GPU access, its own token and a
+loopback-only listener. The `carbide-api` group grants only socket access;
+`carbide-models` grants model reads only to the engine.
 
 Gateway CI run 47020892546 passes race tests, `go vet`, and the static ARM64
 cross-build. These checks do not verify the actual MX engine, its model path,
@@ -72,8 +75,10 @@ ROCm/HIP, or physical hardware. Those remain acceptance requirements.
 ## Workbench boundary
 
 OmniCortex Studio and its job/management features are a separate service.
-Use a separate service identity, port, authentication configuration, writable
-state directory, and logs. Studio must be configured as a client of Carbide's
+Use the `carbide-studio` identity, port 7870, independent Studio token,
+private state/runtime directories, and logs. Studio does not join `carbide-api`
+or `carbide-models`; its linked-host client uses the client-facing gateway
+token to communicate with `127.0.0.1:7869`. Studio must be configured as a client of Carbide's
 inference API; it must not bypass Carbide's model path and authentication
 policy by spawning an unrestricted engine process.
 
@@ -84,8 +89,10 @@ reviews before they are enabled in the image.
 
 ## Secrets and updates
 
-- Inject credentials at runtime from root-owned protected files or an
-  approved secret mechanism. Never place them in baked image layers.
+- Inject the client, engine, and Studio credentials at runtime from root-owned
+  protected files or an approved secret mechanism. Never place them in baked
+  image layers. systemd `LoadCredential=` provides each service only its
+  required credential.
 - Do not put API keys in shell arguments, systemd unit text, reports, manifests,
   benchmark files, or CI logs.
 - Updates must be signed or hash-verified, staged, and reversible. Keep the

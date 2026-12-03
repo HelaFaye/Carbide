@@ -1,111 +1,168 @@
-# Carbide gateway and engine service
+# Carbide server and workbench services
 
-This directory contains the initial hardened serving boundary for Carbide. The
-gateway is a dependency-free Go reverse proxy; the inference engine is a
-separate, GPU-enabled process behind a private Unix-domain socket.
-
-## Trust boundary
+Carbide has three independent processes. They are not interchangeable and
+must not share a Unix identity or broad filesystem/device privileges.
 
 ```text
 client
-  -- HTTPS or loopback HTTP + client bearer token -->
+  -- loopback HTTP + client bearer token (or HTTPS with explicit TLS) -->
 carbide-gateway : 127.0.0.1:7869
-  -- private /run/carbide/engine.sock + independent engine API key -->
-carbide-engine (llama-server; no TCP listener)
+  -- /run/carbide/engine.sock + independent engine bearer token -->
+carbide-engine (llama-server; Unix socket only)
   -- /dev/kfd and /dev/dri/renderD* -->
 AMD MI50 / gfx906
+
+browser
+  -- loopback only -->
+carbide-studio : 127.0.0.1:7870
+  -- linked-host API request + client bearer token -->
+carbide-gateway
 ```
 
-The client token and engine API key are independent secrets. The gateway
-validates the former and replaces it with the latter for the engine hop. The
-gateway user is a member of the narrow `carbide-api` group, which grants access
-to the engine socket; it has no GPU device access. The engine runs as a
-separate `carbide-engine` identity, binds only a Unix socket, and gets access
-to the exact device classes required for ROCm.
+## Service identities and access boundaries
 
-## Gateway controls implemented
+| Service | User / primary group | Additional groups | Device access | Writable data |
+| --- | --- | --- | --- | --- |
+| Gateway | `carbide-gateway:carbide-api` | none | none; `PrivateDevices=yes` | runtime only |
+| Engine | `carbide-engine:carbide-api` | `render`, `video`, `carbide-models` | configured KFD/DRM nodes | private cache and socket |
+| Studio | `carbide-studio:carbide-studio` | none | none; `PrivateDevices=yes` | private Studio state/runtime |
 
-- Binds to `127.0.0.1:7869` by default. Non-loopback IP binds are rejected
-  unless a valid TLS certificate and private key are configured.
-- Requires a client bearer token from a regular non-symlink file or systemd
-  credential. It requires at least 256 bits of printable token material and
-  never accepts secrets in argv or logs.
-- Requires a private, existing Unix-domain socket for the backend. Relative
-  paths, symlinks, regular files, missing sockets, and world-accessible
-  sockets are rejected at startup.
-- Loads a second independent engine token and forwards it as a new
-  `Authorization: Bearer` header. Caller authorization, cookies, API-key,
-  forwarded-identity, client-IP, and original-URL headers are stripped first.
-- Exposes only `GET /v1/models`, `POST /v1/chat/completions`,
-  `POST /v1/completions`, and `POST /v1/embeddings`. Engine admin, metrics,
-  MCP proxy, slot, health, and file-serving routes are not exposed.
-- Rejects query strings, unsupported content encodings, non-JSON POSTs,
-  malformed/empty JSON, over-sized bodies, and excess in-flight requests.
-- Removes backend cookies, server-identification and all CORS response headers;
-  adds no-store and content-sniffing protections.
-- Preserves streaming/SSE flush behaviour and emits no prompt/completion/token
-  content in its upstream-error log.
-- Refuses to run as root. The gateway systemd unit uses `PrivateDevices=yes`
-  and receives no GPU device access.
+The `carbide-api` group exists only for gateway-to-engine socket access.
+The `carbide-models` group is used only for model reads and contains only
+`carbide-engine`. Neither the gateway nor Studio should ever be added to it.
+Studio accesses inference through the authenticated gateway's linked-host
+configuration; it does not spawn a local inference engine.
 
-## Engine service template
+## Provisioning
 
-`systemd/carbide-engine.service` records the intended isolation boundary:
+The image must install these systemd provisioning fragments:
+
+- `systemd/sysusers.d/carbide.conf` creates the service users and groups.
+- `systemd/tmpfiles.d/carbide.conf` creates the credential and model roots.
+
+Install and apply before enabling services:
+
+```bash
+sudo install -D -m 0644 server/systemd/sysusers.d/carbide.conf \
+  /usr/lib/sysusers.d/carbide.conf
+sudo install -D -m 0644 server/systemd/tmpfiles.d/carbide.conf \
+  /usr/lib/tmpfiles.d/carbide.conf
+sudo systemd-sysusers /usr/lib/sysusers.d/carbide.conf
+sudo systemd-tmpfiles --create /usr/lib/tmpfiles.d/carbide.conf
+getent group render
+getent group video
+```
+
+The target OS's DRM/udev packages must provide `render` and `video`; the
+engine unit intentionally fails if they are unavailable. The model root is
+`root:carbide-models` mode `0750`. Install approved model files as
+`root:carbide-models` mode `0640`; model subdirectories should be `0750`.
+The engine's cache is private (`0700`). Studio's StateDirectory is private
+(`0700`), with its generated linked-host file in a runtime directory mode
+`0700`; that JSON file is mode `0600`.
+
+## Credentials
+
+Generate three independent secrets at runtime. Do not bake them into the
+image, repository, package, or CI artifact:
+
+```bash
+sudo sh -c 'umask 077; openssl rand -hex 32 > /etc/carbide/api-token'
+sudo sh -c 'umask 077; openssl rand -hex 32 > /etc/carbide/engine-api-token'
+sudo sh -c 'umask 077; openssl rand -hex 32 > /etc/carbide/studio-token'
+```
+
+All three files are root-owned and mode `0600` under `/etc/carbide` mode
+`0700`. systemd injects them into the correct service using `LoadCredential=`.
+The credentials have distinct purposes:
+
+- `api-token`: client-to-gateway token, also used by Studio's linked-host
+  client configuration.
+- `engine-api-token`: gateway-to-engine authentication only.
+- `studio-token`: browser-to-Studio authentication only.
+
+## Gateway
+
+The Go standard-library gateway:
+
+- binds to `127.0.0.1:7869` by default. Non-loopback binds require a valid TLS
+  certificate/key and a separately reviewed exposure policy.
+- authenticates client bearer tokens from protected regular files or systemd
+  credentials, requiring at least 256 bits of printable token material.
+- exposes only `GET /v1/models`, `POST /v1/chat/completions`,
+  `POST /v1/completions`, and `POST /v1/embeddings`.
+- rejects query strings, unsupported content encodings, non-JSON bodies,
+  malformed JSON, oversized requests, and excess in-flight requests.
+- strips client credentials, cookies, API keys, forwarded identity and
+  original-URL headers, then injects the independent engine token.
+- removes backend CORS/cookie/server headers, sets `no-store`, and preserves
+  streaming/SSE flush behaviour.
+- does not expose engine administration, metrics, MCP proxy, slot, model-file,
+  or engine-health routes.
+
+The private socket parent is `/run/carbide`, created by systemd with mode
+`0750`, owner `carbide-engine:carbide-api`. The engine umask is `0007`,
+so the socket is intended to be group-connectable and not world-accessible.
+The gateway accepts an absent socket during model load, but an existing path
+must be a Unix socket with group read/write permission and no world access.
+The engine runtime directory is removed on service stop so stale socket
+pathnames are not preserved across restarts.
+
+## Engine candidate template
+
+`systemd/carbide-engine.service` is a candidate, not a qualified deployment:
+
 - no TCP listener; use `--host /run/carbide/engine.sock`;
-- authenticate the local HTTP API using a second credential file passed via
-  `--api-key-file`;
-- disable the embedded web UI, MCP CORS proxy and offline-download paths;
-- use `--split-mode none --load-mode dio` for the single-MI50 target;
-- run as `carbide-engine`, with GPU device permissions but no root/capabilities;
-- load the prebuilt ROCm environment from `/etc/mi50-rocm.env` when present;
-- use `HSA_USERPTR_FOR_PAGED_MEM=0` for the documented non-coherent RK3588 path;
-- keep the fork's experimental custom peer-write AllReduce disabled initially.
+- use `--api-key-file` for the independent engine credential;
+- disable UI/MCP CORS proxy and offline download paths;
+- `--split-mode none --load-mode dio` for the initial single-MI50 target;
+- `HSA_USERPTR_FOR_PAGED_MEM=0` for the documented non-coherent RK3588 path;
+- keep the experimental custom peer-write AllReduce disabled initially.
 
-This is a template, not a qualified service yet. The exact engine commit, build
-flags, CLI compatibility, model path/hash, ROCm environment, device node names,
-socket permissions produced by the actual server, startup/readiness behaviour,
-and systemd sandbox must be verified before enabling the unit. Do not enable
-the engine service on an image with no validated engine binary and model.
+The candidate `mxxm-t/mx-llama.cpp@557a6068f4c5c8fb0ba9982d2a912eeeb2dcaa08`
+supports the template's Unix socket, API-key-file and launch options at source
+level. It has a substantial 217-commit fork-only delta and is not yet accepted
+as a release dependency. See `docs/ENGINE-REVIEW.md`. Do not enable the engine
+unit until the exact ARM64 HIP build, API/socket behaviour, model compatibility,
+and physical MI50 runtime gates pass.
 
-## Build and test
+## OmniCortex Studio
 
-From this directory:
+`systemd/carbide-studio.service` launches the pinned OmniCortex workbench as
+a separate non-root service. It binds to `127.0.0.1:7870`, has its own Studio
+token, no JIT model loading, no jobs, a private state directory, and no GPU
+devices. The service uses `configure-omnicortex-links.py` at start to produce
+a minimal private linked-host configuration that points at the Carbide
+gateway; it reads the client token from a protected systemd credential and
+writes the linked-host JSON only to `/run/carbide-studio` mode `0600`.
+The helper rejects symlinked or weak credentials and non-private output
+directories. Its regression tests run in the existing CI workflow.
+
+The image still needs a locked ARM64 core/no-PyTorch Python environment and
+the pinned OmniCortex source at `/opt/carbide/omnicortex`. Do not include
+PyTorch, bitsandbytes, training, plugins, MCP administration, or project
+execution features in the base image without a separate dependency and
+privilege review.
+
+## Build and verification
+
+From `server/`:
 
 ```bash
-go test -race ./...
+go test -race -count=1 ./...
 go vet ./...
-CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags='-s -w' -o dist/carbide-gateway ./cmd/carbide-gateway
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags='-s -w' \
+  -o dist/carbide-gateway ./cmd/carbide-gateway
+python3 -m unittest discover -s tools -p 'test_*.py' -v
 ```
 
-The root workflow `.github/workflows/ci.yml` runs the same source tests and
-ARM64 cross-build. It does not build ROCm or the inference engine.
-
-Generate both secrets separately on the target image or in a secret-provisioning
-step; never bake either token into the image:
+From the repository root, the systemd provisioning regression runs with:
 
 ```bash
-openssl rand -hex 32
-openssl rand -hex 32
+sudo python3 tests/test_systemd_layout.py
 ```
 
-Install them as root-owned protected files:
-
-- `/etc/carbide/api-token` — client-facing token;
-- `/etc/carbide/engine-api-token` — engine-facing token.
-
-Both systemd units load the necessary file through `LoadCredential=`. The
-gateway service requires `carbide-engine.service`; the engine unit is not
-automatically enabled by an install target because the engine and hardware
-remain unqualified.
-
-Remote gateway binds require a reviewed TLS certificate/key provision and an
-explicit unit drop-in; never add a plaintext LAN listener. A VPN or TLS
-terminating proxy exception must be separately documented.
-
-## Evidence boundary
-
-The gateway's local race tests, vet, static ARM64 compile and systemd syntax
-checks are source/software evidence. They do not qualify the selected mx fork,
-HIP execution, the hardware DMA/coherency path, boot reliability, model
-compatibility, throughput, thermal behaviour, or the complete security
-boundary on an Orange Pi 5 Plus with an MI50.
+These tests validate gateway logic, linked-host credential handling, service
+identity creation, and target-rootfs directory modes. They do not build the
+mx engine, verify HIP execution, boot an Orange Pi, or qualify the physical
+MI50/RK3588 DMA/coherency path, performance, thermals, or full security model.

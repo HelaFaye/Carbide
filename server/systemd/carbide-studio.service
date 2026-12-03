@@ -12,7 +12,7 @@ Environment=HOME=/var/lib/carbide-studio
 Environment=PYTHONDONTWRITEBYTECODE=1
 WorkingDirectory=/opt/carbide/omnicortex
 StateDirectory=carbide-studio
-StateDirectoryMode=0750
+StateDirectoryMode=0700
 RuntimeDirectory=carbide-studio
 RuntimeDirectoryMode=0700
 LoadCredential=carbide-api-token:/etc/carbide/api-token

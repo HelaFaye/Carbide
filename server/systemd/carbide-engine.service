@@ -7,13 +7,14 @@ After=local-fs.target
 Type=simple
 User=carbide-engine
 Group=carbide-api
-SupplementaryGroups=render video
+SupplementaryGroups=render video carbide-models
 RuntimeDirectory=carbide
 RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=no
 WorkingDirectory=/var/lib/carbide/engine-cache
 EnvironmentFile=-/etc/mi50-rocm.env
 StateDirectory=carbide/engine-cache
-StateDirectoryMode=0750
+StateDirectoryMode=0700
 LoadCredential=engine-api-token:/etc/carbide/engine-api-token
 UMask=0007
 

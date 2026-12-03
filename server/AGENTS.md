@@ -19,8 +19,11 @@ Root `AGENTS.md` applies. These additional rules govern `server/`.
   completions, tokens, or authorization headers.
 - Any new API route or method expands the attack surface. Add a specific test,
   validate the matching engine API contract, and update the security review.
-- Keep the gateway service unprivileged and separate from the engine service.
-  Use systemd credentials for secrets, not argv or environment-variable values.
+- Keep gateway, engine and Studio as separate unprivileged identities. The gateway
+  receives only `carbide-api` socket access; only the engine belongs to
+  `carbide-models` and receives DRM/KFD device access; Studio receives neither.
+  Use sysusers.d/tmpfiles.d provisioning and systemd credentials for secrets,
+  not argv or environment-variable values.
 - Run `go test -race ./...`, `go vet ./...`, and an ARM64 Linux cross-build
   before changing the gateway. Physical runtime, systemd sandbox, TLS exposure,
   and MI50 hardware tests remain separate evidence levels.
