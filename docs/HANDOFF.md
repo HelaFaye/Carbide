@@ -58,12 +58,18 @@ Read the component-level guidance before working inside a submodule:
    command/health/API contract for the Carbide daemon. OmniCortex's
    `docs/MX_LLAMA.md` documents the mx-llama.cpp fork and gfx906 build
    options, but the physical MI50 HIP build/runtime remains unverified.
-5. Implement the Carbide inference service and security regression tests
-   before enabling any non-loopback listener. Keep Studio/workbench access
-   separate from the inference API.
-6. Add OmniCortex's core/no-PyTorch runtime to the image with a hash-locked
+5. Continue the gateway work from `server/`. The initial authenticated API
+   front door is implemented and locally tested; run 47019380770 to completion
+   before treating CI as green.
+6. Pin the exact mx-llama.cpp revision, compile the ARM64 HIP backend, confirm
+   its supported endpoints/flags, then add a separate `carbide-engine.service`
+   with only the required MI50 device access. Keep the gateway unprivileged and
+   independent from GPU access.
+7. Add model-path confinement, an explicit model allowlist, verified model
+   artifact hashes, prompt/completion limits, and engine-specific timeouts.
+8. Add OmniCortex's core/no-PyTorch runtime to the image with a hash-locked
    ARM64 dependency set, a separate service identity, and a distinct Studio
-   exposure policy. Do not install research/training dependencies by default. Do not install research/training dependencies by default.
+   exposure policy. Do not install research/training dependencies by default.
 7. Correct and test the RK3588 refresh-register design before adding a
    U-Boot patch to any image build.
 8. Add image-integrity and target-rootfs tests to a Carbide workflow; keep the
