@@ -4,6 +4,7 @@ package gateway
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"crypto/subtle"
 	"crypto/tls"
@@ -17,6 +18,7 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -29,13 +31,14 @@ const (
 )
 
 type Config struct {
-	ListenAddr   string
-	BackendURL   string
-	TokenFile    string
-	TLSCertFile  string
-	TLSKeyFile   string
-	MaxBodyBytes int64
-	MaxInFlight  int
+	ListenAddr       string
+	BackendSocket    string
+	BackendTokenFile string
+	TokenFile        string
+	TLSCertFile      string
+	TLSKeyFile       string
+	MaxBodyBytes     int64
+	MaxInFlight      int
 }
 
 type Gateway struct {
@@ -47,11 +50,12 @@ type Gateway struct {
 
 func Defaults() Config {
 	return Config{
-		ListenAddr:   "127.0.0.1:7869",
-		BackendURL:   "http://127.0.0.1:8081",
-		TokenFile:    "/etc/carbide/api-token",
-		MaxBodyBytes: defaultMaxBodyBytes,
-		MaxInFlight:  8,
+		ListenAddr:       "127.0.0.1:7869",
+		BackendSocket:    "/run/carbide/engine.sock",
+		BackendTokenFile: "/etc/carbide/engine-api-token",
+		TokenFile:        "/etc/carbide/api-token",
+		MaxBodyBytes:     defaultMaxBodyBytes,
+		MaxInFlight:      8,
 	}
 }
 
@@ -124,29 +128,21 @@ func parseListenIP(addr string) (net.IP, error) {
 	return net.ParseIP(host), nil
 }
 
-func parseBackend(raw string) (*url.URL, error) {
-	target, err := url.Parse(raw)
+func validateBackendSocket(path string) error {
+	if !filepath.IsAbs(path) || filepath.Clean(path) != path || path == "/" {
+		return fmt.Errorf("backend socket must be an absolute, clean filesystem path")
+	}
+	info, err := os.Lstat(path)
 	if err != nil {
-		return nil, fmt.Errorf("invalid backend URL: %w", err)
+		return fmt.Errorf("inspect backend socket: %w", err)
 	}
-	if target.Scheme != "http" || target.User != nil || target.Opaque != "" ||
-		target.RawQuery != "" || target.Fragment != "" ||
-		(target.Path != "" && target.Path != "/") {
-		return nil, fmt.Errorf("backend must be a plain HTTP origin without credentials, path, query, or fragment")
+	if info.Mode()&os.ModeSocket == 0 {
+		return fmt.Errorf("backend path is not a Unix-domain socket (symlinks are rejected)")
 	}
-	ip := net.ParseIP(target.Hostname())
-	if ip == nil || !ip.IsLoopback() {
-		return nil, fmt.Errorf("backend host must be a loopback IP literal")
+	if info.Mode().Perm()&0o007 != 0 {
+		return fmt.Errorf("backend socket must not be accessible by other users")
 	}
-	port := target.Port()
-	if port == "" {
-		return nil, fmt.Errorf("backend port must be explicit")
-	}
-	p, err := strconv.Atoi(port)
-	if err != nil || p < 1 || p > 65535 {
-		return nil, fmt.Errorf("backend port must be between 1 and 65535")
-	}
-	return target, nil
+	return nil
 }
 
 func validateTLS(certFile, keyFile string, remote bool) error {
@@ -180,8 +176,7 @@ func New(cfg Config) (*Gateway, error) {
 	if err != nil {
 		return nil, err
 	}
-	target, err := parseBackend(cfg.BackendURL)
-	if err != nil {
+	if err := validateBackendSocket(cfg.BackendSocket); err != nil {
 		return nil, err
 	}
 	if cfg.MaxBodyBytes == 0 {
@@ -203,13 +198,17 @@ func New(cfg Config) (*Gateway, error) {
 	if err != nil {
 		return nil, err
 	}
+	backendToken, err := readToken(cfg.BackendTokenFile)
+	if err != nil {
+		return nil, fmt.Errorf("backend token: %w", err)
+	}
 
+	target := &url.URL{Scheme: "http", Host: "carbide-engine"}
 	transport := &http.Transport{
 		Proxy: nil,
-		DialContext: (&net.Dialer{
-			Timeout:   5 * time.Second,
-			KeepAlive: 30 * time.Second,
-		}).DialContext,
+		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+			return (&net.Dialer{Timeout: 5 * time.Second, KeepAlive: 30 * time.Second}).DialContext(ctx, "unix", cfg.BackendSocket)
+		},
 		ForceAttemptHTTP2:     false,
 		MaxIdleConns:          64,
 		MaxIdleConnsPerHost:   16,
@@ -226,10 +225,16 @@ func New(cfg Config) (*Gateway, error) {
 				lower := strings.ToLower(key)
 				if lower == "authorization" || lower == "proxy-authorization" ||
 					lower == "cookie" || lower == "x-api-key" || lower == "forwarded" ||
-					strings.HasPrefix(lower, "x-forwarded-") {
+					lower == "x-real-ip" || lower == "x-client-ip" ||
+					lower == "true-client-ip" || lower == "cf-connecting-ip" ||
+					lower == "x-original-forwarded-for" ||
+					strings.HasPrefix(lower, "x-forwarded-") ||
+					strings.HasPrefix(lower, "x-original-") {
 					pr.Out.Header.Del(key)
 				}
 			}
+			// Authenticate the engine hop independently from the caller-facing token.
+			pr.Out.Header.Set("Authorization", "Bearer "+string(backendToken))
 		},
 		FlushInterval: -1,
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, _ error) {
@@ -239,8 +244,11 @@ func New(cfg Config) (*Gateway, error) {
 		ModifyResponse: func(resp *http.Response) error {
 			resp.Header.Del("Set-Cookie")
 			resp.Header.Del("Server")
-			resp.Header.Del("Access-Control-Allow-Origin")
-			resp.Header.Del("Access-Control-Allow-Credentials")
+			for key := range resp.Header {
+				if strings.HasPrefix(strings.ToLower(key), "access-control-") {
+					resp.Header.Del(key)
+				}
+			}
 			resp.Header.Set("Cache-Control", "no-store")
 			resp.Header.Set("X-Content-Type-Options", "nosniff")
 			resp.Header.Set("X-Accel-Buffering", "no")
@@ -304,6 +312,10 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !g.authorized(r.Header.Get("Authorization")) {
 		w.Header().Set("WWW-Authenticate", "Bearer")
 		g.serveError(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	if r.URL.RawQuery != "" {
+		g.serveError(w, "query parameters are not supported", http.StatusBadRequest)
 		return
 	}
 	ok, allowedMethod := allowedRoute(r.Method, r.URL.Path)
