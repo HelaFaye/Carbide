@@ -26,15 +26,19 @@ but the complete system is not yet qualified.
 
 ### Gateway controls currently implemented
 
-The gateway defaults to loopback, requires a bearer token on its inference
-routes, rejects non-loopback backend origins, requires TLS for non-loopback
-listeners, enforces a route/method allowlist, bounds JSON bodies and
-concurrency, strips caller credentials/forwarded identity headers, and
-preserves SSE delivery. Its service is non-root and has no GPU device access.
+The gateway defaults to loopback, requires a client bearer token on its
+inference routes, and requires TLS for non-loopback listeners. It proxies only
+to a private Unix-domain socket, validates a second engine API key, replaces
+the client token with the engine token, applies a route/method allowlist,
+bounds JSON bodies and concurrency, strips caller credentials and sensitive
+forwarded headers, removes backend CORS/cookie headers, and preserves SSE
+delivery. The gateway is non-root and has no GPU device access. The engine is
+a separate non-root service with narrowly granted DRM/KFD access.
 
-The gateway's local unit/race tests and ARM64 cross-build do not verify the
-engine process, model-path confinement, image ownership, remote TLS deployment,
-or physical hardware. Those are still acceptance requirements.
+Gateway CI run 47020892546 passes race tests, `go vet`, and the static ARM64
+cross-build. These checks do not verify the actual MX engine, its model path,
+socket permissions on the target, image ownership, remote TLS deployment,
+ROCm/HIP, or physical hardware. Those remain acceptance requirements.
 
 ## Model and artifact handling
 
