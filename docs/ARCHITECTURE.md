@@ -38,11 +38,13 @@ deployment option; VFIO passthrough is not assumed to work on RK3588.
 ### 2. Inference engine
 
 Carbide owns the supervised inference process and the policy around it. The
-engine is a separately pinned llama.cpp-compatible runtime. The existing
-OmniCortex MI50 profile recommends the mx-llama.cpp fork for gfx906, with HIP
+engine is a separately pinned llama.cpp-compatible runtime. The existing OmniCortex MI50 profile recommends the mx-llama.cpp fork for gfx906, with HIP
 and a gfx906-specific build. Vulkan/RADV is the documented bring-up/fallback
-route. The exact engine commit and ARM64 build contract must be locked before
-a release image is produced.
+route. Carbide has reviewed the current MX candidate and its server/Unix-socket
+interface, but has not accepted or frozen it as a release dependency. Its
+substantial divergence from current upstream requires a fork-delta review and
+physical MI50 qualification before release. See
+[ENGINE-REVIEW.md](ENGINE-REVIEW.md).
 
 The server wrapper must probe the installed engine's supported options rather
 than assume CLI compatibility. It must record the engine revision and binary
@@ -66,14 +68,17 @@ functionality through the inference API.
 The first implementation lives in `server/gateway/`. It is a Go
 standard-library reverse proxy which authenticates callers, applies a strict
 route/method allowlist, enforces JSON body and in-flight request limits, and
-forwards only to a literal loopback backend. It strips caller credentials and
-forwarded identity headers before the engine sees the request. The systemd
-unit in `server/systemd/` runs the gateway as an unprivileged service and does
-not grant it GPU device access.
+forwards only to a private Unix-domain socket. It replaces the caller token
+with an independent engine API key and strips caller credentials, cookies,
+client-IP, original-URL, and forwarded-identity headers before the engine sees
+the request. The gateway runs unprivileged and has no GPU device access.
 
-This gateway is not the engine. The backend's exact mx-llama.cpp revision,
-launch options, supported API routes, GPU-device policy, model allowlist,
-health contract, and systemd unit remain to be implemented and tested.
+`server/systemd/carbide-engine.service` is an initial, not-yet-qualified
+llama-server template. It uses the same independent engine credential, creates
+a private Unix socket, and grants only the GPU device nodes required by ROCm.
+The exact engine commit, model allowlist/hash enforcement, process readiness,
+resource limits, API compatibility, and target hardware behaviour remain to
+be completed and tested.
 
 ### 4. OmniCortex workbench
 
