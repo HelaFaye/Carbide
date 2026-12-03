@@ -29,6 +29,9 @@ jobs:
       - name: Static analysis
         working-directory: server
         run: go vet ./...
+      - name: OmniCortex linked-host credential tests
+        working-directory: server
+        run: python3 -m unittest discover -s tools -p 'test_*.py' -v
       - name: ARM64 Linux cross-build
         working-directory: server
         run: |
