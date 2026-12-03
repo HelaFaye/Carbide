@@ -1,7 +1,8 @@
 # Security baseline
 
-This document defines Carbide's target security contract. It is a design
-baseline, not a claim that the controls are already implemented.
+This document defines Carbide's security contract. The initial gateway
+implementation in `server/gateway/` enforces several front-door controls,
+but the complete system is not yet qualified.
 
 ## Inference API
 
@@ -15,11 +16,25 @@ baseline, not a claim that the controls are already implemented.
   inference API must not expose shell execution, arbitrary file reads/writes,
   package management, model repository code execution, MCP administration, or
   image-build operations.
-- Set explicit request-body, prompt, completion, timeout, concurrency, and
-  queue limits. Reject malformed JSON and unsupported content types.
+- The gateway currently sets request-body and in-flight limits and rejects
+  malformed JSON and unsupported content encodings/content types. Prompt,
+  completion-token, queue and engine-specific timeout limits still need to be
+  enforced against the pinned backend contract.
 - Avoid logging prompts, completions, bearer tokens, API keys, or model
   download credentials by default. Use bounded logs and redact authorization
   headers.
+
+### Gateway controls currently implemented
+
+The gateway defaults to loopback, requires a bearer token on its inference
+routes, rejects non-loopback backend origins, requires TLS for non-loopback
+listeners, enforces a route/method allowlist, bounds JSON bodies and
+concurrency, strips caller credentials/forwarded identity headers, and
+preserves SSE delivery. Its service is non-root and has no GPU device access.
+
+The gateway's local unit/race tests and ARM64 cross-build do not verify the
+engine process, model-path confinement, image ownership, remote TLS deployment,
+or physical hardware. Those are still acceptance requirements.
 
 ## Model and artifact handling
 
