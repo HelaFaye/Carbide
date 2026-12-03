@@ -39,18 +39,25 @@ component plans remain in their submodules and are not copied here.
 
 ## Phase 2 — define and implement Carbide serving
 
-**Status: planned.**
+**Status: partial — the authenticated gateway front door is implemented; the
+engine service and model/runtime policy remain open.**
 
-1. Specify the exact engine interface and pinned engine commit.
-2. Implement a non-root systemd-managed inference service with loopback-only
-   default binding, strong token authentication, TLS requirements for remote
-   binds, model-path confinement, request/resource limits, and bounded logs.
-3. Define health/readiness, graceful shutdown, restart behaviour, model
-   allowlists, and a deterministic configuration file.
-4. Add tests for auth, bind policy, traversal/symlink rejection, malformed
-   inputs, request limits, process failure, and option probing.
-5. Verify the API against OmniCortex Studio and standard OpenAI-compatible
-   client requests.
+Implemented in `server/`:
+- Go standard-library gateway, loopback-only default, bearer-token validation,
+  TLS required for non-loopback binds, and a loopback-only backend origin.
+- Strict OpenAI route/method allowlist, JSON/body/concurrency limits,
+  credential/header stripping, no-store response headers, and SSE flushing.
+- Non-root systemd unit using `LoadCredential`; the gateway itself has no GPU
+  device access.
+- Local race tests, `go vet`, and static ARM64 cross-build pass.
+
+Remaining:
+1. Pin the exact engine repository/commit and verify CLI/API compatibility.
+2. Add the separate non-root GPU engine service and model-directory confinement.
+3. Add process health/readiness, restart/ordering and startup dependency checks.
+4. Test gateway-to-engine compatibility and OmniCortex Studio integration.
+5. Add the request/resource/process failure tests required by the engine contract
+   and verify TLS remote-bind operation with a real certificate.
 
 ## Phase 3 — integrate OmniCortex into the image
 
