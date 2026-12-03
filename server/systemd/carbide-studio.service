@@ -18,7 +18,7 @@ RuntimeDirectoryMode=0700
 LoadCredential=carbide-api-token:/etc/carbide/api-token
 LoadCredential=studio-token:/etc/carbide/studio-token
 ExecStartPre=/opt/carbide/venv-omnicortex/bin/python /usr/lib/carbide/configure-omnicortex-links.py --token-file=%d/carbide-api-token --output=/run/carbide-studio/links.json
-ExecStart=/opt/carbide/venv-omnicortex/bin/python /opt/carbide/omnicortex/viz/studio.py --host 127.0.0.1 --port 7870 --token-file=%d/studio-token --links=/run/carbide-studio/links.json --no-jit --no-jobs --models-dir=/var/lib/carbide-studio/models --download-dir=/var/lib/carbide-studio/models --settings=/var/lib/carbide-studio/studio.json --chats-dir=/var/lib/carbide-studio/chats --stats-dir=/var/lib/carbide-studio/stats --projects-dir=/var/lib/carbide-studio/projects --jobs-dir=/var/lib/carbide-studio/jobs --devices=/var/lib/carbide-studio/devices.json --graphs-dir=/var/lib/carbide-studio/graphs --traces-dir=/var/lib/carbide-studio/traces --review-dir=/var/lib/carbide-studio/review --no-work-log
+ExecStart=/opt/carbide/venv-omnicortex/bin/python /opt/carbide/omnicortex/viz/studio.py --host 127.0.0.1 --port 7870 --token-file=%d/studio-token --links=/run/carbide-studio/links.json --no-jit --no-jobs --models-dir=/var/lib/carbide-studio/models --download-dir=/var/lib/carbide-studio/models --settings=/var/lib/carbide-studio/studio.json --chats-dir=/var/lib/carbide-studio/chats --stats-dir=/var/lib/carbide-studio/stats --projects-dir=/var/lib/carbide-studio/projects --jobs-dir=/var/lib/carbide-studio/jobs --devices=/var/lib/carbide-studio/devices.json --graphs-dir=/var/lib/carbide-studio/graphs --traces-dir=/var/lib/carbide-studio/traces --review-dir=/var/lib/carbide-studio/review --rag-dir=/var/lib/carbide-studio/rag --max-workers=1 --no-work-log
 Restart=on-failure
 RestartSec=3s
 UMask=0077
@@ -47,6 +47,7 @@ CapabilityBoundingSet=
 AmbientCapabilities=
 IPAddressDeny=any
 IPAddressAllow=localhost
+UnsetEnvironment=OC_LLAMA OC_LLAMA_SERVER OC_CETT OC_VLLM HSA_OVERRIDE_GFX_VERSION ROCM_PATH HIP_PATH
 ReadOnlyPaths=/opt/carbide/omnicortex /etc/carbide
 ReadWritePaths=/var/lib/carbide-studio /run/carbide-studio
 
