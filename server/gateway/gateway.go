@@ -132,7 +132,28 @@ func validateBackendSocket(path string) error {
 	if !filepath.IsAbs(path) || filepath.Clean(path) != path || path == "/" {
 		return fmt.Errorf("backend socket must be an absolute, clean filesystem path")
 	}
+	parent := filepath.Dir(path)
+	parentInfo, err := os.Lstat(parent)
+	if err != nil {
+		return fmt.Errorf("inspect backend socket directory: %w", err)
+	}
+	if !parentInfo.IsDir() || parentInfo.Mode()&os.ModeSymlink != 0 {
+		return fmt.Errorf("backend socket parent must be a real directory")
+	}
+	if parentInfo.Mode().Perm()&0o022 != 0 {
+		return fmt.Errorf("backend socket directory must not be group- or world-writable")
+	}
+	resolvedParent, err := filepath.EvalSymlinks(parent)
+	if err != nil || filepath.Clean(resolvedParent) != parent {
+		return fmt.Errorf("backend socket directory must not traverse symlinks")
+	}
+	// The engine may still be loading its model when systemd starts the
+	// gateway. A missing socket is therefore a readiness condition, not a
+	// configuration error; transport failures return 502 until it appears.
 	info, err := os.Lstat(path)
+	if os.IsNotExist(err) {
+		return nil
+	}
 	if err != nil {
 		return fmt.Errorf("inspect backend socket: %w", err)
 	}
@@ -141,6 +162,9 @@ func validateBackendSocket(path string) error {
 	}
 	if info.Mode().Perm()&0o007 != 0 {
 		return fmt.Errorf("backend socket must not be accessible by other users")
+	}
+	if info.Mode().Perm()&0o060 != 0o060 {
+		return fmt.Errorf("backend socket must grant read/write access to its service group")
 	}
 	return nil
 }
@@ -202,7 +226,6 @@ func New(cfg Config) (*Gateway, error) {
 	if err != nil {
 		return nil, fmt.Errorf("backend token: %w", err)
 	}
-
 	target := &url.URL{Scheme: "http", Host: "carbide-engine"}
 	transport := &http.Transport{
 		Proxy: nil,
@@ -233,7 +256,6 @@ func New(cfg Config) (*Gateway, error) {
 					pr.Out.Header.Del(key)
 				}
 			}
-			// Authenticate the engine hop independently from the caller-facing token.
 			pr.Out.Header.Set("Authorization", "Bearer "+string(backendToken))
 		},
 		FlushInterval: -1,
@@ -255,12 +277,9 @@ func New(cfg Config) (*Gateway, error) {
 			return nil
 		},
 	}
-
 	return &Gateway{
-		proxy:     proxy,
-		tokenHash: sha256.Sum256(token),
-		maxBody:   cfg.MaxBodyBytes,
-		inflight:  make(chan struct{}, cfg.MaxInFlight),
+		proxy: proxy, tokenHash: sha256.Sum256(token), maxBody: cfg.MaxBodyBytes,
+		inflight: make(chan struct{}, cfg.MaxInFlight),
 	}, nil
 }
 
@@ -336,7 +355,6 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.serveError(w, "server busy", http.StatusServiceUnavailable)
 		return
 	}
-
 	if r.Method == http.MethodPost {
 		encoding := strings.TrimSpace(strings.ToLower(r.Header.Get("Content-Encoding")))
 		if encoding != "" && encoding != "identity" {
@@ -377,7 +395,6 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.serveError(w, "GET request body is not supported", http.StatusBadRequest)
 		return
 	}
-
 	r.Header.Del("Authorization")
 	r.Header.Del("Proxy-Authorization")
 	r.Header.Del("Cookie")
