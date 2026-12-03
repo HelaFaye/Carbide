@@ -1,0 +1,99 @@
+# Carbide
+
+Carbide is the integration repository for a hardened, ARM-first LLM serving
+platform. Its initial target is an AMD Instinct MI50 (Vega 20, gfx906) attached
+to an ARM64 RK3588 host such as the Orange Pi 5 Plus.
+
+The project brings three workstreams together without erasing their provenance:
+
+- **MI50 platform enablement** — kernel/amdgpu/KFD, firmware, PCIe/BAR and
+  coherency work, ARM64 ROCm/HIP, Vulkan fallback, and Armbian image support.
+- **Carbide serving** — the security boundary, model-serving process,
+  deployment defaults, image integration, and end-to-end qualification owned
+  by this repository.
+- **OmniCortex workbench** — model/library management, evaluation, orchestration,
+  and its Studio interface. OmniCortex is a workbench and API client layer;
+  it is not a substitute for Carbide's independently hardened inference
+  service.
+
+## Initial source pins
+
+The first integration commit records these source repositories as git
+submodules, retaining their independent histories and root-level engineering
+guidance:
+
+| Component | Pinned source | Revision | State |
+| --- | --- | --- | --- |
+| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `52a37357d840fc19b8a9145d1bcde96322a4c88a` | Default branch head at integration review |
+| OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `c310dbcb5194d4208024ae04e85b53da75ee555b` | PR #12 head; exact-head CI passed, PR remains open |
+
+Clone with submodules:
+
+```bash
+git clone --recurse-submodules https://github.com/HelaFaye/Carbide.git
+```
+
+To initialize or refresh the pinned components in an existing clone:
+
+```bash
+git submodule update --init --recursive
+```
+
+Submodule revisions are intentional pins, not floating branch tracking.
+Updates require reviewing the source diff, its own `AGENTS.md`, CI evidence,
+and hardware/runtime claims before changing the gitlink in Carbide.
+
+## Target architecture
+
+```text
+ARM64 RK3588 host
+  ├─ Linux + amdgpu/KFD + Vega20 firmware
+  ├─ AMD MI50 (gfx906, 32 GiB) over PCIe 3.0 x4 / OCuLink
+  ├─ Carbide inference service
+  │    └─ pinned llama.cpp-compatible backend
+  │         ├─ HIP / gfx906 (preferred after qualification)
+  │         └─ Vulkan / RADV (bring-up and fallback path)
+  └─ OmniCortex Studio and evaluation tools
+       └─ OpenAI-compatible API pointed at Carbide
+```
+
+The target is experimental. The MI50/ RK3588 combination has known integration
+constraints: PCIe coherency, BAR sizing, kernel-driver support, KFD device
+access, gfx906 runtime coverage, and the non-coherent-host memory policy.
+Compilation and image assembly do not prove that the physical GPU is stable or
+that HIP inference works.
+
+## Security baseline
+
+- Carbide's serving API defaults to loopback-only exposure.
+- A non-loopback listener requires a high-entropy bearer token and TLS, unless
+  an explicit, documented VPN or TLS-terminating proxy boundary is configured.
+- The inference process must not run as root. Systemd/device permissions must
+  grant only the required access to the GPU and model directories.
+- Model and tokenizer downloads must be revision-pinned and hash-verified.
+  Remote model code is not trusted by default.
+- Secrets never enter command logs, benchmark reports, manifests, or image
+  artifacts.
+- Multi-session serving stays disabled by default until per-session isolation,
+  fairness, memory headroom, and hardware performance gates pass.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
+[docs/SECURITY-BASELINE.md](docs/SECURITY-BASELINE.md), and
+[docs/PLAN.md](docs/PLAN.md).
+
+## Current status
+
+- The repository was empty at the start of integration; this commit establishes
+  the monorepo structure and source pins.
+- The OmniCortex PR #12 head passed its exact-head CI run
+  [47003800221](https://github.com/HelaFaye/OmniCortex/actions/runs/47003800221).
+  That is software/CPU integration evidence, not MI50/HIP qualification.
+- MI50 image PR #3 is open but currently non-mergeable against its stated base.
+  Carbide does not silently depend on that unmerged branch.
+- The supplied RK3588 SPL refresh patch is blocked by register-map mismatches
+  against the Rockchip RK3588 TRM. See
+  [docs/HARDENING-REVIEW.md](docs/HARDENING-REVIEW.md).
+- No physical RK3588/MI50 boot, PCIe/KFD, ROCm/HIP, inference soak, or security
+  penetration result is claimed by this initial repository state.
+
+The ordered engineering plan and handoff are maintained in `docs/`.
