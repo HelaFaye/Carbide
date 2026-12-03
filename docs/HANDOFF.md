@@ -4,12 +4,18 @@ Updated: 2026-12-02
 
 ## Repository state
 
-Carbide is the integration monorepo. The initial commit creates its policy and
-source-component structure. The two component directories are git submodules;
-initialize them using:
+Carbide is the integration monorepo. Its current `main` commit is
+`11b49ab610e997db81382ffe99817a9329034d79`. The recursive GitHub tree has
+been verified and contains the root integration docs, `.gitmodules`, and two
+gitlinks. A local recursive clone has not yet been run in this environment.
+
+Initialize the source components with:
 
 ```bash
+git clone --recurse-submodules https://github.com/HelaFaye/Carbide.git
+# Or, inside an existing clone:
 git submodule update --init --recursive
+git submodule status
 ```
 
 The integration pins are:
@@ -39,25 +45,29 @@ Read the component-level guidance before working inside a submodule:
 
 ## Immediate next steps
 
-1. Confirm the initial Carbide tree and both gitlinks on GitHub. Clone with
-   `--recurse-submodules` and verify the exact checked-out SHAs.
-2. Review OmniCortex PR #12's full diff and tests against the current branch
-   state; decide whether to merge it upstream or keep the exact tested pin.
+1. Clone Carbide with submodules and verify both checked-out commits against
+   the gitlinks. Keep the source working trees clean before editing.
+2. Complete a file-level review of OmniCortex PR #12 and its documentation/
+   benchmark changes; decide whether to merge it upstream or retain the
+   already-tested PR-head pin.
 3. Rebase/review MI50 PR #3 against the current platform head or port its
    image-builder improvements into Carbide-owned image code. It is currently
-   non-mergeable and its current CI run list for the PR head was empty.
-4. Lock the target engine commit and its exact build flags. OmniCortex's
+   non-mergeable and its PR head had no associated pull-request workflow run
+   in the check performed for this handoff.
+4. Lock the target engine repository and commit, then specify a minimal
+   command/health/API contract for the Carbide daemon. OmniCortex's
    `docs/MX_LLAMA.md` documents the mx-llama.cpp fork and gfx906 build
-   options, but a physical MI50 HIP build/runtime remains unverified.
-5. Implement the Carbide systemd service and API security tests before enabling
-   any non-loopback access.
+   options, but the physical MI50 HIP build/runtime remains unverified.
+5. Implement the Carbide inference service and security regression tests
+   before enabling any non-loopback listener. Keep Studio/workbench access
+   separate from the inference API.
 6. Add OmniCortex's core/no-PyTorch runtime to the image with a hash-locked
    ARM64 dependency set, a separate service identity, and a distinct Studio
-   exposure policy.
-7. Correct and test the RK3588 refresh register design before adding the
+   exposure policy. Do not install research/training dependencies by default.
+7. Correct and test the RK3588 refresh-register design before adding a
    U-Boot patch to any image build.
-8. Add image-integrity and target-rootfs tests to an existing Carbide workflow;
-   keep the long image build and physical hardware gates separate.
+8. Add image-integrity and target-rootfs tests to a Carbide workflow; keep the
+   long image build and physical hardware gates separate.
 
 ## Safety and evidence boundaries
 
@@ -68,7 +78,8 @@ correct UART access, and an explicitly reviewed test procedure.
 
 The submitted patch's SHA-256 is verified, not its hardware correctness. Its
 RK3588 register programming is not safe to apply as submitted. See
-`docs/HARDENING-REVIEW.md` for the exact mismatches.
+`docs/HARDENING-REVIEW.md` for the exact register mismatches and redesign
+requirements.
 
 No Carbide image, running server, successful Orange Pi boot, MI50 HIP runtime,
 or security qualification has yet been produced by the integration bootstrap.
