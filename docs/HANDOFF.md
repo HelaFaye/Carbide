@@ -63,7 +63,7 @@ Read the component-level guidance before working inside a submodule:
    separate from the inference API.
 6. Add OmniCortex's core/no-PyTorch runtime to the image with a hash-locked
    ARM64 dependency set, a separate service identity, and a distinct Studio
-   exposure policy. Do not install research/training dependencies by default.
+   exposure policy. Do not install research/training dependencies by default. Do not install research/training dependencies by default.
 7. Correct and test the RK3588 refresh-register design before adding a
    U-Boot patch to any image build.
 8. Add image-integrity and target-rootfs tests to a Carbide workflow; keep the
