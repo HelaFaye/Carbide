@@ -66,9 +66,11 @@ that HIP inference works.
 ## Carbide gateway
 
 The initial gateway source is in `server/`. It provides a loopback-only
-OpenAI-compatible front door, bearer authentication, TLS-required remote
-binds, a loopback-only engine backend, strict route/method filtering, bounded
-JSON and concurrency, and SSE streaming. See [server/README.md](server/README.md).
+OpenAI-compatible front door, client bearer authentication, TLS-required
+remote binds, and a private Unix-domain engine socket with a separate engine
+API key. The engine runs as a separate unprivileged, GPU-enabled service.
+See [server/README.md](server/README.md) and
+[docs/ENGINE-REVIEW.md](docs/ENGINE-REVIEW.md).
 
 ## Security baseline
 
@@ -97,11 +99,14 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
   That is software/CPU integration evidence, not MI50/HIP qualification.
 - MI50 image PR #3 is open but currently non-mergeable against its stated base.
   Carbide does not silently depend on that unmerged branch.
-- The first gateway implementation passes local Go race tests, static analysis,
-  and an ARM64 Linux cross-build; its CI workflow is committed but has not yet
-  been observed passing on GitHub.
-- The engine daemon, locked ARM64 dependency set, and image composition are
-  not yet implemented. Gateway source tests do not qualify the GPU runtime.
+- Gateway source tests, `go vet`, and the static ARM64 Linux cross-build pass
+  in GitHub CI run [47020892546](https://github.com/HelaFaye/Carbide/actions/runs/47020892546).
+  This run validates the gateway source and cross-build, not an engine/GPU runtime.
+- `carbide-engine.service` is an integration template for a Unix-socket,
+  API-key-protected MX llama-server. The MX fork is a reviewed candidate, not
+  yet an accepted release dependency; see [ENGINE-REVIEW.md](docs/ENGINE-REVIEW.md).
+- The locked ARM64 engine binary/model, image composition, OmniCortex target
+  dependencies, and Studio service are not yet built.
 - The supplied RK3588 SPL refresh patch is blocked by register-map mismatches
   against the Rockchip RK3588 TRM. See
   [docs/HARDENING-REVIEW.md](docs/HARDENING-REVIEW.md).
