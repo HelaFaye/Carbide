@@ -1,0 +1,6 @@
+[submodule "platform/mi50-arm"]
+	path = platform/mi50-arm
+	url = https://github.com/HelaFaye/mi50-arm.git
+[submodule "workbench/omnicortex"]
+	path = workbench/omnicortex
+	url = https://github.com/HelaFaye/OmniCortex.git

@@ -1,0 +1,147 @@
+# AGENTS.md
+
+These rules govern the Carbide integration repository. Read the relevant source
+component's own `AGENTS.md` before changing files in that component. This root
+file governs integration code, cross-component contracts, image composition,
+security policy, and qualification.
+
+## 1. Establish the real repository state
+
+- Read this file, `README.md`, `docs/ARCHITECTURE.md`, `docs/PLAN.md`,
+  `docs/PROGRESS.md`, and `docs/HANDOFF.md` before substantial work.
+- Inspect the active branch, exact commit, submodule status, staged and
+  unstaged changes, untracked/generated files, and current CI. Do not assume
+  that a source repository's default branch is the integration revision.
+- Treat the MI50 platform and OmniCortex gitlinks as immutable source pins.
+  Do not update a submodule just to follow its branch head. Review the source
+  diff, its AGENTS guidance, upstream provenance, tests, and hardware status
+  before changing the gitlink.
+- Preserve user and contributor work. Never reset, clean, force-checkout,
+  force-push, or rewrite shared history to simplify integration.
+
+## 2. Keep component boundaries explicit
+
+- `platform/mi50-arm` owns board enablement: kernel/amdgpu/KFD, firmware,
+  PCIe/BAR/coherency, ROCm/HIP build inputs, Armbian board integration, and
+  MI50 diagnostics.
+- `workbench/omnicortex` owns model/workbench UX, evaluation, orchestration,
+  model analysis, and its own Studio/API-client features.
+- Carbide-owned `server/` code owns the hardened inference service, service
+  lifecycle, API exposure/authentication, model path policy, and runtime
+  sandboxing.
+- Carbide-owned `image/` code owns composition of those pieces into a
+  reproducible ARM64 root filesystem and release artifact.
+- Do not copy or fork whole source components into Carbide when a pinned
+  submodule or a small integration adapter is sufficient. If a future subtree
+  migration is chosen, preserve upstream commit provenance and licensing.
+- OmniCortex Studio is not the inference engine. The serving backend is a
+  separately pinned llama.cpp-compatible implementation; Carbide owns the
+  policy around its process and API.
+
+## 3. Security invariants
+
+- The inference API binds to loopback by default. A non-loopback listener
+  requires a high-entropy bearer token and TLS, unless an explicit deployment
+  profile documents a trusted VPN or TLS-terminating proxy boundary.
+- Never embed API keys, bearer tokens, private keys, passwords, or other
+  credentials in source, image layers, command lines, logs, manifests,
+  benchmark artifacts, or CI output. Use protected runtime files or secret
+  injection.
+- The serving process must not run as root. Grant only the model, cache,
+  runtime, and device access it requires. Do not add broad capabilities or
+  privileged containers as a convenience.
+- Do not trust remote model code by default. Pin model/tokenizer revisions,
+  verify hashes, constrain model paths, and reject path traversal and
+  unapproved symlinks in upload/download or model-selection paths.
+- Separate inference from administrative and workbench operations. Do not
+  expose model download, shell, file, MCP, or project-management controls on
+  the inference API.
+- Multi-session serving, JIT model loading, remote binds, and other expanded
+  attack surfaces remain disabled until their own isolation and abuse tests
+  pass.
+- Record the threat model and exceptions in `docs/SECURITY-BASELINE.md`.
+
+## 4. Target hardware and compatibility evidence
+
+- Primary target: ARM64 RK3588 host (especially Orange Pi 5 Plus) with an AMD
+  Instinct MI50 32 GiB / gfx906 attached through PCIe 3.0 x4 / OCuLink.
+- RK3588 PCIe is non-coherent. Do not enable `HSA_FORCE_FINE_GRAIN_PCIE=1`.
+  The MI50 platform work documents `HSA_USERPTR_FOR_PAGED_MEM=0` for the
+  experimental non-coherent-host path; preserve that constraint unless
+  hardware evidence supersedes it.
+- Vulkan/RADV is a bring-up/fallback path. HIP on gfx906 requires an explicitly
+  compatible ROCm build and an MI50 runtime qualification. Do not infer HIP
+  support from an x86 CPU build, ARM64 compile, or image assembly.
+- Check BAR sizing, firmware, PCIe link, driver probe, KFD, render nodes, and
+  device permissions separately. A 32 GiB GPU does not imply that its BAR fits
+  the RK3588 PCIe aperture.
+- Separate host-only tests, x86 CI, cross-builds, emulation, image audits,
+  physical board boot, GPU detection, HIP correctness, and performance results.
+  State exactly which level each result proves.
+- Hardware, timing, thermal, PCIe, DMA/coherency, and GPU stability claims
+  remain unverified until tested on the actual target.
+
+## 5. Image and runtime reproducibility
+
+- Pin the Armbian framework, kernel branch/version, U-Boot revision, ROCm
+  revision, llama.cpp-compatible backend revision, Python dependency set,
+  and all patches used for each candidate image.
+- Keep build-host tools and target-rootfs packages separate. Do not execute
+  target binaries on the builder unless the execution method is explicitly
+  validated for that binary and architecture.
+- Build the image from pinned source inputs. Generate a manifest containing
+  component revisions, patch hashes, package versions, model/runtime
+  configuration, and image SHA-256.
+- Verify the final root filesystem read-only where practical: ELF architecture,
+  DT_NEEDED dependencies, service users/permissions, systemd unit syntax,
+  device rules, model/cache paths, API bind/auth defaults, and absence of
+  secrets.
+- A reproducible image build is not a physical boot or runtime qualification.
+
+## 6. Engineering and CI discipline
+
+- Inspect existing workflows before adding another. Prefer adding focused
+  jobs or steps to the existing workflow when the trigger and lifecycle match.
+  Keep expensive full-image builds and hardware qualification separate from
+  fast deterministic source tests.
+- Use mocks/fixtures for PCIe, DRM/KFD, systemd, network, and hardware paths in
+  ordinary CI. Do not make routine CI depend on live services or attached GPUs.
+- Run focused tests first, then all affected suites, syntax/lint/static checks,
+  packaging checks, and a final diff/status review. Inspect exit codes and
+  output; a queued workflow is not a pass.
+- Preserve benchmark provenance: exact model/checkpoint and tokenizer hashes,
+  quantization, prompt set, backend/build commit, context, flags, device,
+  warm-up, preload, session layout, per-run timings, and output/parity results.
+- For A/B performance work, use controlled order, fresh processes, repeated
+  trials, spread/noise, and answer/output fidelity checks. Do not promote an
+  isolated microbenchmark win as a model-level win.
+- Prefer short sequential terminal commands with visible output. Avoid opaque
+  command chains and unnecessary `set -e`, `exec`, or `exit` wrappers that
+  hide intermediate failures. Never force-push.
+
+## 7. Plans, progress, and handoffs
+
+- For substantial work, continue the existing plan/progress/handoff documents;
+  do not create competing status files.
+- Update `docs/PLAN.md` when scope, dependencies, priority, or sequence changes.
+  Update `docs/PROGRESS.md` and `docs/HANDOFF.md` at the end of every work
+  turn that advances the integration.
+- Record date, exact branch/commit and gitlink revisions, changed paths,
+  commands/tests, CI run links, observed results, blockers, risks, and what
+  remains unverified.
+- A handoff must work without chat history and must order the next steps.
+- When a workstream reveals a durable path, command, hardware constraint,
+  upstream dependency, security rule, or recurring failure, update this file
+  or the narrowest relevant nested AGENTS file in the same workstream. Keep
+  instructions actionable and verified; do not put volatile status here.
+
+## 8. Upstream and licensing
+
+- Check relevant upstream commits, release notes, supported architectures,
+  advisories, and compatibility notes before changing Linux, U-Boot, TF-A,
+  ROCm, Mesa, llama.cpp/mx-llama.cpp, or OmniCortex integrations.
+- Preserve source licenses, attribution, patch provenance, and exact pins.
+  Do not commit proprietary VBIOS/firmware, private model files, credentials,
+  or generated model artifacts that are not licensed for redistribution.
+- Distinguish upstream facts from local assumptions, experimental patches,
+  derived estimates, and physical measurements.
