@@ -57,7 +57,7 @@ ARM64 RK3588 host
        └─ OpenAI-compatible API pointed at Carbide
 ```
 
-The target is experimental. The MI50/ RK3588 combination has known integration
+The target is experimental. The MI50/RK3588 combination has known integration
 constraints: PCIe coherency, BAR sizing, kernel-driver support, KFD device
 access, gfx906 runtime coverage, and the non-coherent-host memory policy.
 Compilation and image assembly do not prove that the physical GPU is stable or
