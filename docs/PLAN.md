@@ -39,29 +39,37 @@ component plans remain in their submodules and are not copied here.
 
 ## Phase 2 — define and implement Carbide serving
 
-**Status: partial — the authenticated gateway front door is implemented; the
-engine service and model/runtime policy remain open.**
+**Status: partial — the authenticated gateway and engine service template are
+implemented; the pinned engine binary and hardware qualification remain open.**
 
 Implemented in `server/`:
-- Go standard-library gateway, loopback-only default, bearer-token validation,
-  TLS required for non-loopback binds, and a loopback-only backend origin.
+- Go standard-library gateway, loopback-only default, client bearer-token
+  validation, and TLS required for non-loopback binds.
+- Private Unix-domain engine socket with an independent API key; gateway
+  strips caller credentials and sensitive forwarded headers before replacing
+  them with the engine credential.
 - Strict OpenAI route/method allowlist, JSON/body/concurrency limits,
-  credential/header stripping, no-store response headers, and SSE flushing.
-- Non-root systemd unit using `LoadCredential`; the gateway itself has no GPU
-  device access.
-- Local race tests, `go vet`, and static ARM64 cross-build pass.
+  no-store/CORS response filtering, and SSE flushing.
+- Separate non-root gateway and GPU engine systemd templates; only the engine
+  is granted the configured DRM/KFD device access.
+- GitHub CI run 47020892546 passes gateway race tests, `go vet`, and the static
+  ARM64 Linux cross-build.
 
 Remaining:
-1. Pin the exact engine repository/commit and verify CLI/API compatibility.
-2. Add the separate non-root GPU engine service and model-directory confinement.
-3. Add process health/readiness, restart/ordering and startup dependency checks.
-4. Test gateway-to-engine compatibility and OmniCortex Studio integration.
-5. Add the request/resource/process failure tests required by the engine contract
-   and verify TLS remote-bind operation with a real certificate.
+1. Complete the 217-commit MX fork-only review and choose/freeze the engine
+   repository and exact commit (or select upstream plus reviewed gfx906 patches).
+2. Build the exact ARM64 HIP engine and verify the CLI flags, model format, API
+   routes, socket mode/ownership, credential handling, and no-TCP-listener rule.
+3. Add model-directory confinement, model allowlist/hash checks, completion
+   limits, engine timeouts and startup/readiness validation.
+4. Test gateway-to-engine compatibility, API error handling, streaming cancel,
+   restart behaviour, and OmniCortex Studio integration.
+5. Verify remote gateway TLS operation and the systemd sandbox on the target.
 
 ## Phase 3 — integrate OmniCortex into the image
 
-**Status: planned.**
+**Status: planned.** The source is pinned as a submodule; the image runtime
+and service have not yet been assembled.
 
 1. Start with the core/no-PyTorch dependency set from
    `workbench/omnicortex/requirements-core.txt`.
