@@ -4,9 +4,11 @@ Updated: 2026-12-02
 
 ## Current integration head
 
-Carbide was an empty Git repository when this work began. The initial
-integration commit establishes the root architecture, governance, progress,
-handoff, hardening review, security baseline, and source-component pins.
+Carbide `main` is at `11b49ab610e997db81382ffe99817a9329034d79`.
+GitHub's main ref and recursive tree were fetched after the update. The tree
+contains the root governance/architecture docs and two mode-`160000`
+submodule gitlinks. The GitHub API shows the expected gitlink SHAs; a local
+recursive clone was not performed in this environment.
 
 ## Source revisions
 
@@ -22,6 +24,9 @@ engineering rules.
 ## Work completed this turn
 
 - Verified Carbide's GitHub repository was empty before the initial commit.
+- Created the initial Carbide README and integration documentation on `main`.
+- Added `platform/mi50-arm` and `workbench/omnicortex` as gitlinks, with
+  `.gitmodules` recording their source URLs.
 - Inspected MI50 platform `AGENTS.md`, README, Armbian image guide and image
   CI workflow.
 - Confirmed MI50 PR #3 changes 12 files, is open, and is currently
@@ -38,17 +43,22 @@ engineering rules.
   `e8dc329652b93265284ea6a01f32de851af91d84764bde33568ebf1f49595058`.
 - Reviewed the RK3588 TRM Part 2 extracted register tables. The proposed SPL
   patch uses offsets/fields that do not match the RK3588 register map; it is
-  blocked and has not been applied.
-- Tried the TRM PDF screenshot endpoint; it returned an access error. The
-  register review therefore cites extracted TRM text and has not been described
-  as visual-PDF verification.
+  blocked and has not been applied. The extracted text gives
+  `DDRCTL_STAT=0x10014`, `RFSHSET1TMG0_FREQ0=0x0600`,
+  `RFSHSET1TMG1_FREQ0=0x0604`, `RFSHCTL0=0x10208`,
+  `SWCTL=0x10C80`, and `SWSTAT=0x10C84`; `refresh_update_level` is bit 4
+  of RFSHCTL0, not bit 1 of a register at 0x0060.
+- Tried the TRM PDF screenshot endpoint on two mirrors; both returned access
+  errors. The register review cites extracted TRM text and is not described as
+  visual-PDF verification.
 
 ## Not yet done
 
-- No image has been built by Carbide.
+- No recursive local clone or git-submodule checkout verification has run.
 - No Carbide inference daemon, systemd service, or rootfs integration scripts
   exist yet.
 - No locked ARM64 OmniCortex runtime dependency set exists.
-- No ARM64 cross-build or target-rootfs validation has run from Carbide.
+- No Carbide ARM64 cross-build or target-rootfs validation has run.
+- No Carbide image has been built.
 - No physical RK3588 boot, MI50 detection, HIP execution, inference soak, or
-  security test has been run from Carbide.
+  security qualification has been run from Carbide.
