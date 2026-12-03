@@ -2,13 +2,18 @@
 
 Updated: 2026-12-02
 
-## Current integration head
+## Current integration state
 
-Carbide `main` is at `11b49ab610e997db81382ffe99817a9329034d79`.
-GitHub's main ref and recursive tree were fetched after the update. The tree
-contains the root governance/architecture docs and two mode-`160000`
-submodule gitlinks. The GitHub API shows the expected gitlink SHAs; a local
-recursive clone was not performed in this environment.
+Carbide `main` contains the initial integration tree. Its bootstrap tree commit
+is `11b49ab610e997db81382ffe99817a9329034d79`; subsequent commits update the
+README, progress, and handoff. Always resolve the live `main` ref before
+starting work rather than treating a hash in an older status entry as the
+current head.
+
+The latest recursive GitHub tree inspection verified the root docs,
+`.gitmodules`, and two mode-`160000` gitlinks. The GitHub API confirms the
+gitlink object IDs below. A local recursive clone was not performed in this
+environment.
 
 ## Source revisions
 
