@@ -189,3 +189,22 @@ The stable-release source pin workflow is in
 submodule history, refuses divergent or downgrade moves, suppresses duplicate
 open pin-update PRs, and explicitly dispatches/waits for exact-head CI because
 token-generated PRs do not reliably trigger the normal PR workflow.
+
+
+## Final verification — 2026-12-04
+
+Carbide PR #1 head `5a710b030a117d0690affa6c077688a0050a535a` passed exact-head
+CI run [47411384805](https://github.com/HelaFaye/Carbide/actions/runs/47411384805).
+All steps passed: Go race tests, `go vet`, OmniCortex linked-host credential
+tests, real systemd sysusers/tmpfiles layout checks, and the static ARM64
+Linux gateway cross-build. The release-pin and image-adapter policy tests are
+included in that run.
+
+The daily/manual stable-release pin workflow is now configured for
+06:17 UTC daily. Both MI50 platform and OmniCortex currently have zero
+published stable GitHub Releases; therefore no release-driven gitlink update
+was due. The MI50 platform feature pin at `5e3a328d34dfed43a975381967cc2d2a59d57e16`
+is a separate image-builder dependency from ready-for-review platform PR #5.
+
+No local full ROCm prefix build or Resolute image assembly was run in this
+turn. No physical Orange Pi boot or MI50 runtime qualification is claimed.
