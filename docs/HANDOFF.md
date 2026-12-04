@@ -274,3 +274,40 @@ preflight on a qualifying local x86-64 Linux builder, then perform the full
 platform-base build if the preflight passes. This will still not be a complete
 Carbide product image until gateway, engine, Studio, and rootfs integration
 are completed.
+
+
+## 2026-12-04 — separate MI50 checkout build option
+
+The requested MI50 branch, `feat/resolute-image-local-build`, currently
+resolves to `5e3a328d34dfed43a975381967cc2d2a59d57e16`. Carbide's current
+`platform/mi50-arm` gitlink already points to this exact commit; no additional
+gitlink update is necessary.
+
+The adapter `image/build-platform-base.sh` now supports:
+- `--platform-source /path/to/mi50-arm`
+- `MI50_PLATFORM_SOURCE_DIR=/path/to/mi50-arm`
+
+The default remains `platform/mi50-arm`. In either mode, the selected
+checkout must be a repository root whose `HEAD` exactly matches the
+gitlink in Carbide's current committed `HEAD`. The override does not accept
+a different source revision; update the gitlink in a separate reviewed
+Carbide commit before using a different pin. Remaining builder arguments,
+including `all --check-only`, are forwarded unchanged.
+
+Example using the requested external checkout:
+
+```bash
+MI50_PLATFORM_SOURCE_DIR=/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/mi50-arm \
+  bash image/build-platform-base.sh all --check-only
+```
+
+The image-adapter test suite now covers CLI and environment-variable source
+selection without an initialized submodule, exact gitlink enforcement,
+mismatched external revision rejection, and builder argument forwarding.
+The existing CI workflow runs these tests alongside source-pin policy tests.
+
+The current container execution environment does not expose the maintainer's
+`/run/media/hela/...` mount. Do not claim the workstation checkout has been
+inspected or built from this environment. Next: wait for exact-head Carbide
+CI on the updated adapter, then run the documented preflight from the
+workstation's Carbide checkout using the environment-variable command above.
