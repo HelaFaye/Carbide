@@ -166,3 +166,16 @@ adapter into the pinned platform builder. Use its `all --check-only` mode
 before starting the cross-build and Armbian image assembly. This only produces
 a MI50/Resolute platform base; Carbide gateway, MX engine and OmniCortex Studio
 packaging remain unimplemented in the image rootfs.
+
+
+## 2026-12-04 — external local platform checkout
+
+The platform builder adapter can now use either the pinned
+`platform/mi50-arm` submodule or a separate local MI50 checkout selected by
+`--platform-source DIR` / `MI50_PLATFORM_SOURCE_DIR`. Both are required to
+match the immutable platform gitlink in the current Carbide commit. The
+requested MI50 branch tip and the existing gitlink both resolve to
+`5e3a328d34dfed43a975381967cc2d2a59d57e16`, so the pin itself was already
+current and was intentionally not rewritten. The adapter regression tests are
+wired into the existing CI workflow; full validation awaits the exact-head
+workflow run.
