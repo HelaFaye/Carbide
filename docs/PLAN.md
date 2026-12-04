@@ -132,7 +132,8 @@ checked weekly, and eligible release commits are proposed as immutable
 submodule gitlink updates in a review PR. Drafts/prereleases are excluded;
 divergent histories and apparent downgrades are not applied automatically.
 At this review point neither pinned source repository publishes a stable
-GitHub Release, so no pin was changed.
+GitHub Release, so no release-driven pin update was applied. The MI50 platform
+pin was separately advanced to the reviewed builder feature commit from PR #5.
 
 The MI50 platform image-builder PR #3 was based on a stale source tip and
 could not be merged. Its replacement PR #5,
