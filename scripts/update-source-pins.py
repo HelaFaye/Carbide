@@ -7,7 +7,6 @@ gitlink. It never follows default-branch heads or downgrades a newer pin.
 from __future__ import annotations
 
 import argparse
-from datetime import datetime
 import json
 import os
 from pathlib import Path
@@ -88,6 +87,13 @@ def resolve_release_commit(repository: str, tag: str, token: str | None) -> str:
     raise RuntimeError(f"Could not resolve {repository} release tag {tag} to a commit")
 
 
+def ensure_full_history(path: Path) -> None:
+    """Unshallow a submodule before using ancestry as an update-safety gate."""
+    shallow = git(path, "rev-parse", "--is-shallow-repository").stdout.strip()
+    if shallow == "true":
+        git(path, "fetch", "--unshallow", "origin")
+
+
 def is_ancestor(path: Path, older: str, newer: str) -> bool:
     result = git(path, "merge-base", "--is-ancestor", older, newer, check=False)
     if result.returncode not in (0, 1):
@@ -115,6 +121,9 @@ def update_source(path_text: str, repository: str, token: str | None, apply: boo
 
     tag = str(release["tag_name"])
     release_commit = resolve_release_commit(repository, tag, token)
+    # Checkout submodules can be shallow even when the superproject is full.
+    # An incomplete graph must never be interpreted as a divergent release.
+    ensure_full_history(path)
     git(path, "fetch", "--no-tags", "origin", f"refs/tags/{tag}")
     fetched_commit = git(path, "rev-parse", "FETCH_HEAD^{commit}").stdout.strip()
     if fetched_commit != release_commit:
