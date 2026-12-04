@@ -25,11 +25,10 @@ component plans remain in their submodules and are not copied here.
    The Carbide integration branch now pins builder commit
    `5e3a328d34dfed43a975381967cc2d2a59d57e16` after exact-head source and
    gfx906 compile CI passed. Do not float this pin to a future branch head.
-2. Review OmniCortex PR #12. Its head
-   `c310dbcb5194d4208024ae04e85b53da75ee555b` has exact-head CI run
-   `47003800221` successful. The PR remains open; the integration currently
-   pins that tested head deliberately. Reconcile the pin after the PR merges
-   or is revised.
+2. OmniCortex PR #12 merged on 2026-12-04. The integration deliberately
+   retains the tested pin `c310dbcb5194d4208024ae04e85b53da75ee555b` until
+   a stable upstream release or a concrete Carbide compatibility requirement
+   justifies a reviewed immutable revision update.
 3. Lock the Armbian framework, target release, kernel version, U-Boot source,
    ROCm build, Mesa, mx-llama.cpp, and Python requirements. Do not leave
    floating `latest` versions in a release manifest.
