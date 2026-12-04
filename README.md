@@ -24,7 +24,7 @@ guidance:
 
 | Component | Pinned source | Revision | State |
 | --- | --- | --- | --- |
-| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `52a37357d840fc19b8a9145d1bcde96322a4c88a` | Default branch head at integration review |
+| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `5e3a328d34dfed43a975381967cc2d2a59d57e16` | Reviewed Resolute local image builder from PR #5; exact-head source and gfx906 compile CI passed |
 | OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `c310dbcb5194d4208024ae04e85b53da75ee555b` | PR #12 head; exact-head CI passed, PR remains open |
 
 Clone with submodules:
@@ -96,8 +96,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 - The OmniCortex PR #12 head passed its exact-head CI run
   [47003800221](https://github.com/HelaFaye/OmniCortex/actions/runs/47003800221).
   That is software/CPU integration evidence, not MI50/HIP qualification.
-- MI50 image PR #3 is open but currently non-mergeable against its stated base.
-  Carbide does not silently depend on that unmerged branch.
+- MI50 image-builder PR #3 was stale and non-mergeable; its replacement, [PR #5](https://github.com/HelaFaye/mi50-arm/pull/5), is based on the current platform tip and has passed exact-head source and gfx906 compile CI. Carbide pins its exact builder commit. The expensive full ROCm/image build and physical hardware tests remain outstanding.
 - Gateway source tests, `go vet`, and the static ARM64 Linux cross-build pass
   in GitHub CI run [47020892546](https://github.com/HelaFaye/Carbide/actions/runs/47020892546).
   This run validates the gateway source and cross-build, not an engine/GPU runtime.
