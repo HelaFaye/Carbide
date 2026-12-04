@@ -151,7 +151,7 @@ PR #12 merged on 2026-12-04, but its latest main commit is not a published
 release. Review that integration separately if a specific Carbide feature
 requires it.
 
-The base image build path is being ported in MI50 platform draft PR #5:
+The base image build path is in MI50 platform PR #5, now ready for review:
 https://github.com/HelaFaye/mi50-arm/pull/5
 It is based on current MI50 platform main commit
 `52a37357d840fc19b8a9145d1bcde96322a4c88a`, not the stale PR #3 base.
