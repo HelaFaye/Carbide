@@ -137,7 +137,7 @@ see `docs/HARDENING-REVIEW.md`.
 
 Current integration work is on Carbide branch
 `feat/arm64-platform-image-build`. The branch adds release-driven immutable
-submodule pin updates. The updater and weekly/manual workflow are in
+submodule pin updates. The updater and daily/manual workflow are in
 `scripts/update-source-pins.py` and
 `.github/workflows/source-release-pins.yml`; tests are in
 `tests/test_source_pin_releases.py`. It only proposes a new stable release
