@@ -19,7 +19,7 @@ git status --short
 
 Pinned source commits:
 
-- `platform/mi50-arm`: `52a37357d840fc19b8a9145d1bcde96322a4c88a`
+- `platform/mi50-arm`: `5e3a328d34dfed43a975381967cc2d2a59d57e16` (reviewed builder feature commit; PR #5)
 - `workbench/omnicortex`: `c310dbcb5194d4208024ae04e85b53da75ee555b`
 
 Do not advance gitlinks just to follow upstream branches. Read each
@@ -166,9 +166,10 @@ check them again before accepting the branch or updating Carbide's gitlink.
 2. Fix/revise PR #5 until its source tests, image-preparation fixtures,
    ARM64 kernel-object compile, and gfx906 CI pass. Then obtain/merge the
    source PR and record its merge commit.
-3. Update Carbide's `platform/mi50-arm` gitlink to that exact merged commit
-   only after review; do not update OmniCortex's pin absent a stable release
-   or a concrete integration requirement.
+3. Carbide's integration branch already pins platform commit
+   `5e3a328d34dfed43a975381967cc2d2a59d57e16`. Review and merge platform PR #5
+   without advancing the pin to a newer unreviewed main head. Keep OmniCortex's
+   pin unchanged until a stable release or concrete integration requirement.
 4. Run the local non-destructive preflight from the pinned MI50 source tree:
    `scripts/run-mi50-resolute-image-local.sh all --check-only`. The build
    host needs x86-64, at least 24 GiB RAM, 120 GiB free persistent storage,
