@@ -97,9 +97,10 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
   [47003800221](https://github.com/HelaFaye/OmniCortex/actions/runs/47003800221).
   That is software/CPU integration evidence, not MI50/HIP qualification.
 - MI50 image-builder PR #3 was stale and non-mergeable; its replacement, [PR #5](https://github.com/HelaFaye/mi50-arm/pull/5), is based on the current platform tip and has passed exact-head source and gfx906 compile CI. Carbide pins its exact builder commit. The expensive full ROCm/image build and physical hardware tests remain outstanding.
-- Gateway source tests, `go vet`, and the static ARM64 Linux cross-build pass
-  in GitHub CI run [47020892546](https://github.com/HelaFaye/Carbide/actions/runs/47020892546).
-  This run validates the gateway source and cross-build, not an engine/GPU runtime.
+- Carbide CI run [47023158723](https://github.com/HelaFaye/Carbide/actions/runs/47023158723)
+  passed Go race tests, `go vet`, Studio linked-host credential tests, systemd
+  provisioning tests, and the static ARM64 Linux gateway cross-build. This is
+  software/compile evidence, not an engine or GPU runtime test.
 - `carbide-engine.service` is an integration template for a Unix-socket,
   API-key-protected MX llama-server. The MX fork is a reviewed candidate, not
   yet an accepted release dependency; see [ENGINE-REVIEW.md](docs/ENGINE-REVIEW.md).
@@ -124,6 +125,8 @@ submodule, run:
 
 ```bash
 git submodule update --init --recursive
+sudo -v
+export MI50_BUILDER_ROOT=/path/to/large-volume/mi50-builder
 bash image/build-platform-base.sh all --check-only
 bash image/build-platform-base.sh all
 ```
