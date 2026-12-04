@@ -133,3 +133,55 @@ There is no completed Carbide image, board boot, PCIe/KFD validation, HIP
 correctness/parity test, long inference soak, thermal qualification, or full
 security audit. The rowhammer patch SHA-256 is verified, not its correctness;
 see `docs/HARDENING-REVIEW.md`.
+
+## 2026-12-04 continuation
+
+Current integration work is on Carbide branch
+`feat/arm64-platform-image-build`. The branch adds release-driven immutable
+submodule pin updates. The updater and weekly/manual workflow are in
+`scripts/update-source-pins.py` and
+`.github/workflows/source-release-pins.yml`; tests are in
+`tests/test_source_pin_releases.py`. It only proposes a new stable release
+when the release commit descends from the current gitlink. It reports
+divergence for manual review and never follows default-branch heads.
+
+No stable GitHub Release currently exists for either MI50 platform or
+OmniCortex. Do not bump either gitlink just because main advanced. OmniCortex
+PR #12 merged on 2026-12-04, but its latest main commit is not a published
+release. Review that integration separately if a specific Carbide feature
+requires it.
+
+The base image build path is being ported in MI50 platform draft PR #5:
+https://github.com/HelaFaye/mi50-arm/pull/5
+It is based on current MI50 platform main commit
+`52a37357d840fc19b8a9145d1bcde96322a4c88a`, not the stale PR #3 base.
+The latest source branch head at this update is
+`ee688e38933496a2d3332f64ebe7cf53870dd1b5`. CI run IDs
+`47407544164` (ci) and `47407544160` (gfx906 compile checks) were queued;
+check them again before accepting the branch or updating Carbide's gitlink.
+
+### Ordered next steps
+
+1. Check both exact-head MI50 PR #5 workflows and inspect any failures/logs.
+2. Fix/revise PR #5 until its source tests, image-preparation fixtures,
+   ARM64 kernel-object compile, and gfx906 CI pass. Then obtain/merge the
+   source PR and record its merge commit.
+3. Update Carbide's `platform/mi50-arm` gitlink to that exact merged commit
+   only after review; do not update OmniCortex's pin absent a stable release
+   or a concrete integration requirement.
+4. Run the local non-destructive preflight from the pinned MI50 source tree:
+   `scripts/run-mi50-resolute-image-local.sh all --check-only`. The build
+   host needs x86-64, at least 24 GiB RAM, 120 GiB free persistent storage,
+   Docker, and the documented LLVM/Clang, QEMU, sysroot, mount and image tools.
+5. If preflight passes, run `scripts/run-mi50-resolute-image-local.sh all`
+   on that host. Preserve the builder logs, manifest, raw/compressed image
+   hashes and rootfs audit results. This is a platform base image, not yet a
+   full Carbide image.
+6. Integrate the Carbide gateway, separately pinned inference engine, and
+   no-PyTorch OmniCortex Studio into the target rootfs; build and hash-lock the
+   ARM64 Python environment and engine; run target-rootfs security/service
+   audits before claiming a Carbide alpha.
+7. Perform physical Orange Pi cold boots, MI50 PCIe/driver/KFD checks,
+   HIP smoke/parity and inference soak against the exact image hash.
+
+No full image build or physical hardware test has been run in this work turn.
