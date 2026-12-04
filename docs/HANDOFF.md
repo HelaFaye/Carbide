@@ -155,10 +155,11 @@ The base image build path is in MI50 platform PR #5, now ready for review:
 https://github.com/HelaFaye/mi50-arm/pull/5
 It is based on current MI50 platform main commit
 `52a37357d840fc19b8a9145d1bcde96322a4c88a`, not the stale PR #3 base.
-The latest source branch head at this update is
-`ee688e38933496a2d3332f64ebe7cf53870dd1b5`. CI run IDs
-`47407544164` (ci) and `47407544160` (gfx906 compile checks) were queued;
-check them again before accepting the branch or updating Carbide's gitlink.
+The reviewed source branch head is
+`5e3a328d34dfed43a975381967cc2d2a59d57e16`. Exact-head normal CI
+`47408882866` and gfx906 compile CI `47408882865` passed. Carbide's
+integration branch already pins this exact commit; the full local image build
+is the remaining build milestone.
 
 ### Ordered next steps
 
