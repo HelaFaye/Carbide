@@ -43,7 +43,7 @@ the reviewed local builder from MI50 platform PR #5, now ready for review.
 Its exact-head source CI passed: shell/static regression suite, image/rootfs
 fixtures, native ARM64 Resolute customizer, and ARM64 Linux 6.18 AMDGPU TTM
 compile. The separate gfx906 compile lane also passed. The self-hosted MI50
-runtime job was skipped. The adapter fails closed if the pinned builder is absent.
+runtime job was skipped. The adapter also verifies that the checked-out submodule SHA matches the gitlink in the current Carbide commit; it fails closed on a missing builder or mismatched source pin.
 
 ## Remaining image integration
 
