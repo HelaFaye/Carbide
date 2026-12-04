@@ -42,6 +42,7 @@ class ReleaseSelectionTests(unittest.TestCase):
     def test_release_pin_workflow_can_dispatch_required_ci(self):
         workflow = (SCRIPT.parents[1] / ".github/workflows/source-release-pins.yml").read_text()
         self.assertIn("  actions: write", workflow)
+        self.assertIn("cron: '17 6 * * *'", workflow)
         self.assertIn('gh workflow run ci.yml --ref "${PIN_BRANCH}"', workflow)
         self.assertIn('A source pin update PR is already open', workflow)
         self.assertIn('gh run watch "${run_id}" --exit-status', workflow)
