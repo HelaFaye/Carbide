@@ -44,7 +44,7 @@ jobs:
             --base main \
             --head "${PIN_BRANCH}" \
             --title "Update component pins for new stable releases" \
-            --body-file <(printf '%s\\n' \
+            --body-file <(printf '%s\n' \
               "This automated proposal advances Carbide gitlinks only to newly published stable upstream releases." \
               "" \
               "The exact release tags and commit SHAs are recorded in the workflow run summary. Review the complete submodule diffs and run the relevant component/image qualification before merging." \
