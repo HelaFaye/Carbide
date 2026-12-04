@@ -208,3 +208,28 @@ is a separate image-builder dependency from ready-for-review platform PR #5.
 
 No local full ROCm prefix build or Resolute image assembly was run in this
 turn. No physical Orange Pi boot or MI50 runtime qualification is claimed.
+
+
+## 2026-12-04 — standalone MI50 checkout support
+
+- Verified the remote `feat/resolute-image-local-build` branch in
+  `HelaFaye/mi50-arm` resolves to
+  `5e3a328d34dfed43a975381967cc2d2a59d57e16`.
+- Verified Carbide branch `feat/arm64-platform-image-build` already records
+  that exact SHA as its `platform/mi50-arm` gitlink. No gitlink change was
+  necessary; the pin already matched the requested latest builder branch.
+- Extended `image/build-platform-base.sh` to accept
+  `--platform-source DIR` or `MI50_PLATFORM_SOURCE_DIR`. The default
+  remains the pinned submodule. External paths must be the root of a Git
+  checkout and their `HEAD` must exactly match Carbide's committed gitlink.
+  All remaining arguments are forwarded to the selected platform builder.
+- Added deterministic adapter tests for an uninitialized submodule with an
+  external checkout, the environment-variable form, argument forwarding, and
+  rejection of a mismatched external SHA. Added both image-adapter and source
+  pin policy tests to the existing Carbide CI workflow.
+- This supports using a separate local MI50 checkout without mutating it or
+  weakening pin checks. The external checkout's worktree must still satisfy
+  the platform builder's clean-checkout requirement before a real build.
+- No local build was run in this environment: the maintainer's
+  `/run/media/hela/...` mount is not exposed to this execution environment.
+  Exact-head CI is required to validate the adapter changes.
