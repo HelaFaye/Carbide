@@ -92,8 +92,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 
 ## Current status
 
-- The repository was empty at the start of integration; this commit establishes
-  the monorepo structure and source pins.
+- The repository began as an integration skeleton. The MI50 platform pin now includes the reviewed local Resolute image-builder path; the OmniCortex pin remains unchanged because neither source project has published a stable GitHub Release.
 - The OmniCortex PR #12 head passed its exact-head CI run
   [47003800221](https://github.com/HelaFaye/OmniCortex/actions/runs/47003800221).
   That is software/CPU integration evidence, not MI50/HIP qualification.
