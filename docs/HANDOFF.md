@@ -1,6 +1,6 @@
 # Engineering handoff
 
-Updated: 2026-12-02
+Updated: 2026-12-04
 
 ## Repository and source pins
 
@@ -185,3 +185,65 @@ check them again before accepting the branch or updating Carbide's gitlink.
    HIP smoke/parity and inference soak against the exact image hash.
 
 No full image build or physical hardware test has been run in this work turn.
+
+## 2026-12-04 — current platform builder integration
+
+Current Carbide feature branch: `feat/arm64-platform-image-build`.
+The MI50 submodule gitlink on this branch is pinned to
+`5e3a328d34dfed43a975381967cc2d2a59d57e16`, the exact reviewed local
+Resolute image-builder commit from MI50 platform draft PR #5:
+https://github.com/HelaFaye/mi50-arm/pull/5
+
+The platform's exact-head normal CI run
+[47408882866](https://github.com/HelaFaye/mi50-arm/actions/runs/47408882866)
+passed. It includes the shell/static regression suite, image-preparation and
+rootfs dependency fixtures, ROCm cross-build regression tests, native ARM64
+Resolute image customizer, and ARM64 Linux 6.18 AMDGPU TTM object compile.
+The separate gfx906 codegen/libdrm lane
+[47408882865](https://github.com/HelaFaye/mi50-arm/actions/runs/47408882865)
+was still running at the time of this handoff; its self-hosted MI50 build is
+skipped. The full ROCm prefix/image build was not performed.
+
+The Carbide adapter is
+`image/build-platform-base.sh`. From the Carbide root checkout, initialize
+submodules and run a non-destructive build preflight:
+
+```bash
+git submodule update --init --recursive
+bash image/build-platform-base.sh all --check-only
+```
+
+The full platform base image command is:
+
+```bash
+MI50_BUILDER_ROOT=/path/to/large-volume/mi50-builder \
+  bash image/build-platform-base.sh all
+```
+
+The image host must be x86-64 Linux, have at least 24 GiB RAM and 120 GiB free
+persistent workspace storage, plus Docker, an AMDGPU-enabled Clang/LLVM,
+QEMU AArch64 user-mode support, sysroot bootstrap tools, and the documented
+read-only image audit tools. Docker's data root needs 50 GiB free when it
+resides on another filesystem. Refresh sudo credentials with `sudo -v`
+before preflight so the read-only mount checks can pass.
+
+The result is only a MI50/Resolute platform base image with the core ARM64
+ROCm/HIP prefix. Carbide's Go gateway, separately pinned MX engine, and
+OmniCortex no-PyTorch Studio environment still need to be installed and
+audited in the image. No physical Orange Pi boot, MI50 PCIe/KFD, HIP runtime,
+parity or performance evidence is claimed.
+
+### Updated next steps
+
+1. Finish checking gfx906 lane #47408882865 and resolve any failure.
+2. Run the local platform preflight above on the maintainer's x86-64 Linux
+   build host. Correct missing prerequisites/resources without weakening
+   the checks.
+3. Run `bash image/build-platform-base.sh all` and retain the raw image,
+   compressed image, manifest, checksums, split/reassembly digest, and Armbian
+   build log in the external builder root.
+4. Extend image composition to install Carbide gateway, pinned ARM64 engine,
+   no-PyTorch Studio environment, service accounts/credentials and systemd
+   hardening. Add the final rootfs audit and full component manifest.
+5. Keep physical board boot, MI50 PCIe/driver/KFD and HIP parity/soak as
+   separate qualification gates tied to the exact image SHA-256.
