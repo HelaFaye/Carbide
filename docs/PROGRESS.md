@@ -11,7 +11,7 @@ so their commit histories and component-specific instructions stay authoritative
 
 | Component | Gitlink revision | Current status |
 | --- | --- | --- |
-| `platform/mi50-arm` | `52a37357d840fc19b8a9145d1bcde96322a4c88a` | Default branch head inspected; image-builder PR #3 remains open and non-mergeable |
+| `platform/mi50-arm` | `5e3a328d34dfed43a975381967cc2d2a59d57e16` | Exact builder pin from platform PR #5; source CI and gfx906 compile CI passed; full image build outstanding |
 | `workbench/omnicortex` | `c310dbcb5194d4208024ae04e85b53da75ee555b` | PR #12 head; exact-head CI 47003800221 passed, CPU/x86 only |
 
 A local recursive clone/submodule checkout has not yet been performed; the
@@ -104,9 +104,8 @@ engine yet.
 
 ## Other source and hardware findings
 
-- MI50 PR #3 remains open and non-mergeable against its recorded base. Its
-  head is `af3b4e1f57c5011fde5a749b05d52ebe06f8ebcb`; do not merge it
-  blindly. Port or rebase image-builder improvements after review.
+- MI50 PR #3 remains stale/non-mergeable against its older base. Do not merge
+  it blindly; the replacement PR #5 contains the rebased builder changes.
 - OmniCortex PR #12 remains open at
   `c310dbcb5194d4208024ae04e85b53da75ee555b`; its exact-head CI was CPU/x86
   evidence, not MI50/HIP.
@@ -146,14 +145,14 @@ engine yet.
   `50b6cfac0bb34229803904aeb24eb325d1436944`; Carbide continues to pin the
   previously validated integration commit until a stable release or an
   explicit compatibility-driven pin review justifies changing it.
-- The latest pinned MI50 platform source is
-  `52a37357d840fc19b8a9145d1bcde96322a4c88a`; exact-head source CI runs
-  `47023983301` and `47023983334` passed.
-- MI50 image-builder PR #3 is stale/non-mergeable. Its local-first build
-  improvements are being replayed on the current platform head in draft PR #5:
-  https://github.com/HelaFaye/mi50-arm/pull/5 . Exact-head CI runs
-  `47407544164` and `47407544160` were queued at the time of this update;
-  no passing result is claimed for the new branch yet.
+- The current platform base revision before the image-builder feature was
+  `52a37357d840fc19b8a9145d1bcde96322a4c88a`; Carbide now intentionally pins
+  the tested feature commit `5e3a328d34dfed43a975381967cc2d2a59d57e16`.
+- MI50 image-builder PR #3 is stale/non-mergeable and is superseded by
+  [platform PR #5](https://github.com/HelaFaye/mi50-arm/pull/5), based on
+  current platform tip. PR #5 head `5e3a328d34dfed43a975381967cc2d2a59d57e16`
+  passed exact-head source CI `47408882866` and gfx906 compile CI `47408882865`.
+  The self-hosted MI50 runtime build was skipped; no full image is produced.
 - The proposed platform builder uses a local x86-64 host and Armbian's
   Docker build path, then audits and checksums an alpha (70/100) core
   Resolute image. It does not yet include Carbide server or Studio packaging.
