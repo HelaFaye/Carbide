@@ -246,3 +246,31 @@ parity or performance evidence is claimed.
    hardening. Add the final rootfs audit and full component manifest.
 5. Keep physical board boot, MI50 PCIe/driver/KFD and HIP parity/soak as
    separate qualification gates tied to the exact image SHA-256.
+
+
+## Final verification — 2026-12-04
+
+Carbide PR #1 exact head
+`5a710b030a117d0690affa6c077688a0050a535a` passed
+[CI run 47411384805](https://github.com/HelaFaye/Carbide/actions/runs/47411384805).
+All checks passed: gateway race tests, `go vet`, OmniCortex linked-host
+credential tests, systemd sysusers/tmpfiles provisioning tests, and the ARM64
+Linux gateway cross-build. The release-pin policy tests and exact platform
+gitlink adapter tests (including mismatched submodule SHA rejection) were
+executed as part of this run.
+
+The source pin watcher runs daily at 06:17 UTC and remains manually
+dispatchable. At the last release survey neither source repository had a
+published stable GitHub Release, so no release-driven pin update was due.
+Carbide's MI50 feature gitlink is `5e3a328d34dfed43a975381967cc2d2a59d57e16`;
+OmniCortex remains pinned to the tested integration commit
+`c310dbcb5194d4208024ae04e85b53da75ee555b`.
+
+The platform's exact-head source and gfx906 compile workflows both passed
+(`47408882866` and `47408882865`); its self-hosted MI50 job was skipped.
+The full ROCm core-prefix build and Armbian image assembly have not yet been
+run. The next action is to run the documented Carbide image adapter
+preflight on a qualifying local x86-64 Linux builder, then perform the full
+platform-base build if the preflight passes. This will still not be a complete
+Carbide product image until gateway, engine, Studio, and rootfs integration
+are completed.
