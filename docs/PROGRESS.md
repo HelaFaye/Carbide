@@ -91,14 +91,12 @@ engine yet.
 
 ## CI evidence
 
-- Exact-head run
-  [47022397609](https://github.com/HelaFaye/Carbide/actions/runs/47022397609)
-  completed successfully on commit `91630ad23c1352b5c8bfcb40fdf26583a6de0be9`.
+- Main CI run
+  [47023158723](https://github.com/HelaFaye/Carbide/actions/runs/47023158723)
+  completed successfully on commit `0b619eb80e3d75f49455b55387a021552d93bbfb`.
   It passed Go race tests, `go vet`, OmniCortex linked-host credential
-  tests, and the ARM64 Linux cross-build.
-- The systemd provisioning regression and expanded service-group changes
-  were added after that run. The next exact-head run must complete before
-  those additions are marked CI-verified.
+  tests, systemd sysusers/tmpfiles provisioning tests, and the static ARM64
+  Linux gateway cross-build. This does not prove engine/GPU runtime behaviour.
 - Earlier local Go 1.23.2 validation also passed the gateway race suite,
   vet and static ARM64 cross-build.
 
