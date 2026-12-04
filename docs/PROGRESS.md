@@ -130,7 +130,7 @@ engine yet.
 - Carbide HEAD before this work: `0b619eb80e3d75f49455b55387a021552d93bbfb`.
 - Current work branch: `feat/arm64-platform-image-build`.
 - Added `scripts/update-source-pins.py` and
-  `.github/workflows/source-release-pins.yml`. The weekly/manual check
+  `.github/workflows/source-release-pins.yml`. The daily/manual check
   selects the latest published stable GitHub Release, resolves annotated or
   lightweight tags to exact commits, rejects downgrades/divergent histories,
   and stages eligible gitlink updates for a pull request. Deterministic policy
