@@ -12,7 +12,7 @@ so their commit histories and component-specific instructions stay authoritative
 | Component | Gitlink revision | Current status |
 | --- | --- | --- |
 | `platform/mi50-arm` | `5e3a328d34dfed43a975381967cc2d2a59d57e16` | Exact builder pin from platform PR #5; source CI and gfx906 compile CI passed; full image build outstanding |
-| `workbench/omnicortex` | `c310dbcb5194d4208024ae04e85b53da75ee555b` | PR #12 head; exact-head CI 47003800221 passed, CPU/x86 only |
+| `workbench/omnicortex` | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; CPU/x86 CI evidence only |
 
 A local recursive clone/submodule checkout has not yet been performed; the
 GitHub recursive tree was used to verify the two mode-`160000` gitlinks.
