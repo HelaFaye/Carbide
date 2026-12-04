@@ -1,6 +1,6 @@
 # Integration plan
 
-Updated: 2026-12-02
+Updated: 2026-12-04
 
 This plan is the single ordering for the Carbide monorepo. Detailed source-
 component plans remain in their submodules and are not copied here.
@@ -147,3 +147,19 @@ workspace storage, Docker with at least 50 GiB free data-root storage when on
 a separate filesystem, and the pinned ARM64/gfx906 cross-build prerequisites.
 The full image has not been built or audited yet. Physical board and GPU
 qualification remain separate gates.
+
+## 2026-12-04 image build path decision
+
+The Carbide integration branch now pins MI50 platform commit
+`5e3a328d34dfed43a975381967cc2d2a59d57e16`, from draft MI50 platform PR #5.
+This is a deliberate immutable feature pin for the image builder, not a
+floating branch update or a stable-release pin change. The exact-head platform
+CI run `47408882866` passed its source checks, ARM64 Resolute customizer and
+Linux 6.18 AMDGPU TTM object compile. The separate gfx906 compile lane is
+still running; the full self-hosted MI50 ROCm job remains skipped.
+
+The root integration now exposes `image/build-platform-base.sh`, a thin
+adapter into the pinned platform builder. Use its `all --check-only` mode
+before starting the cross-build and Armbian image assembly. This only produces
+a MI50/Resolute platform base; Carbide gateway, MX engine and OmniCortex Studio
+packaging remain unimplemented in the image rootfs.
