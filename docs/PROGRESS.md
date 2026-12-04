@@ -167,7 +167,7 @@ engine yet.
 ## 2026-12-04 — exact platform builder pin
 
 Carbide's `platform/mi50-arm` gitlink on this integration branch now points
-to `5e3a328d34dfed43a975381967cc2d2a59d57e16` (MI50 platform draft PR #5).
+to `5e3a328d34dfed43a975381967cc2d2a59d57e16` (MI50 platform PR #5, ready for review).
 This is a reviewed feature pin required by Carbide's platform image adapter;
 it is not a floating branch reference and it is not represented as a published
 stable release. The pin was advanced only after the platform's exact-head
