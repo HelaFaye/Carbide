@@ -37,11 +37,13 @@ the external builder root, not inside the Git checkout. It creates an MI50
 Carbide's Go gateway, the pinned MX inference engine, or OmniCortex Studio.
 Consequently, this is not a complete Carbide release.
 
-The adapter requires
-`platform/mi50-arm/scripts/run-mi50-resolute-image-local.sh`. Carbide must
-advance that gitlink only after the corresponding platform change is reviewed
-and exact-head CI passes. Until then, the adapter fails closed with a clear
-message.
+The current Carbide integration branch pins
+`platform/mi50-arm` to `5e3a328d34dfed43a975381967cc2d2a59d57e16`, which includes
+the reviewed local builder from MI50 platform draft PR #5. Its exact-head
+source CI passed: shell/static regression suite, native ARM64 Resolute
+customizer, and ARM64 Linux 6.18 AMDGPU TTM compile. The separate gfx906
+compile lane is still being checked; the self-hosted MI50 runtime job was
+skipped. The adapter fails closed if the pinned builder is absent.
 
 ## Remaining image integration
 
