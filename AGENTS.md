@@ -145,3 +145,12 @@ security policy, and qualification.
   or generated model artifacts that are not licensed for redistribution.
 - Distinguish upstream facts from local assumptions, experimental patches,
   derived estimates, and physical measurements.
+
+## 9. Release-driven source pin maintenance
+
+- Treat the MI50 platform and OmniCortex gitlinks as intentional immutable pins between updates, not as permanently frozen revisions.
+- Check both source repositories for newly published stable releases on the scheduled release-pin workflow and before image candidate builds. Ignore drafts and prereleases unless the integration plan explicitly opts into them.
+- When a new stable release is published, resolve its tag to the exact commit SHA, inspect the full change range from the current gitlink, read the component's current `AGENTS.md` and release notes, and review build/runtime/security compatibility.
+- Open a focused Carbide pin-update PR for release commits that advance the current pin. Never downgrade a pin to an older release tag, and do not update automatically across divergent histories; flag those cases for manual review.
+- The pin-update PR must run the relevant Carbide CI and component-level source/build checks. Merge only after the exact candidate pin passes review. Record the release tag, commit SHA, source diff, test evidence, and any deferred changes in `docs/PROGRESS.md` and `docs/HANDOFF.md`.
+- A release notification or tag alone is not evidence of ARM64 buildability, MI50 compatibility, or physical hardware qualification.
