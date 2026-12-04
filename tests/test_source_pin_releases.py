@@ -39,6 +39,35 @@ class ReleaseSelectionTests(unittest.TestCase):
         self.assertIn('gh run watch "${run_id}" --exit-status', workflow)
         self.assertIn('select(.headSha ==', workflow)
 
+    def test_release_pin_workflow_can_dispatch_required_ci(self):
+        workflow = (SCRIPT.parents[1] / ".github/workflows/source-release-pins.yml").read_text()
+        self.assertIn("  actions: write", workflow)
+        self.assertIn('gh workflow run ci.yml --ref "${PIN_BRANCH}"', workflow)
+
+    def test_shallow_component_checkout_is_unshallowed_before_ancestry_checks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            source = tmp / "source"
+            source.mkdir()
+            subprocess.run(["git", "init", "-q", "--initial-branch=main", str(source)], check=True)
+            subprocess.run(["git", "-C", str(source), "config", "user.name", "Test"], check=True)
+            subprocess.run(["git", "-C", str(source), "config", "user.email", "test@example.invalid"], check=True)
+            (source / "file").write_text("base\\n")
+            subprocess.run(["git", "-C", str(source), "add", "file"], check=True)
+            subprocess.run(["git", "-C", str(source), "commit", "-qm", "base"], check=True)
+            base = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
+            (source / "file").write_text("release\\n")
+            subprocess.run(["git", "-C", str(source), "commit", "-qam", "release"], check=True)
+            release = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
+            remote = tmp / "remote.git"
+            subprocess.run(["git", "clone", "-q", "--bare", str(source), str(remote)], check=True)
+            shallow = tmp / "shallow"
+            subprocess.run(["git", "clone", "-q", "--depth=1", remote.as_uri(), str(shallow)], check=True)
+            self.assertEqual(MODULE.git(shallow, "rev-parse", "--is-shallow-repository").stdout.strip(), "true")
+            MODULE.ensure_full_history(shallow)
+            self.assertEqual(MODULE.git(shallow, "rev-parse", "--is-shallow-repository").stdout.strip(), "false")
+            self.assertTrue(MODULE.is_ancestor(shallow, base, release))
+
     def test_update_only_when_candidate_is_descendant(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
