@@ -1,6 +1,6 @@
 # Progress
 
-Updated: 2026-12-02
+Updated: 2026-12-04
 
 ## Integration structure and source pins
 
@@ -164,3 +164,31 @@ engine yet.
 - No complete image build, ARM64 engine build, target-rootfs integration,
   Orange Pi boot, MI50 PCIe/KFD detection, HIP inference, parity, or soak has
   been performed.
+
+## 2026-12-04 — exact platform builder pin
+
+Carbide's `platform/mi50-arm` gitlink on this integration branch now points
+to `5e3a328d34dfed43a975381967cc2d2a59d57e16` (MI50 platform draft PR #5).
+This is a reviewed feature pin required by Carbide's platform image adapter;
+it is not a floating branch reference and it is not represented as a published
+stable release. The pin was advanced only after the platform's exact-head
+normal CI run `47408882866` completed successfully, including ShellCheck,
+image preparation/rootfs fixtures, ROCm cross-build regression tests, the
+native ARM64 Resolute customizer, and the ARM64 Linux 6.18 AMDGPU TTM compile.
+
+The separate exact-head gfx906 compile workflow `47408882865` is still
+in progress. Its self-hosted MI50 build is skipped because no compatible
+self-hosted runner is available. No full ARM64 ROCm prefix, Armbian image,
+physical board boot, MI50 runtime, HIP parity or soak has been completed.
+
+Carbide image adapter paths are now present:
+`image/build-platform-base.sh`, `image/README.md`, and
+`image/AGENTS.md`. The wrapper calls the pinned platform builder and fails
+closed if it is missing. It does not yet install Carbide's gateway, inference
+engine, or OmniCortex Studio into the platform image.
+
+The stable-release source pin workflow is in
+`.github/workflows/source-release-pins.yml`; it now handles shallow
+submodule history, refuses divergent or downgrade moves, suppresses duplicate
+open pin-update PRs, and explicitly dispatches/waits for exact-head CI because
+token-generated PRs do not reliably trigger the normal PR workflow.
