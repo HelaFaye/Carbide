@@ -162,14 +162,12 @@ check them again before accepting the branch or updating Carbide's gitlink.
 
 ### Ordered next steps
 
-1. Check both exact-head MI50 PR #5 workflows and inspect any failures/logs.
-2. Fix/revise PR #5 until its source tests, image-preparation fixtures,
-   ARM64 kernel-object compile, and gfx906 CI pass. Then obtain/merge the
-   source PR and record its merge commit.
-3. Carbide's integration branch already pins platform commit
-   `5e3a328d34dfed43a975381967cc2d2a59d57e16`. Review and merge platform PR #5
-   without advancing the pin to a newer unreviewed main head. Keep OmniCortex's
-   pin unchanged until a stable release or concrete integration requirement.
+1. Review and merge platform PR #5 as appropriate. Its exact-head source and
+   gfx906 compile CI has passed; its self-hosted MI50 runtime job is skipped.
+2. Carbide's integration branch already pins platform commit
+   `5e3a328d34dfed43a975381967cc2d2a59d57e16`. Do not advance it to a newer
+   unreviewed main head. Keep OmniCortex's pin unchanged until a stable release
+   or concrete integration requirement.
 4. Run the local non-destructive preflight from the pinned MI50 source tree:
    `scripts/run-mi50-resolute-image-local.sh all --check-only`. The build
    host needs x86-64, at least 24 GiB RAM, 120 GiB free persistent storage,
@@ -192,7 +190,7 @@ No full image build or physical hardware test has been run in this work turn.
 Current Carbide feature branch: `feat/arm64-platform-image-build`.
 The MI50 submodule gitlink on this branch is pinned to
 `5e3a328d34dfed43a975381967cc2d2a59d57e16`, the exact reviewed local
-Resolute image-builder commit from MI50 platform draft PR #5:
+Resolute image-builder commit from MI50 platform PR #5 (ready for review):
 https://github.com/HelaFaye/mi50-arm/pull/5
 
 The platform's exact-head normal CI run
@@ -202,8 +200,8 @@ rootfs dependency fixtures, ROCm cross-build regression tests, native ARM64
 Resolute image customizer, and ARM64 Linux 6.18 AMDGPU TTM object compile.
 The separate gfx906 codegen/libdrm lane
 [47408882865](https://github.com/HelaFaye/mi50-arm/actions/runs/47408882865)
-was still running at the time of this handoff; its self-hosted MI50 build is
-skipped. The full ROCm prefix/image build was not performed.
+also passed. Its self-hosted MI50 build was skipped. The full ROCm
+prefix/image build was not performed.
 
 The Carbide adapter is
 `image/build-platform-base.sh`. From the Carbide root checkout, initialize
