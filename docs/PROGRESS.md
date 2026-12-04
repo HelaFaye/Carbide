@@ -106,9 +106,9 @@ engine yet.
 
 - MI50 PR #3 remains stale/non-mergeable against its older base. Do not merge
   it blindly; the replacement PR #5 contains the rebased builder changes.
-- OmniCortex PR #12 remains open at
-  `c310dbcb5194d4208024ae04e85b53da75ee555b`; its exact-head CI was CPU/x86
-  evidence, not MI50/HIP.
+- OmniCortex PR #12 merged on 2026-12-04. Carbide continues to pin its
+  integration revision `c310dbcb5194d4208024ae04e85b53da75ee555b` because no
+  stable release has been published and no update is currently required.
 - The supplied rowhammer patch archive hash is verified:
   `e8dc329652b93265284ea6a01f32de851af91d84764bde33568ebf1f49595058`.
   Its RK3588 SPL refresh offsets/bitfields conflict with the extracted RK3588
