@@ -123,3 +123,27 @@ row-level isolation.
   unqualified alpha candidate.
 - Require MI50 PCIe/driver/KFD checks, HIP smoke/parity tests, inference soak,
   memory headroom, thermal checks, and security review before release.
+
+## Update — 2026-12-04
+
+The source-pin policy is now release-driven: stable upstream releases are
+checked weekly, and eligible release commits are proposed as immutable
+submodule gitlink updates in a review PR. Drafts/prereleases are excluded;
+divergent histories and apparent downgrades are not applied automatically.
+At this review point neither pinned source repository publishes a stable
+GitHub Release, so no pin was changed.
+
+The MI50 platform image-builder PR #3 was based on a stale source tip and
+could not be merged. A fresh draft PR #5,
+[Build the Resolute MI50 core image locally](https://github.com/HelaFaye/mi50-arm/pull/5),
+ports its local-first Docker/Armbian builder onto current platform head
+`52a37357d840fc19b8a9145d1bcde96322a4c88a`. It must pass exact-head CI
+before Carbide advances the platform gitlink. The resulting alpha is a
+platform base image only; it does not yet package Carbide's gateway, inference
+engine, or OmniCortex Studio.
+
+The build host requirements are at least 24 GiB RAM, 120 GiB free persistent
+workspace storage, Docker with at least 50 GiB free data-root storage when on
+a separate filesystem, and the pinned ARM64/gfx906 cross-build prerequisites.
+The full image has not been built or audited yet. Physical board and GPU
+qualification remain separate gates.
