@@ -101,7 +101,7 @@ print or persist its bearer token outside that generated file.
 
 ## Ordered next steps
 
-1. Verify the latest exact-head CI run and inspect any failed step/log.
+1. Verify the latest exact-head Carbide CI run and inspect any failed step/log.
 2. Complete the 217-commit MX fork-only review in `docs/ENGINE-REVIEW.md`.
    Choose a fixed MX commit or a reviewed upstream-plus-gfx906-patch strategy;
    do not float `master`.
@@ -116,10 +116,13 @@ print or persist its bearer token outside that generated file.
 6. Build the OmniCortex core/no-PyTorch ARM64 environment with exact version
    and hash pins. Confirm all Studio CLI options against the pinned source,
    then test its service sandbox and linked-host API call.
-7. Port reviewed MI50 image-builder logic into Carbide's `image/` subtree;
-   do not merge MI50 PR #3 blindly while it is non-mergeable.
-8. Add reproducible image assembly, target-rootfs dependency/service audits,
-   manifests/checksums, and image CI.
+7. Run the pinned platform base-image preflight and build through
+   `image/build-platform-base.sh`; retain the source manifest, Armbian log,
+   raw/compressed image checksums, and rootfs audit.
+8. Extend image composition to install Carbide gateway, the pinned ARM64
+   inference engine, the no-PyTorch Studio environment, separate service
+   identities/credentials and systemd policy. Complete the target-rootfs
+   dependency/security audit and manifest.
 9. Rework the RK3588 refresh patch from the correct TRM register map. Do not
    add the supplied patch to an image build; it is unsafe as submitted.
 
