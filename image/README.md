@@ -73,3 +73,11 @@ runtime job was skipped. The adapter verifies the selected source SHA against th
    model-path policy, API bind/auth defaults, and secret absence in the final
    rootfs.
 6. Produce the complete component/provenance manifest and image SHA-256.
+
+
+The exact-head Carbide CI run
+[47426980019](https://github.com/HelaFaye/Carbide/actions/runs/47426980019)
+passed on `6fe115578931b20469072b8c8f01bb65407e0a48`. This includes the
+standalone-checkout adapter regression tests and the static ARM64 gateway
+build. It does not constitute a ROCm prefix build, image assembly, or physical
+GPU qualification.

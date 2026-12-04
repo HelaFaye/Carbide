@@ -306,8 +306,15 @@ selection without an initialized submodule, exact gitlink enforcement,
 mismatched external revision rejection, and builder argument forwarding.
 The existing CI workflow runs these tests alongside source-pin policy tests.
 
-The current container execution environment does not expose the maintainer's
-`/run/media/hela/...` mount. Do not claim the workstation checkout has been
-inspected or built from this environment. Next: wait for exact-head Carbide
-CI on the updated adapter, then run the documented preflight from the
-workstation's Carbide checkout using the environment-variable command above.
+Exact-head Carbide CI
+[47426980019](https://github.com/HelaFaye/Carbide/actions/runs/47426980019)
+passed on `6fe115578931b20469072b8c8f01bb65407e0a48`. It passed the Go race
+suite, `go vet`, Studio credential tests, systemd provisioning tests,
+source-pin policy tests, pinned/external image-adapter tests, and the static
+ARM64 gateway cross-build.
+
+The current execution environment still does not expose the maintainer's
+`/run/media/hela/...` mount. The workstation checkout has not been inspected
+or built from this environment. Next: run the documented preflight on the
+workstation with the external source-path command above, then start the
+platform build only after that preflight passes.

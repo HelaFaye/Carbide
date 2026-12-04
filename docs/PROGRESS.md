@@ -233,3 +233,26 @@ turn. No physical Orange Pi boot or MI50 runtime qualification is claimed.
 - No local build was run in this environment: the maintainer's
   `/run/media/hela/...` mount is not exposed to this execution environment.
   Exact-head CI is required to validate the adapter changes.
+
+
+## External MI50 source checkout verification — 2026-12-04
+
+The remote MI50 branch `feat/resolute-image-local-build` and Carbide's
+`platform/mi50-arm` gitlink both resolve to
+`5e3a328d34dfed43a975381967cc2d2a59d57e16`. The pin was already current.
+The Carbide adapter now supports `--platform-source DIR` and
+`MI50_PLATFORM_SOURCE_DIR` while requiring the selected checkout's exact
+`HEAD` to match the committed gitlink. No submodule initialization is needed
+when an external checkout is supplied.
+
+Exact-head Carbide CI
+[47426980019](https://github.com/HelaFaye/Carbide/actions/runs/47426980019)
+passed on `6fe115578931b20469072b8c8f01bb65407e0a48`, including:
+Go race tests, `go vet`, Studio credential tests, systemd provisioning,
+source-pin policy tests, standalone/pinned image-adapter tests, and the
+static ARM64 gateway cross-build.
+
+The external source-path tests cover CLI and environment-variable selection
+with the nested submodule absent, argument forwarding, and rejection of an
+external checkout whose SHA differs from the Carbide gitlink. The workstation
+image preflight and full ROCm/Armbian build remain to be run locally.

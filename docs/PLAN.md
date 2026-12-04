@@ -176,6 +176,8 @@ The platform builder adapter can now use either the pinned
 match the immutable platform gitlink in the current Carbide commit. The
 requested MI50 branch tip and the existing gitlink both resolve to
 `5e3a328d34dfed43a975381967cc2d2a59d57e16`, so the pin itself was already
-current and was intentionally not rewritten. The adapter regression tests are
-wired into the existing CI workflow; full validation awaits the exact-head
-workflow run.
+current and was intentionally not rewritten. The adapter regression tests are wired into the existing CI workflow.
+Exact-head Carbide CI run [47426980019](https://github.com/HelaFaye/Carbide/actions/runs/47426980019)
+passed on commit `6fe115578931b20469072b8c8f01bb65407e0a48`, including the
+external-checkout adapter tests and static ARM64 gateway build. The actual
+ROCm prefix and image build still require the maintainer's local x86-64 host.
