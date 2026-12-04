@@ -44,9 +44,26 @@ jobs:
             --base main \
             --head "${PIN_BRANCH}" \
             --title "Update component pins for new stable releases" \
-            --body-file <(printf '%s\n' \
+            --body-file <(printf '%s\\n' \
               "This automated proposal advances Carbide gitlinks only to newly published stable upstream releases." \
               "" \
               "The exact release tags and commit SHAs are recorded in the workflow run summary. Review the complete submodule diffs and run the relevant component/image qualification before merging." \
               "" \
               "This PR does not claim physical RK3588/MI50 or HIP qualification.")
+          # PRs created with GITHUB_TOKEN do not automatically trigger other
+          # workflows. Explicitly dispatch the root CI on this exact PR commit.
+          commit_sha=$(git rev-parse HEAD)
+          gh workflow run ci.yml --ref "${PIN_BRANCH}"
+          run_id=""
+          for attempt in $(seq 1 24); do
+            run_id=$(gh run list --workflow ci.yml --branch "${PIN_BRANCH}" --limit 10 --json databaseId,headSha --jq ".[] | select(.headSha == \"${commit_sha}\") | .databaseId" | head -n 1)
+            if [[ -n "${run_id}" ]]; then
+              break
+            fi
+            sleep 5
+          done
+          if [[ -z "${run_id}" ]]; then
+            echo "Could not find the CI run dispatched for ${commit_sha}" >&2
+            exit 1
+          fi
+          gh run watch "${run_id}" --exit-status
