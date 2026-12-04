@@ -7,23 +7,40 @@ adapter rather than copying its Armbian/ROCm build scripts.
 
 ## Build the current platform base
 
-Initialize the exact source pins first:
+The default source is the pinned `platform/mi50-arm` submodule:
 
 ```bash
-git submodule update --init --recursive
-```
-
-Run a read-only preflight:
-
-```bash
+git submodule update --init platform/mi50-arm
 bash image/build-platform-base.sh all --check-only
-```
-
-Build the ARM64 ROCm/HIP core prefix and Resolute Orange Pi 5 Plus image:
-
-```bash
 bash image/build-platform-base.sh all
 ```
+
+A separate local checkout can be selected without initializing that submodule.
+Pass its repository root explicitly:
+
+```bash
+bash image/build-platform-base.sh \
+  --platform-source /absolute/path/to/mi50-arm \
+  all --check-only
+
+bash image/build-platform-base.sh \
+  --platform-source /absolute/path/to/mi50-arm \
+  all
+```
+
+The environment-variable equivalent is:
+
+```bash
+MI50_PLATFORM_SOURCE_DIR=/absolute/path/to/mi50-arm \
+  bash image/build-platform-base.sh all --check-only
+```
+
+Both modes enforce the same immutable source policy: the selected checkout's
+`HEAD` must exactly match the `platform/mi50-arm` gitlink recorded by the
+current Carbide `HEAD`. A separate path is a source-location override, not a
+pin override. The adapter fails closed on a mismatched SHA, a non-Git path, a
+repository subdirectory, or a missing builder. It forwards all other arguments
+to the selected platform builder.
 
 Set `MI50_BUILDER_ROOT` to a persistent volume with at least 120 GiB free.
 The build host must be x86-64 Linux with at least 24 GiB RAM, Docker, the
@@ -43,7 +60,7 @@ the reviewed local builder from MI50 platform PR #5, now ready for review.
 Its exact-head source CI passed: shell/static regression suite, image/rootfs
 fixtures, native ARM64 Resolute customizer, and ARM64 Linux 6.18 AMDGPU TTM
 compile. The separate gfx906 compile lane also passed. The self-hosted MI50
-runtime job was skipped. The adapter also verifies that the checked-out submodule SHA matches the gitlink in the current Carbide commit; it fails closed on a missing builder or mismatched source pin.
+runtime job was skipped. The adapter verifies the selected source SHA against the Carbide gitlink. It defaults to the submodule, but also accepts `--platform-source DIR` or `MI50_PLATFORM_SOURCE_DIR` for a separate local checkout; this does not bypass or change the pin.
 
 ## Remaining image integration
 
