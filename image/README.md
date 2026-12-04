@@ -39,11 +39,11 @@ Consequently, this is not a complete Carbide release.
 
 The current Carbide integration branch pins
 `platform/mi50-arm` to `5e3a328d34dfed43a975381967cc2d2a59d57e16`, which includes
-the reviewed local builder from MI50 platform draft PR #5. Its exact-head
-source CI passed: shell/static regression suite, native ARM64 Resolute
-customizer, and ARM64 Linux 6.18 AMDGPU TTM compile. The separate gfx906
-compile lane is still being checked; the self-hosted MI50 runtime job was
-skipped. The adapter fails closed if the pinned builder is absent.
+the reviewed local builder from MI50 platform PR #5, now ready for review.
+Its exact-head source CI passed: shell/static regression suite, image/rootfs
+fixtures, native ARM64 Resolute customizer, and ARM64 Linux 6.18 AMDGPU TTM
+compile. The separate gfx906 compile lane also passed. The self-hosted MI50
+runtime job was skipped. The adapter fails closed if the pinned builder is absent.
 
 ## Remaining image integration
 
