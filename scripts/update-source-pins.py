@@ -133,6 +133,7 @@ def update_source(path_text: str, repository: str, token: str | None, apply: boo
 
     if apply:
         git(path, "checkout", "--detach", release_commit)
+        git(ROOT, "add", "--", path_text)
     return (
         f"- {repository}: {'updated' if apply else 'update available'} to "
         f"{tag} ({release_commit}); previous pin {current}"
@@ -146,18 +147,10 @@ def main() -> int:
     args = parser.parse_args()
     token = os.environ.get("GITHUB_TOKEN")
     lines = []
-    changed_before = {
-        path: git(ROOT, "ls-tree", "HEAD", path).stdout.strip().split()[-1]
-        for path, _ in SOURCES
-    }
     for path, repository in SOURCES:
         lines.append(update_source(path, repository, token, args.apply))
 
-    changed = any(
-        git(ROOT, "ls-tree", "HEAD", path).stdout.strip().split()[-1]
-        != git(ROOT, "ls-files", "-s", path).stdout.strip().split()[1]
-        for path, _ in SOURCES
-    )
+    changed = git(ROOT, "diff", "--cached", "--quiet", check=False).returncode != 0
     summary = "\n".join(lines)
     print(summary)
     summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
