@@ -74,7 +74,7 @@ fi
 
 BUILDER="$SOURCE_DIR/scripts/run-mi50-resolute-image-local.sh"
 if [ ! -f "$BUILDER" ]; then
-  fail "The selected MI50 source revision does not contain scripts/run-mi50-resolute-image-local.sh."
+  fail "The pinned MI50 platform revision does not yet contain the reviewed local image builder (scripts/run-mi50-resolute-image-local.sh)."
 fi
 
 printf '[carbide-image] MI50 source: %s\n' "$SOURCE_DIR"
