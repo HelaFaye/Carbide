@@ -35,6 +35,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PIN_BRANCH: automation/source-release-pins-${{ github.run_id }}
         run: |
+          existing_pr=$(gh pr list --repo "${GITHUB_REPOSITORY}" --state open --search "in:title Update component pins for new stable releases" --json url --jq '.[0].url // empty')
+          if [[ -n "${existing_pr}" ]]; then
+            echo "A source pin update PR is already open: ${existing_pr}" | tee -a "${GITHUB_STEP_SUMMARY}"
+            echo "Review/merge that PR before proposing another source-pin batch." >&2
+            exit 1
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add platform/mi50-arm workbench/omnicortex
