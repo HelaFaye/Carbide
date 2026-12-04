@@ -82,16 +82,12 @@ service stops.
 
 ## Verification status
 
-Exact-head CI run
-[47022397609](https://github.com/HelaFaye/Carbide/actions/runs/47022397609)
-passed on the previous code head: Go race tests, `go vet`, OmniCortex
-linked-host credential tests, and ARM64 cross-build. This run predates the
-new sysusers/tmpfiles fragments and systemd layout test.
-
-The new root CI step `tests/test_systemd_layout.py` executes the real
-systemd-sysusers and systemd-tmpfiles parsers against an isolated temporary
-root. Verify the new exact-head run before treating this provisioning change
-as tested.
+Main CI run
+[47023158723](https://github.com/HelaFaye/Carbide/actions/runs/47023158723)
+passed on commit `0b619eb80e3d75f49455b55387a021552d93bbfb`: Go race tests,
+`go vet`, OmniCortex linked-host credential tests, systemd sysusers/tmpfiles
+provisioning tests, and ARM64 gateway cross-build. The provisioning regression
+executes the real systemd parsers against an isolated temporary root.
 
 The Studio linked-host helper is
 `server/tools/configure-omnicortex-links.py`; its tests are in
@@ -172,19 +168,19 @@ is the remaining build milestone.
    `5e3a328d34dfed43a975381967cc2d2a59d57e16`. Do not advance it to a newer
    unreviewed main head. Keep OmniCortex's pin unchanged until a stable release
    or concrete integration requirement.
-4. Run the local non-destructive preflight from the pinned MI50 source tree:
-   `scripts/run-mi50-resolute-image-local.sh all --check-only`. The build
-   host needs x86-64, at least 24 GiB RAM, 120 GiB free persistent storage,
-   Docker, and the documented LLVM/Clang, QEMU, sysroot, mount and image tools.
-5. If preflight passes, run `scripts/run-mi50-resolute-image-local.sh all`
-   on that host. Preserve the builder logs, manifest, raw/compressed image
-   hashes and rootfs audit results. This is a platform base image, not yet a
-   full Carbide image.
-6. Integrate the Carbide gateway, separately pinned inference engine, and
+3. Run the local non-destructive preflight through Carbide's pinned adapter:
+   `bash image/build-platform-base.sh all --check-only`. The build host needs
+   x86-64, at least 24 GiB RAM, 120 GiB free persistent storage, Docker, and
+   the documented LLVM/Clang, QEMU, sysroot, mount and image tools.
+4. If preflight passes, run `bash image/build-platform-base.sh all` on that
+   host. Preserve builder logs, manifest, raw/compressed image hashes and
+   rootfs audit results. This is a platform base image, not yet a full Carbide
+   image.
+5. Integrate the Carbide gateway, separately pinned inference engine, and
    no-PyTorch OmniCortex Studio into the target rootfs; build and hash-lock the
    ARM64 Python environment and engine; run target-rootfs security/service
    audits before claiming a Carbide alpha.
-7. Perform physical Orange Pi cold boots, MI50 PCIe/driver/KFD checks,
+6. Perform physical Orange Pi cold boots, MI50 PCIe/driver/KFD checks,
    HIP smoke/parity and inference soak against the exact image hash.
 
 No full image build or physical hardware test has been run in this work turn.
