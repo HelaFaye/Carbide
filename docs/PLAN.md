@@ -153,12 +153,12 @@ qualification remain separate gates.
 ## 2026-12-04 image build path decision
 
 The Carbide integration branch now pins MI50 platform commit
-`5e3a328d34dfed43a975381967cc2d2a59d57e16`, from draft MI50 platform PR #5.
+`5e3a328d34dfed43a975381967cc2d2a59d57e16`, from MI50 platform PR #5, now ready for review.
 This is a deliberate immutable feature pin for the image builder, not a
 floating branch update or a stable-release pin change. The exact-head platform
 CI run `47408882866` passed its source checks, ARM64 Resolute customizer and
-Linux 6.18 AMDGPU TTM object compile. The separate gfx906 compile lane is
-still running; the full self-hosted MI50 ROCm job remains skipped.
+Linux 6.18 AMDGPU TTM object compile. The separate gfx906 compile lane `47408882865` passed; the full self-hosted
+MI50 ROCm job was skipped.
 
 The root integration now exposes `image/build-platform-base.sh`, a thin
 adapter into the pinned platform builder. Use its `all --check-only` mode
