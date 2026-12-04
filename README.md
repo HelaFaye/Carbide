@@ -25,7 +25,7 @@ guidance:
 | Component | Pinned source | Revision | State |
 | --- | --- | --- | --- |
 | MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `5e3a328d34dfed43a975381967cc2d2a59d57e16` | Reviewed Resolute local image builder from PR #5; exact-head source and gfx906 compile CI passed |
-| OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `c310dbcb5194d4208024ae04e85b53da75ee555b` | PR #12 head; exact-head CI passed, PR remains open |
+| OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; pin unchanged pending a stable release or integration need |
 
 Clone with submodules:
 
