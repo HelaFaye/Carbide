@@ -128,7 +128,7 @@ row-level isolation.
 ## Update — 2026-12-04
 
 The source-pin policy is now release-driven: stable upstream releases are
-checked weekly, and eligible release commits are proposed as immutable
+checked daily, and eligible release commits are proposed as immutable
 submodule gitlink updates in a review PR. Drafts/prereleases are excluded;
 divergent histories and apparent downgrades are not applied automatically.
 At this review point neither pinned source repository publishes a stable
