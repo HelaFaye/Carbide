@@ -2,6 +2,7 @@
 """Exercise the Carbide image adapter against temporary Git submodules."""
 from pathlib import Path
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -70,6 +71,75 @@ class ImageEntrypointTests(unittest.TestCase):
             env["CARBIDE_TEST_ARGS"] = str(result_file)
             run(["bash", str(adapter), "all", "--check-only"], cwd=root, env=env)
             self.assertEqual(result_file.read_text().splitlines(), ["all", "--check-only"])
+
+    def test_accepts_external_checkout_without_initialized_submodule(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            temp = Path(tmp)
+            root = temp / "carbide"
+            platform_source = temp / "standalone-mi50"
+            init_repo(root)
+            init_repo(platform_source, include_builder=True)
+            submodule = add_platform_submodule(root, platform_source)
+            shutil.rmtree(submodule)
+            adapter = install_adapter(root)
+
+            result_file = temp / "args.txt"
+            env = os.environ.copy()
+            env["CARBIDE_TEST_ARGS"] = str(result_file)
+            run([
+                "bash", str(adapter), "--platform-source", str(platform_source),
+                "all", "--check-only",
+            ], cwd=root, env=env)
+            self.assertEqual(
+                result_file.read_text().splitlines(),
+                ["all", "--check-only"],
+            )
+
+    def test_accepts_external_checkout_from_environment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            temp = Path(tmp)
+            root = temp / "carbide"
+            platform_source = temp / "standalone-mi50"
+            init_repo(root)
+            init_repo(platform_source, include_builder=True)
+            submodule = add_platform_submodule(root, platform_source)
+            shutil.rmtree(submodule)
+            adapter = install_adapter(root)
+
+            result_file = temp / "args.txt"
+            env = os.environ.copy()
+            env["CARBIDE_TEST_ARGS"] = str(result_file)
+            env["MI50_PLATFORM_SOURCE_DIR"] = str(platform_source)
+            run([
+                "bash", str(adapter), "image", "--check-only",
+            ], cwd=root, env=env)
+            self.assertEqual(
+                result_file.read_text().splitlines(),
+                ["image", "--check-only"],
+            )
+
+    def test_rejects_external_checkout_that_does_not_match_gitlink(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            temp = Path(tmp)
+            root = temp / "carbide"
+            platform_source = temp / "standalone-mi50"
+            init_repo(root)
+            init_repo(platform_source, include_builder=True)
+            submodule = add_platform_submodule(root, platform_source)
+            shutil.rmtree(submodule)
+            adapter = install_adapter(root)
+
+            (platform_source / "README").write_text("advanced source revision\\n")
+            run([
+                "git", "-C", str(platform_source), "commit", "-qam",
+                "advance source",
+            ])
+            result = run([
+                "bash", str(adapter), "--platform-source", str(platform_source),
+                "all", "--check-only",
+            ], cwd=root, check=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("does not match the Carbide gitlink", result.stdout)
 
     def test_fails_closed_when_builder_is_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
