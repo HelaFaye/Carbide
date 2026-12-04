@@ -57,8 +57,9 @@ Implemented in `server/`:
   to access the gateway at loopback; it does not launch its own engine.
 - Add sysusers.d/tmpfiles.d provisioning and regression coverage to ensure
   the gateway and Studio cannot access model files or the engine cache.
-- GitHub CI run 47022397609 passed gateway race tests, `go vet`, linked-host
-  credential tests, and the static ARM64 Linux cross-build on the previous head.
+- Main CI run [47023158723](https://github.com/HelaFaye/Carbide/actions/runs/47023158723)
+  passed gateway race tests, `go vet`, linked-host credential tests,
+  systemd provisioning tests, and the static ARM64 Linux cross-build.
 
 Remaining:
 1. Complete the 217-commit MX fork-only review and choose/freeze the engine
