@@ -127,3 +127,40 @@ engine yet.
 - No target-rootfs audit, physical RK3588 boot, MI50 enumeration, HIP
   correctness/parity, inference soak, memory/thermal qualification, or
   complete security assessment.
+
+## 2026-12-04 — release pin automation and image build enablement
+
+- Carbide HEAD before this work: `0b619eb80e3d75f49455b55387a021552d93bbfb`.
+- Current work branch: `feat/arm64-platform-image-build`.
+- Added `scripts/update-source-pins.py` and
+  `.github/workflows/source-release-pins.yml`. The weekly/manual check
+  selects the latest published stable GitHub Release, resolves annotated or
+  lightweight tags to exact commits, rejects downgrades/divergent histories,
+  and stages eligible gitlink updates for a pull request. Deterministic policy
+  tests were added to root CI.
+- Current source release survey: neither
+  [mi50-arm](https://github.com/HelaFaye/mi50-arm) nor
+  [OmniCortex](https://github.com/HelaFaye/OmniCortex) has a published
+  GitHub Release. Existing pins were therefore left unchanged.
+- OmniCortex PR #12 merged on 2026-12-04. Current repository main is
+  `50b6cfac0bb34229803904aeb24eb325d1436944`; Carbide continues to pin the
+  previously validated integration commit until a stable release or an
+  explicit compatibility-driven pin review justifies changing it.
+- The latest pinned MI50 platform source is
+  `52a37357d840fc19b8a9145d1bcde96322a4c88a`; exact-head source CI runs
+  `47023983301` and `47023983334` passed.
+- MI50 image-builder PR #3 is stale/non-mergeable. Its local-first build
+  improvements are being replayed on the current platform head in draft PR #5:
+  https://github.com/HelaFaye/mi50-arm/pull/5 . Exact-head CI runs
+  `47407544164` and `47407544160` were queued at the time of this update;
+  no passing result is claimed for the new branch yet.
+- The proposed platform builder uses a local x86-64 host and Armbian's
+  Docker build path, then audits and checksums an alpha (70/100) core
+  Resolute image. It does not yet include Carbide server or Studio packaging.
+- Carbide root CI at previous main head
+  [47023158723](https://github.com/HelaFaye/Carbide/actions/runs/47023158723)
+  passed gateway race tests, vet, Studio linked-host credential tests,
+  systemd sysusers/tmpfiles layout tests, and the static ARM64 gateway build.
+- No complete image build, ARM64 engine build, target-rootfs integration,
+  Orange Pi boot, MI50 PCIe/KFD detection, HIP inference, parity, or soak has
+  been performed.
