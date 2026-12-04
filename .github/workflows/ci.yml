@@ -34,6 +34,10 @@ jobs:
         run: python3 -m unittest discover -s tools -p 'test_*.py' -v
       - name: Validate service identities and protected filesystem layout
         run: sudo python3 tests/test_systemd_layout.py
+      - name: Release-driven source pin policy tests
+        run: python3 tests/test_source_pin_releases.py
+      - name: Pinned and standalone MI50 image-source adapter tests
+        run: python3 tests/test_image_build_entrypoint.py -v
       - name: ARM64 Linux cross-build
         working-directory: server
         run: |
