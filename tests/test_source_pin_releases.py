@@ -33,6 +33,12 @@ class ReleaseSelectionTests(unittest.TestCase):
              "draft": False, "prerelease": True},
         ]))
 
+    def test_automated_pin_pr_dispatches_and_waits_for_exact_head_ci(self):
+        workflow = (SCRIPT.parents[1] / ".github/workflows/source-release-pins.yml").read_text()
+        self.assertIn('gh workflow run ci.yml --ref "${PIN_BRANCH}"', workflow)
+        self.assertIn('gh run watch "${run_id}" --exit-status', workflow)
+        self.assertIn('select(.headSha ==', workflow)
+
     def test_update_only_when_candidate_is_descendant(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
