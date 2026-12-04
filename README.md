@@ -114,3 +114,22 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
   penetration result is claimed.
 
 The ordered engineering plan and handoff are maintained in `docs/`.
+
+
+## Build entry point
+
+Carbide's thin platform-base adapter is
+[`image/build-platform-base.sh`](image/build-platform-base.sh), with its
+requirements and scope documented in [`image/README.md`](image/README.md).
+Once the reviewed local builder is present in the pinned MI50 platform
+submodule, run:
+
+```bash
+git submodule update --init --recursive
+bash image/build-platform-base.sh all --check-only
+bash image/build-platform-base.sh all
+```
+
+This first builds the MI50/Resolute platform base, not the finished Carbide
+product image. The gateway, separately pinned inference engine, and
+OmniCortex Studio still need to be packaged and audited in the target rootfs.
