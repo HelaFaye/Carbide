@@ -43,6 +43,8 @@ class ReleaseSelectionTests(unittest.TestCase):
         workflow = (SCRIPT.parents[1] / ".github/workflows/source-release-pins.yml").read_text()
         self.assertIn("  actions: write", workflow)
         self.assertIn('gh workflow run ci.yml --ref "${PIN_BRANCH}"', workflow)
+        self.assertIn('A source pin update PR is already open', workflow)
+        self.assertIn('gh run watch "${run_id}" --exit-status', workflow)
 
     def test_shallow_component_checkout_is_unshallowed_before_ancestry_checks(self):
         with tempfile.TemporaryDirectory() as tmp:
