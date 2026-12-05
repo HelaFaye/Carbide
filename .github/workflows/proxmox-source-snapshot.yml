@@ -17,7 +17,6 @@ on:
       - scripts/plan-proxmox-dashboard-sources.py
       - config/proxmox-dashboard-build-plan.json
       - scripts/clone-proxmox-sources.py
-      - config/proxmox-dashboard-build-plan.json
   workflow_dispatch:
 
 permissions:
