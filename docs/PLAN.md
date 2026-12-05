@@ -207,8 +207,9 @@ Ordered work:
    Packages.gz checksum, then records binary package/source package versions
    and dependency fields outside Carbide. The public no-subscription repo is
    a binary index; do not expect a Proxmox Sources.gz from it.
-2. Clone the 33 initial candidates directly from upstream into a separate
-   large-volume workspace using `scripts/clone-proxmox-sources.py`. Preserve
+2. Clone the 36 source checkouts (33 GitHub candidates plus three additional
+   Proxmox Git-service sources) directly into a separate large-volume workspace
+   using `scripts/clone-proxmox-sources.py`. Preserve
    full history, leave upstream as `origin`, and retain the generated
    `proxmox-source-manifest.json` with exact fetched commit SHAs. Do not put
    the checkouts inside Carbide or turn them into git submodules.
@@ -234,5 +235,7 @@ No GitHub forks are required. Existing source checkouts are reused only when
 their origin matches the expected Proxmox upstream; the helper does not fetch
 or modify them. `pve-qemu` is cloned with its nested `mirror_qemu` submodule.
 The provisional list deliberately does not clone the stale GitHub
-`proxmox-backup` mirror or the unresolved `novnc-pve`,
-`proxmox-termproxy`, and `proxmox-mini-journalreader` sources.
+`proxmox-backup` mirror. The other source gaps now have Proxmox Git-service
+clone candidates: `novnc-pve`, `proxmox-mini-journalreader`, and the
+`termproxy/` subdirectory in the `proxmox` monorepo. Their exact version/tag
+matches still need review.
