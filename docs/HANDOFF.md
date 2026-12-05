@@ -651,3 +651,37 @@ The new planner `scripts/plan-proxmox-source-builds.py` creates a machine-readab
 8. Keep the MI50 ROCm/Trixie compatibility check separate from package source preparation. Do not replace the Resolute base or claim physical RK3588/MI50 qualification until the relevant build and hardware gates pass.
 
 **Not done:** no PVE `.deb` has been built from source, no source workspace has been cloned in this environment, no source-build DAG exists, no complete target image has been assembled, and no physical Orange Pi or MI50 test has been run.
+
+
+## 2026-12-05 — latest exact source-build status
+
+**Feature branch:** `feat/arm64-platform-image-build`
+
+### Verified CI and source inventory
+
+- Carbide CI [47513313680](https://github.com/HelaFaye/Carbide/actions/runs/47513313680) passed on code head `5b3729a561217a2410474dfd7be8c3ef4ed1b949`. New tests cover the source-only planner, SHA-verified binary provenance extraction, embedded source-hint validation, and exact-revision Build-Depends inventory; existing tests and ARM64 gateway cross-build passed as well.
+- Proxmox snapshot [47513108788](https://github.com/HelaFaye/Carbide/actions/runs/47513108788) passed and retained artifact `15930270437` (SHA-256 `261d8e59a6c7266ed7c2179281206d32e17ccaca89604a1dcfe16aeded6adf3f`).
+- The selected ARM64 Trixie no-Recommends APT profile represents 531 binaries overall, including 89 Proxmox binaries from 52 Proxmox Source package/version entries. Forty-six have exact changelog-version commits, six remain unresolved.
+- The 15 selected binaries for the six unresolved sources were downloaded only to inspect documentation after their exact signed-index size/SHA-256 were verified. No Proxmox package binary was installed or used as source input.
+- The keyring package's embedded SOURCE pointer resolves to commit `7fd29dcfaa137b2ab927bacd7c6d2407a3f492aa`, but the advertised Proxmox Git-service repository is inaccessible through both git:// and HTTPS in CI. Keep `proxmox-enterprise-support-keyring 1.1` unresolved.
+- Exact PVE changelog evidence exists for five other unresolved packages; see `docs/PROXMOX-SOURCES.md`. Recover their matching Debian packaging revisions/patches rather than using stock Debian version candidates.
+- Twenty-two exact-commit `debian/control` files have been manually inspected. The source Build-Depends graph contains PVE build-only dependencies, Rust/wasm crates, docs generators and architecture-specific cross-compilers.
+
+### New tools
+
+- `scripts/plan-proxmox-source-builds.py`: converts authenticated APT source selection + source-map evidence to a source-only plan; prohibits fallback to Proxmox binaries.
+- `scripts/probe-proxmox-source-binaries.py`: downloads selected unresolved-package binaries only for source-provenance documentation, checking signed-index size/hash first.
+- `scripts/verify-proxmox-source-hints.py`: verifies embedded Git repository/commit/changelog references; SOURCE text by itself is not accepted as a source pin.
+- `scripts/inventory-proxmox-build-depends.py`: read-only exact-commit Build-Depends inventory. It requires existing full-history clones in an external source workspace. It validates remote origin, clean status, exact commit object, changelog first line and Debian Source identity; then records Build-Depends fields, parsed alternatives, preliminary source-to-source edges, source metadata file hashes/previews and gitlinks. It does not fetch, modify, build or install.
+
+### Next actions, in order
+
+1. On the maintainer's large-volume workstation, run the full-history clone helper into an external workspace outside the Carbide checkout. It has 48 candidate repositories, including canonical Proxmox Git-service repositories and the pve-qemu nested QEMU submodule.
+2. Obtain the retained `proxmox-source-build-plan.json` from snapshot artifact `15930270437`; run the new Build-Depends inventory command from `docs/PROXMOX-SOURCES.md` against the external clones.
+3. Review all exact commit/control/rules metadata, close missing source objects, and recover source for the six unresolved package names. The keyring commit is currently inaccessible through the advertised repository URL and requires authoritative recovery from Proxmox.
+4. Complete full source diffs, tag/ancestry, licensing, source-specific recipe and submodule review for all 52 sources.
+5. Solve Build-Depends / Build-Conflicts in isolated Debian Trixie build roots; resolve OR alternatives, architecture qualifiers and build profiles; include source/build-only dependencies outside runtime APT selection. Compute and review the actual source build DAG.
+6. Build ARM64 packages in that DAG order. Use native ARM64 workers or validated QEMU/cross-build paths per package. Retain source archives, `.dsc`, `.buildinfo`, `.changes`, checksums, logs and toolchain manifest. Audit package names/version/architecture, ELF machine and contents.
+7. Publish only the reviewed source-built Proxmox outputs to a local signed/versioned APT repository; then integrate into the Armbian rootfs and perform the image/rootfs audit.
+
+**No Proxmox source package has been built yet.** No external source workspace has been created in this environment, no complete Build-Depends solve/DAG exists, no ARM64 Proxmox .deb has been produced, and no Trixie image or physical Orange Pi/MI50 test has been completed.
