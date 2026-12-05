@@ -250,6 +250,27 @@ Provides: pve-api
             mappings["pve-manager"]["version_changelog_commit"],
             "4cbab754a7da645d3da52ceb5f5276f03d38a126",
         )
+        self.assertEqual(
+            mappings["ceph"]["version_changelog_path"], "changelog.Debian"
+        )
+        self.assertEqual(
+            mappings["ceph"]["index_max_source_version"], "20.2.4-pve4"
+        )
+        self.assertEqual(
+            mappings["corosync"]["version_changelog_commit"],
+            "7c144feb3a7bdce9fb2f5a5fb87cf1bee15e60a2",
+        )
+        self.assertEqual(
+            mappings["kronosnet"]["version_changelog_commit"],
+            "628257e5aa3c1f7cd211536a4a458ea6658cb89d",
+        )
+        self.assertEqual(
+            mappings["libpve-rs-perl"]["subdirectory"], "pve-rs"
+        )
+        self.assertEqual(
+            mappings["proxmox-firewall-data"]["subdirectory"],
+            "proxmox-firewall-data",
+        )
         self.assertIn(
             "pve-manager (9.3.1)",
             mappings["pve-manager"]["version_changelog_line"],
