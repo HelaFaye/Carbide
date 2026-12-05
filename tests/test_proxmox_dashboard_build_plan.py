@@ -19,6 +19,23 @@ class ProxmoxDashboardPlanTests(unittest.TestCase):
     def setUp(self):
         self.plan = MODULE.read_plan(PLAN)
 
+    def test_pve_dashboard_packages_target_host_not_standalone_or_workers(self):
+        self.assertEqual(self.plan["target"]["deployment_target"], "proxmox_ve_host")
+        self.assertTrue(self.plan["policy"]["install_on_proxmox_ve_host"])
+        self.assertFalse(self.plan["policy"]["include_in_carbide_standalone_image"])
+        self.assertFalse(self.plan["policy"]["include_in_proxmox_worker_image"])
+        for target in self.plan["targets"].values():
+            self.assertEqual(target["deployment_target"], "proxmox_ve_host")
+
+    def test_plan_rejects_dashboard_installation_in_standalone_product(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "plan.json"
+            copy = json.loads(json.dumps(self.plan))
+            copy["policy"]["include_in_carbide_standalone_image"] = True
+            path.write_text(json.dumps(copy))
+            with self.assertRaises(MODULE.DashboardAuditError):
+                MODULE.read_plan(path)
+
     def test_classic_dashboard_pins_real_frontend_sources(self):
         target = self.plan["targets"]["classic_web_dashboard"]
         sources = {row["name"]: row for row in target["source_packages"]}
@@ -199,6 +216,7 @@ class ProxmoxDashboardPlanTests(unittest.TestCase):
             stat.return_value.st_size = 123
             report = MODULE.audit_target("classic_web_dashboard", target, package_index)
         self.assertEqual(report["status"], "passed")
+        self.assertEqual(report["deployment_target"], "proxmox_ve_host")
         self.assertEqual(report["packages"][0]["sha256"], "a" * 64)
         self.assertFalse(report["packages"][0]["image_install"])
         self.assertEqual(report["packages"][0]["build_source"], "pve-manager")

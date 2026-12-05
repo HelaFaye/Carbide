@@ -1,17 +1,21 @@
 {
   "schema_version": 1,
-  "purpose": "Explicit source-build targets and package-content acceptance checks for the Proxmox VE classic web UI, browser consoles, and mobile PWA. This supplements the 52-source no-Recommends runtime plan; it does not replace the full source Build-Depends solve.",
+  "purpose": "Explicit source-build targets and package-content acceptance checks for the Proxmox VE classic web UI, browser consoles, and mobile PWA. This supplements the 52-source no-Recommends runtime plan; it does not replace the full source Build-Depends solve. The resulting package set is installed on the Proxmox VE host; it is not a Carbide standalone or worker payload.",
   "target": {
     "suite": "trixie",
     "architecture": "arm64",
-    "release": "Proxmox VE 9.3.1"
+    "release": "Proxmox VE 9.3.1",
+    "deployment_target": "proxmox_ve_host"
   },
   "policy": {
     "proxmox_packages_must_be_built_from_source": true,
     "prebuilt_proxmox_binary_fallback": false,
     "debian_base_build_dependencies_may_be_consumed_as_authenticated_binaries": true,
     "packages_must_be_built_in_isolated_trixie_roots": true,
-    "source_build_dag_required_before_build": true
+    "source_build_dag_required_before_build": true,
+    "install_on_proxmox_ve_host": true,
+    "include_in_carbide_standalone_image": false,
+    "include_in_proxmox_worker_image": false
   },
   "targets": {
     "classic_web_dashboard": {
@@ -373,7 +377,8 @@
           "reason": "Both exact Debian control files declare proxmox-biome in Build-Depends; it is a Proxmox-owned build tool and must be source-built from an exact signed devel source-version/changelog commit.",
           "status": "build-only-source-pin-unresolved"
         }
-      ]
+      ],
+      "deployment_target": "proxmox_ve_host"
     },
     "browser_console_backends": {
       "description": "Runtime companion daemons needed for the browser terminal and VNC/SPICE console flows. These are not JavaScript compilation targets but must be source-built for a usable dashboard console experience.",
@@ -426,7 +431,8 @@
           "image_install": true,
           "build_source": "vncterm"
         }
-      ]
+      ],
+      "deployment_target": "proxmox_ve_host"
     },
     "mobile_web_ui": {
       "description": "Separate PVE mobile/Yew progressive web application. Compile its Rust-to-WASM frontend and bundle it; do not treat it as the classic ExtJS dashboard.",
@@ -610,7 +616,8 @@
           "image_install": true,
           "build_source": "proxmox-i18n"
         }
-      ]
+      ],
+      "deployment_target": "proxmox_ve_host"
     }
   },
   "acceptance": {

@@ -33,9 +33,21 @@ def read_plan(path: Path) -> dict[str, Any]:
         raise DashboardAuditError("dashboard target must use Debian Trixie")
     if value.get("target", {}).get("architecture") != "arm64":
         raise DashboardAuditError("dashboard target must be ARM64")
+    if value.get("target", {}).get("deployment_target") != "proxmox_ve_host":
+        raise DashboardAuditError("PVE dashboard artifacts must target the Proxmox VE host")
+    policy = value.get("policy", {})
+    if policy.get("install_on_proxmox_ve_host") is not True:
+        raise DashboardAuditError("dashboard plan must be explicitly installed on the Proxmox VE host")
+    if policy.get("include_in_carbide_standalone_image") is not False:
+        raise DashboardAuditError("PVE dashboard packages must not be bundled in the standalone Carbide image")
+    if policy.get("include_in_proxmox_worker_image") is not False:
+        raise DashboardAuditError("PVE dashboard packages must not be bundled in Proxmox execution workers")
     targets = value.get("targets")
     if not isinstance(targets, dict) or not targets:
         raise DashboardAuditError("dashboard plan has no targets")
+    for name, target in targets.items():
+        if target.get("deployment_target") != "proxmox_ve_host":
+            raise DashboardAuditError(f"{name}: deployment target must be proxmox_ve_host")
     return value
 
 
@@ -190,6 +202,7 @@ def audit_target(
         })
     return {
         "target": target_name,
+        "deployment_target": target.get("deployment_target"),
         "status": "passed" if not errors else "failed",
         "package_count_expected": len(target["expected_binary_packages"]),
         "package_count_audited": len(audited),
