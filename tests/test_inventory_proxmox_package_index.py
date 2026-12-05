@@ -66,6 +66,86 @@ Provides: pve-api
         self.assertEqual(grouped[("pve-cluster", "9.2.3")]["binary_count"], 1)
         self.assertIn("libjson-perl", grouped[("pve-common", "9.2.3")]["binaries"][0]["Depends"])
 
+    def test_parses_dependency_alternatives_and_preserves_unresolved_constraints(self):
+        parsed = MODULE.parse_dependency_field(
+            "libpve-storage-perl:any (>= 9.2~) [arm64] <!nocheck> | "
+            "libpve-storage-perl-compat, libc6 (>= 2.38)"
+        )
+        self.assertEqual(len(parsed), 2)
+        self.assertEqual(len(parsed[0]), 2)
+        self.assertEqual(parsed[0][0]["package"], "libpve-storage-perl")
+        self.assertEqual(parsed[0][0]["architecture_qualifier"], "any")
+        self.assertEqual(parsed[0][0]["version_constraint"], ">= 9.2~")
+        self.assertEqual(parsed[0][0]["architecture_restrictions"], "arm64")
+        self.assertEqual(parsed[0][0]["build_profiles"], "!nocheck")
+        self.assertEqual(parsed[0][1]["package"], "libpve-storage-perl-compat")
+        self.assertEqual(parsed[1][0]["package"], "libc6")
+        self.assertEqual(parsed[1][0]["version_constraint"], ">= 2.38")
+
+    def test_rejects_malformed_dependency_relationship_groups(self):
+        with self.assertRaises(MODULE.InventoryError):
+            MODULE.parse_dependency_field("libc6 (>= 2.38")
+        with self.assertRaises(MODULE.InventoryError):
+            MODULE.parse_dependency_field("libc6, | adduser")
+
+    def test_builds_conservative_dependency_closure_and_expands_virtual_provides(self):
+        binary_packages = [
+            {
+                "Package": "pve-manager", "Version": "9.2.4", "Architecture": "all",
+                "Source-Package": "pve-manager", "Source-Version": "9.2.4",
+                "Pre-Depends": "adduser",
+                "Depends": "pve-container (>= 5) | pve-container-compat, "
+                           "pve-guest-api, libc6 (>= 2.38)",
+            },
+            {
+                "Package": "pve-container", "Version": "5.0", "Architecture": "all",
+                "Source-Package": "pve-container", "Source-Version": "5.0",
+                "Provides": "pve-guest-api (= 2.0)",
+                "Depends": "lxc-pve, pve-ha-manager",
+            },
+            {
+                "Package": "pve-container-compat", "Version": "4.9", "Architecture": "all",
+                "Depends": "libc6",
+            },
+            {
+                "Package": "lxc-pve", "Version": "6.0", "Architecture": "arm64",
+            },
+            {
+                "Package": "pve-ha-manager", "Version": "5.0", "Architecture": "all",
+            },
+        ]
+        closure = MODULE.build_dependency_closure(binary_packages, ("pve-manager",))
+        by_name = {item["package"]: item for item in closure["packages"]}
+        self.assertEqual(closure["package_count"], 5)
+        self.assertEqual(closure["missing_seed_packages"], [])
+        self.assertIn("pve-container", by_name)
+        self.assertIn("pve-container-compat", by_name)
+        self.assertIn("lxc-pve", by_name)
+        self.assertIn("pve-ha-manager", by_name)
+
+        manager_edges = [
+            edge for edge in by_name["pve-manager"]["dependencies"]
+            if any(alt["package"] == "pve-guest-api" for alt in edge["alternatives"])
+        ]
+        self.assertEqual(len(manager_edges), 1)
+        virtual_candidates = manager_edges[0]["available_in_component"]
+        self.assertEqual(virtual_candidates[0]["package"], "pve-container")
+        self.assertEqual(virtual_candidates[0]["provided_virtual_package"], "pve-guest-api")
+
+        versioned_alternative = by_name["pve-manager"]["dependencies"][1]
+        self.assertEqual(versioned_alternative["alternatives"][0]["version_constraint"], ">= 5")
+        self.assertTrue(closure["not_an_apt_solver"])
+        self.assertFalse(closure["version_constraints_evaluated"])
+        self.assertGreater(closure["unresolved_clause_count"], 0)
+
+    def test_dependency_closure_reports_missing_seed_packages(self):
+        closure = MODULE.build_dependency_closure(
+            [{"Package": "pve-manager", "Version": "9.2.4", "Architecture": "all"}],
+            ("pve-manager", "qemu-server"),
+        )
+        self.assertEqual(closure["missing_seed_packages"], ["qemu-server"])
+        self.assertEqual(closure["package_count"], 1)
+
     def test_rejects_records_for_unexpected_architecture(self):
         control = "Package: invalid\nVersion: 1\nArchitecture: amd64\n"
         with self.assertRaises(MODULE.InventoryError):
