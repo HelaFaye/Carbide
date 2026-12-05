@@ -1095,3 +1095,47 @@ integer-overflow lengths, v1 zero-length headers, live migration with shared
 state storage, state immutability after handover, QEMU stopping the TPM before
 source exit, and source reset while paused. Keep the final patch series
 ordered and hash-recorded. These findings do not resolve `swtpm` yet.
+
+
+### libcrypt-openssl-rsa-perl: inspectable Debian source baseline and exact code-level PVE delta
+
+Debian Sources exposes the complete `0.35-1` source tree. The
+`debian/patches/series` file lists only
+`Makefile.PL-no-ssl-in-LIBS.patch`; the PKCS#1 v1.5 disable is not a
+Debian packaging patch. It is directly in the upstream source:
+
+- `RSA.xs` `use_pkcs1_padding()` now unconditionally croaks:
+  `PKCS#1 1.5 is disabled as it is known to be vulnerable to marvin attacks.`
+- `RSA.pm` documents version 0.35 as making PKCS#1 v1.5 a fatal error.
+- `make_rsa_obj()` initializes the per-key padding to
+  `RSA_PKCS1_OAEP_PADDING`.
+- On OpenSSL 3, both `sign()` and `verify()` unconditionally pass that
+  per-key padding to `EVP_PKEY_CTX_set_rsa_padding()`. OAEP is not a
+  signature padding mode; Proxmox's changelog says the PVE patch only passes
+  explicitly-selected padding modes to these calls, rather than forwarding
+  the constructor's implicit encryption default.
+
+This provides an auditable file-level target for the exact downstream delta:
+1. Restore `use_pkcs1_padding()` to set `RSA_PKCS1_PADDING` rather than
+   throwing, and update the API documentation/tests consistently.
+2. Track whether the caller explicitly chose a padding mode; in the
+   OpenSSL 3 signature and verification paths, only call
+   `EVP_PKEY_CTX_set_rsa_padding()` when the mode was explicitly selected.
+   Keep encryption/decryption's default OAEP behavior intact.
+3. Verify PSS remains supported and that PKCS#1 v1.5 works for the PVE
+   compatibility use case. Add regression coverage for default OAEP
+   encryption/decryption, default signing/verifying, explicit PSS signing/
+   verification, explicit PKCS#1 v1.5, and invalid padding combinations.
+
+References:
+- [Debian 0.35-1 patch series](https://sources.debian.org/src/libcrypt-openssl-rsa-perl/0.35-1/debian/patches/series)
+- [Debian 0.35-1 RSA.xs](https://sources.debian.org/src/libcrypt-openssl-rsa-perl/0.35-1/RSA.xs), especially `use_pkcs1_padding` and the OpenSSL 3 sign/verify code
+- [Debian 0.35-1 RSA.pm](https://sources.debian.org/src/libcrypt-openssl-rsa-perl/0.35-1/RSA.pm), security notes
+- [Proxmox package changelog evidence](https://github.com/HelaFaye/Carbide/blob/feat/arm64-platform-image-build/docs/PROXMOX-SOURCES.md)
+
+The Proxmox changelog and code-level behavior align strongly with this
+reconstruction target, but the exact `0.35-1.1` Proxmox final source tree
+or immutable PVE patch is still unavailable. Therefore this package remains
+unresolved in the source map. The exact Debian tag plus a Carbide-maintained,
+reviewed patch series is a possible future source build, but it must be
+labelled a reconstruction, not represented as an upstream PVE commit.
