@@ -1,6 +1,6 @@
 # Progress
 
-Updated: 2026-12-04
+Updated: 2026-12-05
 
 ## Integration structure and source pins
 
@@ -752,3 +752,17 @@ source workspace has been cloned in this environment. No source diff/ancestry
 review has approved the 49 commit candidates as build pins, no source
 Build-Depends graph has been resolved, no PVE .deb package has been built, and
 no Trixie image or Orange Pi/MI50 hardware qualification has been completed.
+
+
+## 2026-12-05 — source-only Proxmox build plan
+
+- Starting exact-head: `7d5bb1a6efa5ead7f21a1ccedfe3a28990333708`; both exact-head workflows passed: Carbide CI [47493766817](https://github.com/HelaFaye/Carbide/actions/runs/47493766817) and Proxmox snapshot [47493761886](https://github.com/HelaFaye/Carbide/actions/runs/47493761886).
+- Confirmed package policy: all Proxmox Source packages selected by the Trixie ARM64 no-Recommends APT plan are to be built from source. Prebuilt Proxmox `.deb` files are not a fallback. Authenticated Debian Trixie binary packages remain acceptable for non-Proxmox build/runtime dependencies.
+- Verified from the latest retained APT artifact: 531 selected binaries total, 89 from Proxmox, 52 selected Proxmox Source package/version pairs; 46 have exact version/changelog commit mappings, and six source origins remain unresolved.
+- Added `scripts/plan-proxmox-source-builds.py`. It ties the APT-selected Proxmox source set to the authenticated InRelease inventory and source-map SHA-256, rejects mismatched source versions, records exact mapped source commits, and leaves unresolved sources as blockers rather than selecting binaries.
+- Added `tests/test_plan_proxmox_source_builds.py` covering source selection, no-binary-fallback policy, unsigned-inventory rejection, source-map digest drift and selected-version mismatches.
+- Integrated the planner into the snapshot workflow artifact and root CI test suite. The planner output is an inventory/provenance plan, not a source build result.
+- Corrected the source clone manifest's stale count/selection note: it now describes 32 GitHub plus 16 canonical Proxmox Git-service candidates (48 total); `proxmox-backup` is no longer incorrectly listed as pending clone.
+- Updated `docs/PROXMOX-SOURCES.md` with the source-build requirement and latest unresolved-source probe evidence. Six sources remain blocked: `libcrypt-openssl-rsa-perl`, `libtpms`, `lvm2`, `proxmox-enterprise-support-keyring`, `rrdtool`, and `swtpm`.
+
+No Proxmox package has been built from source yet. No source checkout workspace has been cloned in this environment, no full source diff/license/ancestry audit is complete, no Build-Depends graph or source-build DAG exists, no ARM64 `.deb` has been produced, and no Trixie rootfs or physical board/GPU qualification has been completed. The next task is provenance resolution and exact-commit packaging review, then isolated Trixie Build-Depends resolution and staged ARM64 builds.
