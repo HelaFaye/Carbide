@@ -1,6 +1,6 @@
 # Engineering handoff
 
-Updated: 2026-12-04
+Updated: 2026-12-05
 
 ## Repository and source pins
 
@@ -627,3 +627,27 @@ workspace has been cloned.
 No local Proxmox source workspace has been cloned, no PVE package has been
 built, no Trixie image has been assembled, and no Orange Pi or MI50 hardware
 qualification has been completed in this continuation.
+
+
+## 2026-12-05 — source-build handoff
+
+**Current work branch:** `feat/arm64-platform-image-build`.
+
+The package decision is explicit: build every Proxmox Source package selected by the signed ARM64 Trixie APT no-Recommends plan from its reviewed source. Do not install the Proxmox repository's prebuilt `.deb` as a fallback. Continue using authenticated Debian Trixie binary dependencies where appropriate; the exception applies only to Debian base dependencies, not Proxmox source packages.
+
+The last verified APT plan selects 531 binaries (89 Proxmox binaries) and 52 Proxmox source package/version pairs. Forty-six selected sources have exact changelog-version commits in `config/proxmox-source-repository-map.json`; six source origins are unresolved. The 46 exact matches are source candidates, not approved pins: tag ancestry, full diffs, licensing, package recipes, and Build-Depends remain to be reviewed.
+
+The new planner `scripts/plan-proxmox-source-builds.py` creates a machine-readable `proxmox-source-build-plan.json` from the APT result, signed inventory and current source map. The snapshot workflow retains the plan. Root CI tests it. It does not clone, package, compile or publish source packages.
+
+### Next actions, in order
+
+1. Check the newest exact-head Carbide CI and snapshot workflow after the planner changes. Inspect the retained `proxmox-source-build-plan.json`, confirm it contains 52 source entries, 46 exact mappings and six unresolved sources, and verify the signed inventory/source-map digest linkage.
+2. Resolve the six source origins and exact revisions: `libcrypt-openssl-rsa-perl 0.35-1.1`, `libtpms 0.10.2+pve1`, `lvm2 2.03.31-2+pmx1`, `proxmox-enterprise-support-keyring 1.1`, `rrdtool 1.7.2-4.2+pve5`, and `swtpm 0.10.2+pve3`. RRDtool's last broad Git-history scan timed out; rerun a bounded scan instead of calling it absent.
+3. Clone the candidate upstream repositories into the chosen external workspace using `scripts/clone-proxmox-sources.py`. Preserve full history, canonical origins, `pve-qemu`'s nested QEMU submodule, and the generated workspace manifest. Do not place these clones inside Carbide.
+4. For each of the 52 selected source packages, verify its exact commit and changelog header; inspect the full diff from the relevant upstream baseline, tags/ancestry, license, source layout, nested submodules and package architecture. Confirm build instructions against the exact commit, not a floating branch head.
+5. Extract or generate each source package (`.dsc` plus orig/debian source archives) using that repository's own packaging target. Resolve `Build-Depends` in isolated Debian Trixie ARM64 build roots and compute a real source-build DAG, including PVE-only build dependencies not in the runtime install plan.
+6. Build ARM64 `.deb` outputs in dependency order. Use native ARM64 builders or validated QEMU/cross-build paths by package. Retain `.dsc`, source archives, `.buildinfo`, `.changes`, hashes, build logs and toolchain manifest; audit package names/versions/architectures and ELF machine types.
+7. Publish the successful source-built PVE packages to a versioned local APT repository. Only then integrate those packages into the Armbian-derived target rootfs and run the existing target-rootfs policy audit.
+8. Keep the MI50 ROCm/Trixie compatibility check separate from package source preparation. Do not replace the Resolute base or claim physical RK3588/MI50 qualification until the relevant build and hardware gates pass.
+
+**Not done:** no PVE `.deb` has been built from source, no source workspace has been cloned in this environment, no source-build DAG exists, no complete target image has been assembled, and no physical Orange Pi or MI50 test has been run.
