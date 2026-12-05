@@ -512,3 +512,14 @@ is therefore build-only, but the generated API viewer is a runtime dashboard
 asset. The package auditor requires both
 `usr/share/pve-docs/api-viewer/apidoc.js` and
 `usr/share/pve-docs/api-viewer/index.html` in the source-built docs .deb.
+
+
+The Proxmox-owned `proxmox-biome` build tool is shared by the classic and
+mobile dashboard paths. The exact toolkit and manager Debian controls list it
+in Build-Depends, so the classic dashboard target explicitly records it as a
+build-only source dependency required by both `proxmox-widget-toolkit` and
+`pve-manager`. Its exact source revision must be resolved from the signed
+Proxmox devel source index and changelog, and built from source; it must not be
+installed from a devel binary package. Debian-owned tools such as Sass and
+UglifyJS remain authenticated Debian build dependencies under the existing
+policy.
