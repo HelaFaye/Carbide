@@ -850,3 +850,29 @@ dashboard package, mobile WASM bundle, Trixie image, or physical target
 qualification has been produced in this continuation. The source map,
 package plan and artifact auditor remain planning/verification tools until
 run against real exact-source builds.
+
+
+### Follow-up: preserve the PVE documentation API viewer
+
+Exact `pve-docs` Makefile inspection showed that the docs build consumes
+`/usr/share/javascript/proxmox-widget-toolkit-dev/APIViewer.js` to generate
+`api-viewer/apidoc.js`; its install rule packages `api-viewer/index.html`
+and the generated `api-viewer/apidoc.js` under
+`/usr/share/pve-docs/api-viewer/`. This confirms the widget toolkit dev
+package itself is build-only, but the generated API viewer is part of the
+runtime dashboard. The package plan now requires both files in the source-built
+`pve-docs` .deb and the regression test checks both paths.
+
+Latest commits after the first correction:
+- `9680b84fca6d776c7a85cec58a0ac588f9080048` — require API viewer payload in
+  the dashboard artifact plan.
+- `d4f65ca95586c09e6867417f26ec47fc4c4df2f4` — enforce API viewer paths in
+  the plan test.
+- `11e4be75525d6534346824e1c2195d5d93a7fc33` — progress record.
+- `300689935e9ccf685a65ad6a36952129425e113e` — plan update.
+
+The previous CI run `47517054814` was cancelled on the earlier code head;
+there is no exact-head result for these changes. The container cannot resolve
+GitHub DNS, so run the full existing Carbide CI workflow from a connected
+maintainer checkout and inspect the test jobs before treating these checks as
+verified.
