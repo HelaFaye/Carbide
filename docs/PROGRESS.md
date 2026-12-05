@@ -885,3 +885,19 @@ test execution was possible because the execution container could not resolve
 - Added CI for build-tool inventory unit tests and CLI smoke test, plus focused source clone CLI dry-run for the two tool repositories.
 
 **Not yet done:** latest head CI/snapshot still needs verification. The two build-only tools have no approved source pins until the signed devel index resolver finds their exact source revisions. No build-tool, server, classic dashboard, or mobile dashboard package has been compiled. No target rootfs has been composed.
+
+
+### Shared Biome build-tool dependency mapped to classic dashboard
+
+The exact `proxmox-widget-toolkit` and `pve-manager` Debian controls both
+list `proxmox-biome` in Build-Depends. The dashboard plan previously
+identified Biome as a mobile build-tool blocker but did not explicitly attach
+it to the classic target. Added a classic-dashboard
+`build_tool_source_dependencies` entry identifying both consumers and
+requiring the same exact signed devel source/changelog pin. The regression
+test now enforces that dependency relationship and its unresolved status.
+
+This is build-only: build the Proxmox-owned Biome source package from the
+verified revision in the isolated build root. Do not install its Proxmox devel
+binary package in the target image or use it as a build input. Ordinary Debian
+build tools remain eligible for authenticated Debian binary dependencies.
