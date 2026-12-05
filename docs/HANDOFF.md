@@ -876,3 +876,30 @@ there is no exact-head result for these changes. The container cannot resolve
 GitHub DNS, so run the full existing Carbide CI workflow from a connected
 maintainer checkout and inspect the test jobs before treating these checks as
 verified.
+
+
+## 2026-12-05 — signed devel source pins for dashboard build tools
+
+Two additional Proxmox-owned source packages are required to build the frontends and are not part of the 52-source runtime PVE plan:
+- `proxmox-biome` for the toolkit JavaScript build
+- `proxmox-wasm-builder` for the Rust/Yew mobile PWA
+
+The source clone inventory now contains 50 root repositories (32 GitHub + 18 Proxmox Git-service), including:
+- `https://git.proxmox.com/git/proxmox-biome.git`
+- `https://git.proxmox.com/git/ui/proxmox-wasm-builder.git`
+
+The versions seen in the public devel directory listing (2.4.6-2 and 0.3.0-2) are **not accepted pins**. The source snapshot workflow now builds a separate APT configuration with only Proxmox devel Trixie `deb`/`deb-src` indexes, using the Proxmox Trixie archive keyring. This does not modify the runtime APT simulation and does not install or download the build-tool binaries.
+
+New `scripts/inventory-proxmox-build-tool-sources.py`:
+- requires the binary candidate to come from the devel APT origin;
+- reads the binary stanza's `Source` mapping and exact source stanza;
+- checks the candidate Git origin against the source metadata/known canonical URL;
+- requires exactly one matching Debian changelog commit in the root inspection clone;
+- records the source Build-Depends and SHA-256 of the local APT index files;
+- emits a `source_build_plan_fragment` suitable for `prepare-proxmox-build-worktrees.py`.
+
+The snapshot artifact now retains `proxmox-dashboard-build-tool-sources.json`, devel APT index/update evidence, the focused root clone manifest, and the source-plan fragment. If the signed index, clone or exact changelog verification is unavailable, the report leaves the tool unresolved; do not use the prebuilt Proxmox binary as a build dependency.
+
+### Latest validation expected
+
+PR CI is being rerun on the current branch head after adding the source-tool inventory unit tests/CLI smoke test and signed devel index snapshot step. Verify exact-head CI and the Proxmox source snapshot before treating the build-tool source pins as resolved. No source package has been compiled yet.
