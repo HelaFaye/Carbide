@@ -73,14 +73,16 @@ SOURCE_PACKAGE_LAYOUTS = {
     "pve-xtermjs": {
         "repository": "pve-xtermjs",
         "subdirectory": "xterm.js",
-        "discovered_debian_source_version": "6.0.0-4",
-        "status": "source subdirectory and changelog version verified; signed package version match pending",
+        "discovered_debian_source_version": "6.0.0-3",
+        "version_changelog_commit": "83a17e9c32aa2e6a795b26f5412ca7256e115e1c",
+        "status": "matches signed 2026-12-04 Trixie source version; exact changelog commit recorded in source map",
     },
     "proxmox-termproxy": {
         "repository": "pve-xtermjs",
         "subdirectory": "termproxy",
         "discovered_debian_source_version": "2.1.0",
-        "status": "source subdirectory and changelog version verified; signed package version match pending",
+        "version_changelog_commit": "e1ab45d3d60239e4ee3ba5058258ccdc34d6e43b",
+        "status": "matches signed 2026-12-04 Trixie source version; exact changelog commit recorded in source map",
     },
 }
 
