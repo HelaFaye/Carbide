@@ -510,7 +510,7 @@
     "source_version_mapping_count": 40,
     "source_version_verified_count": 40,
     "git_service_version_match_pending": [],
-    "unmapped_source_package_name_count": 47,
+    "unmapped_source_package_name_count": 40,
     "source_map_sha256_at_snapshot": "1014842e8427b329314f47117e8b88a943ae45e3a389f86bd14403698b01ec2a",
     "snapshot_workflow_run": 47487470891,
     "snapshot_artifact_id": 15918946856,
