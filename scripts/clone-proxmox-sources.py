@@ -60,6 +60,9 @@ ADDITIONAL_SOURCE_URLS = {
         "https://git.proxmox.com/git/proxmox-mini-journalreader.git"
     ),
     "novnc-pve": "https://git.proxmox.com/git/novnc-pve.git",
+    "corosync-pve": "https://git.proxmox.com/git/corosync-pve.git",
+    "kronosnet": "https://git.proxmox.com/git/kronosnet.git",
+    "proxmox-perl-rs": "https://git.proxmox.com/git/proxmox-perl-rs.git",
 }
 SOURCE_URLS = {
     **{
@@ -83,6 +86,20 @@ SOURCE_PACKAGE_LAYOUTS = {
         "discovered_debian_source_version": "2.1.0",
         "version_changelog_commit": "e1ab45d3d60239e4ee3ba5058258ccdc34d6e43b",
         "status": "matches signed 2026-12-04 Trixie source version; exact changelog commit recorded in source map",
+    },
+    "libproxmox-rs-perl": {
+        "repository": "proxmox-perl-rs",
+        "subdirectory": "common/pkg",
+        "discovered_debian_source_version": "0.4.4",
+        "version_changelog_commit": "7b0d1c06e24ca85148b7ae2dfd464b8772483a31",
+        "status": "matches signed 2026-12-04 Trixie source version; shared monorepo packaging subdirectory",
+    },
+    "libpve-rs-perl": {
+        "repository": "proxmox-perl-rs",
+        "subdirectory": "pve-rs",
+        "discovered_debian_source_version": "0.16.8",
+        "version_changelog_commit": "34cfa65acf5176fb54d6042acb1f732bc7e48c0f",
+        "status": "matches signed 2026-12-04 Trixie source version; shared monorepo packaging subdirectory",
     },
 }
 
