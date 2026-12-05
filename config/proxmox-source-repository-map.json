@@ -524,7 +524,7 @@
     "apt_no_recommends_selected_source_version_pairs": 52,
     "apt_no_recommends_proxmox_binary_package_count": 89,
     "apt_no_recommends_mapped_source_count": 35,
-    "apt_no_recommends_version_matched_source_count": 35,
+    "apt_no_recommends_version_matched_source_count": 33,
     "apt_no_recommends_unmapped_proxmox_sources": [
       "apparmor",
       "fonts-font-logos",
