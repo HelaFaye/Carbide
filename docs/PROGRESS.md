@@ -873,3 +873,15 @@ The prior exact-head CI run `47517054814` was cancelled after subsequent
 branch updates; it does not validate the corrected artifact checks. No local
 test execution was possible because the execution container could not resolve
 `github.com`. A fresh exact-head CI run is still required.
+
+
+## 2026-12-05 — dashboard recipes and signed build-tool source discovery
+
+- Updated `config/proxmox-dashboard-build-plan.json` with exact source Makefile commands and output packages for toolkit, docs generator, manager, i18n, xterm.js, termproxy, mobile Yew, SPICE and VNC builds. The recipe is not invented for `novnc-pve`, `libjs-extjs`, `libjs-qrcodejs`, or `fonts-font-logos`; those remain `requires-exact-worktree-audit`.
+- Recorded the extra packages emitted by `pve-docs` and `proxmox-i18n`. The artifact audit checks those outputs and marks the non-PVE product translations and `pve-docs-mediawiki` as `image_install: false`.
+- Added `proxmox-biome` and `proxmox-wasm-builder` to the root clone candidate set, raising it to 50 roots (32 GitHub + 18 canonical Proxmox Git-service). Both are build-only source inputs, not part of the 52 runtime-selected Source set.
+- Added `scripts/inventory-proxmox-build-tool-sources.py` and offline tests. It selects only versions whose APT policy candidate is from the Proxmox devel origin, resolves source package/version using `apt-cache showsrc`, verifies the canonical clone origin and exact Debian changelog-version commit, and records source Build-Depends plus APT index-file SHA-256s. It produces a source-build-plan fragment for detached worktree preparation. It does not download/install .debs.
+- Updated the snapshot workflow with a separate signed Proxmox devel Trixie APT configuration containing `deb` and `deb-src` metadata only. It does not alter the existing PVE no-subscription runtime solve or install devel packages. APT update or source clone failures are preserved as blocker entries and the tool-source report is retained.
+- Added CI for build-tool inventory unit tests and CLI smoke test, plus focused source clone CLI dry-run for the two tool repositories.
+
+**Not yet done:** latest head CI/snapshot still needs verification. The two build-only tools have no approved source pins until the signed devel index resolver finds their exact source revisions. No build-tool, server, classic dashboard, or mobile dashboard package has been compiled. No target rootfs has been composed.
