@@ -1014,3 +1014,48 @@ recording the complete fix.
 This makes RRDtool an especially important security blocker: a build that
 merely produces a syntactically valid package but omits the socket and
 service hardening is not acceptable.
+
+
+### libtpms pve1: broader upstream state/profile-hardening candidate set
+
+The upstream `stefanberger/libtpms` history was inspected for 2026-08-01
+through the Proxmox pve1 changelog date (2026-10-20). The following exact
+upstream commit objects are now identified as candidates for the PVE
+`0.10.2+pve1` stable-branch backport set:
+
+| Upstream commit | Upstream change | PVE changelog area it may explain |
+| --- | --- | --- |
+| `29165b530070de264d9659c87111812c4f994663` | Remove incomplete NVRAM restoration in `TPM2_ValidateState` | state restoration / many persistent objects |
+| `06b700260103747e1d593581d69327ff2848b498` | Compare size values to avoid illegal buffer accesses | corrupted state/profile input |
+| `07fdef62f6fc1721f863f257138a329fc4057ee3` | Cap runtime profile size at `MAX_PROFILE_SIZE` (32 KiB) | corrupted/oversized profile input |
+| `083321663c04180f3860c25a6501ad75c0bf2189` | Bound unmarshalled array size to a reasonable maximum | corrupted state/profile input |
+| `4f590ef9cc7b711636eb8726d4e474ec42bd9576` | Reject zero-sized arrays from an unmarshalled byte stream | corrupted state/profile input |
+| `9fe2092424f3a9ab672afe9a13ebb0f5b646f99a` | Clear partially restored objects after unmarshal failure | state restore failure / TPM failure mode |
+| `115e82df31b06e6ffbd72994f7270e0fd65a5801` | Validate hash-context `num` and `md_len` on unmarshal | corrupted state/profile input |
+| `95b0f1d946a7779ad2cb86693ce1a1e0617c3db1` | Validate orderly RAM-entry sizes before marshalling | state size validation |
+| `f0fecfdc931264354190507e9958851f91f815b1` | Read object attributes from the correct NVRAM offset during hierarchy clear | persistent objects surviving TPM clear with a non-null profile |
+| `70f3a0a00b2e3156373f8e1d10fc5016664a1982` | Reject non-block-aligned TPM 1.2 CBC input | TPM 1.2 context-blob bounds fix |
+| `f85abd2d1197a3707d57889eee1f82ef0c7d2ca1` | Limit TPM 2.0 response buffer-size indicators to negotiated size | negotiated TPM 2.0 response limit |
+| `ef2762830558aa94e74db3a59d3dff5a4c159687` | Fix ObjectFlush handling (CVE-2026-6726) | explicit CVE-2026-6726 backport |
+| `0356d4339bcb1c8f309d99658ba604c35f7f2894` | Improve OAEP decode constant-time behavior (CVE-2026-6727) | explicit CVE-2026-6727 backport |
+
+The signed package changelog is dated 2026-10-20. Upstream commit
+`903b831f13510d4a9a3a1b635decfd30f657eea3` ("Only update NV index entry
+size on success in USER_NVRAM_Unmarshal") has a committer timestamp of
+2026-10-21T18:37:09Z, after the PVE pve1 changelog timestamp
+(2026-10-20T17:13:36+02:00). It is therefore **not** assumed to be in
+pve1; check later PVE package revisions before considering it.
+
+Likewise, these upstream commits are patch candidates, not proof of PVE
+inclusion. The official PVE package source/patch queue is still needed to
+establish exact ancestry, whether additional commits were backported, and
+the final order/content of the patch series. In particular:
+- compare each candidate commit's patch ID and final-tree diff with the
+  exact Proxmox source;
+- inspect the target stable branch ancestry and any PVE-local commits;
+- replay the complete series onto the exact upstream 0.10.2 source import;
+- run tests for TPM 1.2 CBC malformed sizes, TPM 2.0 profile restore with
+  many persistent objects, hierarchy clear, corrupted profile/state inputs,
+  negotiated response limits, ObjectFlush and OAEP constant-time behavior.
+
+Do not mark `libtpms 0.10.2+pve1` as resolved from this list alone.
