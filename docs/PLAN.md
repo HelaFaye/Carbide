@@ -294,31 +294,37 @@ three guest-management roots with and without Recommends. The no-Recommends
 plan selects 531 binaries (89 from Proxmox); the default-Recommends plan
 selects 836 (124 from Proxmox) and pulls the Proxmox kernel family. Use the
 no-Recommends plan as the Armbian-kernel candidate; do not apply the default
-Recommends plan unchanged. No local 39-repository source workspace, PVE .deb build,
+Recommends plan unchanged. No local 48-repository source workspace, PVE .deb build,
 Trixie image, or Orange Pi/MI50 hardware qualification has been completed.
-The 40 changelog-version commits are exact source-version evidence, not yet
-approved build pins. The exact-tag audit found no tag resolving directly to any
-of the 40 commits; ancestry and full source-diff review remain required. The
-APT install simulation does not solve source Build-Depends, and package tests,
+The 49 changelog-version commits are exact source-version evidence, not yet
+approved build pins. The first exact-tag audit covered 40 commits and found no
+tags resolving directly to them; a subsequent candidate probe found one exact
+AppArmor tag (`proxmox/4.1.1-pmx1`). Run a full 49-entry tag audit against the
+current map. Ancestry and full source-diff review remain required. The APT
+install simulation does not solve source Build-Depends, and package tests,
 source build guidance and architecture review remain gates.
 
 
 ## Current source mapping and APT profile (2026-12-05)
 
-The current upstream clone plan is 39 checkouts: 32 GitHub repositories and
-seven canonical Proxmox Git-service repositories. The additional official
-sources are corosync-pve, kronosnet, proxmox-perl-rs and proxmox-backup,
-alongside pve-xtermjs, novnc-pve and proxmox-mini-journalreader. All three Git-service-only source families now have exact changelog-matched
-commits recorded; none has an exact tag pointing to the matched commit. For
+The current upstream clone plan is 48 checkouts: 32 GitHub repositories and
+16 canonical Proxmox Git-service repositories. In addition to pve-xtermjs,
+novnc-pve, proxmox-mini-journalreader, corosync-pve, kronosnet,
+proxmox-perl-rs and proxmox-backup, the expanded set includes apparmor,
+fonts-font-logos, ifupdown2, extjs, libjs-qrcodejs, proxmox-acme,
+librados2-perl, lxcfs and smartmontools. All nine new sources have exact
+signed-index version/changelog commit evidence. AppArmor has an exact version
+tag; the other eight new commits have no exact tag at the commit. For
 proxmox-backup the public GitHub mirror is stale, so the clone plan uses the
-canonical Git-service URL and retains the canonical immutable commit SHA.
+canonical Git-service URL and retains its immutable commit SHA.
 
-The source map contains 40 entries, all with exact changelog version/commit
-evidence. From the no-Recommends APT plan, 52 distinct Proxmox source-package
-names are selected. There are 37 map entries for those selected names, and
-all 37 have exact commit matches. Fifteen selected source names remain
-unmapped and must be classified using Debian Vcs and packaging metadata
-before deciding whether to source-build them or consume signed binary packages.
+The source map contains 49 entries, all with exact changelog version/commit
+evidence. The no-Recommends APT plan selects 52 distinct Proxmox source-package
+names; 46 now have mappings and exact commit matches. Six remain unresolved:
+libcrypt-openssl-rsa-perl, libtpms, lvm2,
+proxmox-enterprise-support-keyring, rrdtool and swtpm. Classify them using
+Debian Vcs and packaging metadata before deciding whether to source-build or
+consume signed binary packages.
 
 APT resolved the selected ARM64 packages from Debian Trixie main/contrib/
 non-free-firmware, Trixie updates, Trixie security, and the authenticated
@@ -340,11 +346,12 @@ Proxmox commits:
 - `rust-proxmox-backup 4.2.14-1`: `b6aa2aa4f45c9bc5aa25b5239604e258bf0ab4cb`
 
 The exact-tag audit checked 40 source-package commits across 37 unique
-Git remotes. All tag lookups completed without error; zero tags resolved
-exactly to the corresponding changelog-version commit. The Proxmox Backup
-remote advertised 77 tags, none at the selected `4.2.14-1` commit. This is
-not a statement that the commits have no tagged ancestors or that the
-repositories have no other releases; inspect ancestry and full source diffs.
+Git remotes. All lookups succeeded; no tag resolved exactly to those 40
+commits. The subsequent candidate probe found an exact tag on AppArmor's new
+version commit (`proxmox/4.1.1-pmx1`); the eight other new source commits had
+no exact tag. The Proxmox Backup remote advertised 77 tags, none at the
+selected `4.2.14-1` commit. A full tag audit of all 49 map entries is required;
+exact tag-to-commit absence does not imply that a commit has no tagged ancestor.
  
 The latest successful APT/tag-audit snapshot is workflow run
 [47491717897](https://github.com/HelaFaye/Carbide/actions/runs/47491717897),
@@ -355,7 +362,7 @@ Its APT source-map digest is
 
 The source map now has 40 entries with 40 exact changelog commit matches. Of
 the 52 Proxmox source names selected by the no-Recommends APT simulation, 37
-are mapped and all 37 have exact commits; the other 15 remain unmapped pending
+are mapped and all 37 have exact commits; the other six remain unmapped pending
 Debian Vcs/packaging and licensing classification. This closes source
 version-to-commit matching for the currently mapped install-profile sources,
 not source diff review, build-Depends resolution, package builds or hardware
