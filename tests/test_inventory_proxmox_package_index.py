@@ -342,7 +342,7 @@ Provides: pve-api
                         f"{source_name} ({version}) "
                     )
                 )
-        self.assertEqual(len(mappings), 40)
+        self.assertEqual(len(mappings), 49)
 
     def test_source_map_rejects_incomplete_or_mismatched_version_evidence(self):
         invalid_maps = [
