@@ -87,6 +87,11 @@ and display; do not assume its OpenCL path accelerates LLMs. All routes require
 backend-specific model formats, runtime detection, actual device-use evidence,
 output correctness and benchmark qualification.
 
+The board-side read-only discovery command is python3 scripts/probe-rk3588-npu.py.
+It distinguishes device enumeration from a bound driver and does not claim
+runtime compatibility or successful NPU execution. See
+[docs/NPU-REVIEW.md](docs/NPU-REVIEW.md) before selecting an NPU stack.
+
 The MI50/RK3588 combination is experimental. PCIe coherency, BAR sizing,
 kernel-driver support, KFD access, gfx906 runtime coverage and the
 non-coherent-host memory policy remain independent qualification gates.

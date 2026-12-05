@@ -650,8 +650,9 @@ The merge step does not mark an unresolved build tool as ready. The two devel to
 
 ## Phase 7 — standalone default and heterogeneous accelerator workers
 
-**Status: architecture decision recorded; implementation and physical hardware
-qualification not yet started.**
+**Status: architecture decision recorded; a read-only RK3588 NPU discovery
+probe and offline fixtures are implemented. Full standalone-worker and
+backend integration, plus physical hardware qualification, remain outstanding.**
 
 ### 7.1 Complete the standalone product profile
 
@@ -684,44 +685,70 @@ qualification not yet started.**
 4. Add mocked tests for absent/inaccessible devices, runtime mismatch,
    unsupported quantization, partial offload, CPU fallback and worker restart.
 5. Report fully accelerated, partially offloaded and CPU execution distinctly.
+6. Use scripts/probe-rk3588-npu.py for read-only host inventory. Record the
+   device-tree compatible, bound driver/module, associated sysfs class device,
+   /dev node major/minor, ownership and effective access. The probe must not
+   open devices, load a module or claim an inference runtime works.
 
 ### 7.3 RK3588 NPU LLM evaluation
 
-Two read-only research candidates were verified; neither is approved as a
-Carbide production source pin:
+Several read-only research paths have separate evidence levels. None is an
+approved Carbide production backend or source pin:
 
-- Rockchip `airockchip/rknn-llm@f7390530443bf84f0394255a449d7cbe81e69d1c`
-  (v1.3.1). The conversion toolkit runs on a build workstation; the board
-  executes target-specific `.rkllm` artifacts through the C/C++ runtime.
-  Vendor-published RK3588 benchmarks include Qwen3 0.6B W8A8 at 32.91 tok/s
-  and Qwen2.5 1.5B W8A8 at 16.69 tok/s (sequence 128/new tokens 64, maximum
-  CPU/NPU frequencies, conversion optimization level 0). These are vendor
-  measurements, not Carbide results.
-- Community `Mojo24x7/rk-llama.cpp`, branch `rknpu2-current`, inspected at
-  `712f4de2de8e75f0ce2193779144bee1a4e35447`. It is a current-upstream
-  llama.cpp fork with an RKNPU2 backend. Its ROCK 5B+ benchmark document
-  reports selected matrix operations on the NPU with other work on CPU.
-  Complete fork-delta, build, operator/model, runtime and license review is
-  required before adoption. Respect its `AGENTS.md`: no autonomous
-  contributions/PRs to that project.
-- The same community project measured its older Mali OpenCL LLM path at
-  22-32x slower than CPU on its test SoC; it was not carried into its current
-  branch. This does not diminish Mali graphics/display use, but LLM compute
-  must show local workload benefit before becoming a backend target.
+- **Mainline Rocket:** Linux documents a mainline Rockchip accelerator-driver
+  path. It is not interchangeable with Rockchip's rknpu kernel ABI or vendor
+  RKLLM runtime. A rocket driver binding does not prove librkllmrt or
+  librknnrt compatibility.
+- **Rockchip RKLLM:** airockchip/rknn-llm tag release-v1.3.1 resolves to
+  f7390530443bf84f0394255a449d7cbe81e69d1c. Conversion runs on a suitable
+  workstation and the board executes target-specific .rkllm artifacts through
+  the RKLLM C/C++ runtime. Rockchip's published RK3588 figures include Qwen3
+  0.6B W8A8 at 32.91 tok/s and Qwen2.5 1.5B W8A8 at 16.69 tok/s under stated
+  maximum-frequency conditions. These are vendor figures, not Carbide results.
+  Review runtime/toolkit redistribution terms before packaging.
+- **Community RKNPU2 llama.cpp:** Mojo24x7/rk-llama.cpp branch rknpu2-current
+  was inspected at 712f4de2de8e75f0ce2193779144bee1a4e35447. It rebases a
+  community RKNPU2 backend onto current llama.cpp. GGUF tensors are
+  CPU-dequantized/calibrated/requantized into NPU-native pipelines; the input
+  GGUF quantization therefore does not identify native NPU precision, and
+  unsupported paths can fall back to CPU. The fork contains a vendored
+  librknnrt.so whose license/provenance must be resolved before redistribution.
+  It warns that multiple processes accessing configured RKNPU_DOMAINS can
+  panic the kernel; begin with one serialized NPU owner. Its AGENTS.md prohibits
+  autonomous contributions and submissions, so keep evaluation read-only.
+- **Out-of-tree RKNN driver:** lurenJBD/rk3588-rknn-core is GPL-2.0 and names
+  Orange Pi 5 Plus as its reference board. Inspected head:
+  a6bcdb120b8a21255c6520f0504a13a5d37b9045 (2026-10-21), documenting Armbian
+  Trixie, mainline Linux 7.2.5 and librknnrt 2.3.2. Its Ling-3.0-tiny W4A8
+  report gives 829.875 ms median TTFT, 11.455 tok/s decode and 5767 MiB peak
+  RSS with three NPU-core IRQs. These are third-party results, not Carbide or
+  independent measurements; the score's driver revision predates the inspected
+  head. They do not qualify RKLLM or the RKNPU2 llama.cpp backend.
+
+The Orange Pi 5 Plus target is the **16 GB LPDDR4x model**. This is shared
+system memory, not a 16 GB NPU VRAM pool. Linux, reserved memory, model
+weights, runtime workspaces, KV/cache, Mali/display, Studio, workers and
+host-side MI50 allocations compete for SoC DRAM. Use MemTotal and measured
+peak RSS/allocator telemetry; do not budget all nominal memory to weights.
+
+Keep kernel/userspace combinations distinct: mainline rocket with matching
+mainline userspace; Rockchip rknpu with the matching RKNN/RKLLM runtime; or a
+reviewed out-of-tree rknpu driver with its exact tested runtime ABI. Do not mix
+librknnrt with librkllmrt, infer compatibility from a node name, or package a
+vendored runtime before license/provenance review.
 
 Next:
-1. Verify target kernel RKNPU driver, firmware and runtime ABI.
-2. Build a selected backend from immutable sources and retain conversion
-   inputs, model/tokenizer hashes, calibration data, quantization, toolchain
-   and binary hashes.
-3. On the physical RK3588, prove nonzero NPU use, correct output, real
-   operator offload, supported context/quantization, memory headroom,
-   cancellation and stable restart.
-4. Compare CPU-only, RKLLM and RKNPU2 under matched prompt/context/output
-   conditions; record TTFT, prompt processing, decode, memory, utilization,
-   power/thermals and output quality.
-5. Evaluate Mali graphics/display separately; test compute only where a real
-   workload outperforms CPU.
+1. Run python3 scripts/probe-rk3588-npu.py on the Orange Pi 5 Plus and retain
+   JSON, uname -a, image/kernel manifest and loaded-module information.
+2. Match the actual driver and device-tree compatible to one runtime stack.
+   Record exact library versions and hashes before building an engine.
+3. Build one candidate from immutable sources; retain conversion/calibration
+   inputs, model/tokenizer hashes, quantization, toolchain and binary hashes.
+4. Prove NPU activity independently, correct output, operator offload,
+   context/quantization support, memory headroom, cancellation and restart.
+5. Compare CPU, RKLLM and RKNPU2 under matched prompts and contexts. Record
+   TTFT, prompt/decode rates, peak RSS, utilization, power and thermals. Keep
+   Mali graphics/display separate from any compute qualification.
 
 ### 7.4 Optional Proxmox mixed-accelerator profile
 

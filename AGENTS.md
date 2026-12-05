@@ -92,6 +92,12 @@ security policy, and qualification.
 - Check BAR sizing, firmware, PCIe link, driver probe, KFD, render nodes, and
   device permissions separately. A 32 GiB GPU does not imply that its BAR fits
   the RK3588 PCIe aperture.
+- Treat the RK3588 mainline 'rocket' accelerator path, Rockchip 'rknpu'/RKNN/
+  RKLLM stacks, and out-of-tree 'rknpu' drivers as distinct ABI combinations.
+  Device-tree enumeration or a device node does not prove RKLLM or RKNPU2
+  compatibility. Record the bound driver/module, sysfs association, exact
+  runtime/library versions and node permissions before selecting a backend.
+  Never run competing NPU engine processes until concurrency is qualified.
 - Separate host-only tests, x86 CI, cross-builds, emulation, image audits,
   physical board boot, GPU detection, HIP correctness, and performance results.
   State exactly which level each result proves.

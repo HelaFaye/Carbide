@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Offline tests for read-only RK3588 NPU discovery."""
+from __future__ import annotations
+
+import importlib.util
+import os
+from pathlib import Path
+import tempfile
+import unittest
+
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts/probe-rk3588-npu.py"
+SPEC = importlib.util.spec_from_file_location("probe_rk3588_npu", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+def write(path: Path, content: bytes | str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if isinstance(content, str):
+        content = content.encode("utf-8")
+    path.write_bytes(content)
+
+
+def make_npu(root: Path, driver: str | None, class_name: str = "drm") -> Path:
+    device = root / "sys/devices/platform/fdab0000.npu"
+    write(
+        device / "of_node/compatible",
+        b"rockchip,rk3588-rknn-core\x00rockchip,rk3588\x00",
+    )
+    platform_entry = root / "sys/bus/platform/devices/fdab0000.npu"
+    platform_entry.parent.mkdir(parents=True, exist_ok=True)
+    platform_entry.symlink_to(
+        os.path.relpath(device, platform_entry.parent),
+        target_is_directory=True,
+    )
+
+    if driver:
+        driver_path = root / "sys/bus/platform/drivers" / driver
+        driver_path.mkdir(parents=True, exist_ok=True)
+        (device / "driver").symlink_to(
+            os.path.relpath(driver_path, device),
+            target_is_directory=True,
+        )
+
+    if class_name == "drm":
+        name = "renderD129"
+    elif class_name == "accel":
+        name = "accel0"
+    else:
+        name = "rknpu"
+    class_entry = root / "sys/class" / class_name / name
+    class_entry.mkdir(parents=True, exist_ok=True)
+    (class_entry / "device").symlink_to(
+        os.path.relpath(device, class_entry),
+        target_is_directory=True,
+    )
+    write(class_entry / "dev", "226:129" if class_name == "drm" else "10:128")
+
+    if class_name == "drm":
+        node = root / "dev/dri" / name
+    elif class_name == "accel":
+        node = root / "dev/accel" / name
+    else:
+        node = root / "dev" / name
+    write(node, b"fixture only; never opened")
+    node.chmod(0o660)
+    return node
+
+
+class NPUProbeTests(unittest.TestCase):
+    def test_vendor_rknpu_driver_and_drm_node_are_discovered(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write(root / "proc/device-tree/model", b"Orange Pi 5 Plus\x00")
+            write(
+                root / "proc/device-tree/compatible",
+                b"rockchip,rk3588-orangepi-5-plus\x00rockchip,rk3588\x00",
+            )
+            write(root / "proc/sys/kernel/osrelease", "7.2.5-test")
+            write(root / "proc/meminfo", "MemTotal:       16384000 kB\n")
+            node = make_npu(root, "rknpu", "drm")
+
+            report = MODULE.collect(root)
+            self.assertEqual(report["host"]["device_tree_model"], "Orange Pi 5 Plus")
+            self.assertEqual(report["host"]["memory_total_bytes"], 16384000 * 1024)
+            self.assertEqual(report["npu"]["status"], "driver-bound")
+            self.assertEqual(len(report["npu"]["devices"]), 1)
+
+            device = report["npu"]["devices"][0]
+            self.assertEqual(device["driver"], "rknpu")
+            self.assertEqual(device["driver_stack"], "rockchip-rknpu")
+            self.assertEqual(len(device["interfaces"]), 1)
+            interface = device["interfaces"][0]
+            self.assertEqual(interface["class"], "drm")
+            self.assertEqual(interface["name"], "renderD129")
+            self.assertEqual(interface["node"]["path"], str(node))
+            self.assertTrue(interface["node"]["exists"])
+            self.assertFalse(interface["node"]["character_device"])
+            self.assertFalse(interface["node"]["device_number_matches_sysfs"])
+            self.assertEqual(
+                device["runtime_qualification"],
+                "not-tested",
+            )
+            self.assertFalse(device["npu_execution_proven"])
+
+    def test_mainline_rocket_is_classified_separately(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_npu(root, "rocket", "accel")
+            report = MODULE.collect(root)
+            device = report["npu"]["devices"][0]
+            self.assertEqual(device["driver_stack"], "mainline-rocket")
+            self.assertIn("RKLLM", device["runtime_guidance"])
+            self.assertEqual(device["interfaces"][0]["class"], "accel")
+
+    def test_device_tree_node_without_driver_is_not_reported_as_ready(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_npu(root, None, "misc")
+            report = MODULE.collect(root)
+            self.assertEqual(
+                report["npu"]["status"],
+                "device-tree-node-present-driver-unbound",
+            )
+            self.assertFalse(report["npu"]["driver_bound"])
+            self.assertEqual(report["npu"]["devices"][0]["driver_stack"], "unbound")
+
+    def test_no_npu_is_a_valid_inventory_result(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            report = MODULE.collect(Path(tmp))
+            self.assertEqual(report["npu"]["status"], "not-detected")
+            self.assertFalse(report["npu"]["detected"])
+            self.assertEqual(report["npu"]["devices"], [])
+
+    def test_class_node_for_an_unrelated_device_is_not_associated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            device = root / "sys/devices/platform/fdab0000.npu"
+            write(
+                device / "of_node/compatible",
+                b"rockchip,rk3588-rknpu\x00",
+            )
+            platform_entry = root / "sys/bus/platform/devices/fdab0000.npu"
+            platform_entry.parent.mkdir(parents=True, exist_ok=True)
+            platform_entry.symlink_to(
+                os.path.relpath(device, platform_entry.parent),
+                target_is_directory=True,
+            )
+            unrelated = root / "sys/devices/platform/fd000000.gpu"
+            unrelated.mkdir(parents=True)
+            class_entry = root / "sys/class/drm/renderD128"
+            class_entry.mkdir(parents=True)
+            (class_entry / "device").symlink_to(
+                os.path.relpath(unrelated, class_entry),
+                target_is_directory=True,
+            )
+            write(class_entry / "dev", "226:128")
+
+            report = MODULE.collect(root)
+            self.assertEqual(report["npu"]["devices"][0]["interfaces"], [])
+
+    def test_require_bound_returns_two_without_a_bound_driver(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_npu(root, None, "misc")
+            result = MODULE.main(["--root", str(root), "--require-bound"])
+            self.assertEqual(result, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
