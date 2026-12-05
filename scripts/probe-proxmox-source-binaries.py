@@ -129,11 +129,9 @@ def select_package_records(
             "APT selected packages missing from the signed package index: "
             + ", ".join(f"{row[0]}={row[1]}:{row[2]}" for row in missing)
         )
-    for source_name, records in selected.items():
+    for records in selected.values():
         records.sort(key=lambda row: (row["package"], row["architecture"]))
-        if not records:
-            selected.pop(source_name)
-    return selected
+    return {source_name: records for source_name, records in selected.items() if records}
 
 
 def download_verified(record: dict[str, Any], destination: Path) -> None:
