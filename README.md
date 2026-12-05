@@ -24,8 +24,8 @@ guidance:
 
 | Component | Pinned source | Revision | State |
 | --- | --- | --- | --- |
-| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `52a37357d840fc19b8a9145d1bcde96322a4c88a` | Default branch head at integration review |
-| OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `c310dbcb5194d4208024ae04e85b53da75ee555b` | PR #12 head; exact-head CI passed, PR remains open |
+| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `5e3a328d34dfed43a975381967cc2d2a59d57e16` | Reviewed Resolute local image builder from PR #5; exact-head source and gfx906 compile CI passed |
+| OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; pin unchanged pending a stable release or integration need |
 
 Clone with submodules:
 
@@ -43,25 +43,74 @@ Submodule revisions are intentional pins, not floating branch tracking.
 Updates require reviewing the source diff, its own `AGENTS.md`, CI evidence,
 and hardware/runtime claims before changing the gitlink in Carbide.
 
-## Target architecture
+## Default product and optional Proxmox deployment
+
+**Standalone is the default.** The standard Carbide installation is a complete
+all-in-one product on one machine: Studio/workbench, control plane, worker,
+authenticated inference gateway and the selected local execution runtimes.
+Open the browser on that same machine; another client or a separate management
+machine is optional, not required.
 
 ```text
-ARM64 RK3588 host
-  ├─ Linux + amdgpu/KFD + Vega20 firmware
-  ├─ AMD MI50 (gfx906, 32 GiB) over PCIe 3.0 x4 / OCuLink
-  ├─ Carbide inference service
-  │    └─ pinned llama.cpp-compatible backend
-  │         ├─ HIP / gfx906 (preferred after qualification)
-  │         └─ Vulkan / RADV (bring-up and fallback path)
-  └─ OmniCortex Studio and evaluation tools
-       └─ OpenAI-compatible API pointed at Carbide
+Standalone Carbide host (default)
+  ├─ Linux + hardware drivers
+  ├─ Carbide Studio / control plane / worker
+  ├─ authenticated gateway
+  └─ capability-selected execution backends
+       ├─ AMD MI50 (gfx906): ROCm/HIP, Vulkan separately qualified
+       ├─ RK3588 NPU: RKLLM or reviewed RKNPU2 backend
+       ├─ RK3588 Mali: graphics/display; compute only if benchmarked
+       └─ CPU fallback and control workloads
 ```
+
+Proxmox VE is an optional profile when multiple GPUs/accelerators share a host
+and should be isolated into different LXC workers. Keep the PVE host focused
+on virtualization, storage/networking and kernel drivers; put only the worker
+agent, selected engine(s), gateway and required model/runtime/device access in
+each execution guest. Run Studio/control in a separate management guest on
+the same physical host or on another machine. The browser may be local to
+either one.
+
+The Proxmox VE dashboard is a separate PVE product artifact. Build its server,
+classic UI, browser console and mobile assets from reviewed Proxmox sources
+only for the optional Proxmox profile. Carbide may later integrate PVE
+lifecycle management through a separately authenticated, least-privilege PVE
+API; do not add PVE administration to the OpenAI-compatible inference API.
+
+## Heterogeneous accelerator policy
+
+MI50, RK3588 Mali and RK3588 NPU are distinct devices, not one pooled GPU.
+The NPU has two viable LLM research paths: Rockchip's model-conversion plus
+RKLLM runtime, and a community RKNPU2 backend for llama.cpp. Neither is yet an
+approved Carbide production backend. The Mali GPU remains useful for graphics
+and display; do not assume its OpenCL path accelerates LLMs. All routes require
+backend-specific model formats, runtime detection, actual device-use evidence,
+output correctness and benchmark qualification.
+
+The board-side read-only discovery command is python3 scripts/probe-rk3588-npu.py.
+It distinguishes device enumeration from a bound driver and does not claim
+runtime compatibility or successful NPU execution. See
+[docs/NPU-REVIEW.md](docs/NPU-REVIEW.md) before selecting an NPU stack.
+
+The MI50/RK3588 combination is experimental. PCIe coherency, BAR sizing,
+kernel-driver support, KFD access, gfx906 runtime coverage and the
+non-coherent-host memory policy remain independent qualification gates.
+Compilation and image assembly do not prove physical MI50 or NPU inference.
 
 The target is experimental. The MI50/RK3588 combination has known integration
 constraints: PCIe coherency, BAR sizing, kernel-driver support, KFD device
 access, gfx906 runtime coverage, and the non-coherent-host memory policy.
 Compilation and image assembly do not prove that the physical GPU is stable or
 that HIP inference works.
+
+## Product service boundary
+
+The standalone installation keeps Studio, the worker, gateway and engine as
+separate security principals even though they run on one host. Full product
+workbench capabilities remain available; high-risk job execution and model
+code paths require explicit authorization and sandboxing. Remote clients are
+optional and require authenticated TLS or a trusted VPN. Proxmox is not a
+runtime requirement for standalone operation.
 
 ## Carbide gateway
 
@@ -92,16 +141,15 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 
 ## Current status
 
-- The repository was empty at the start of integration; this commit establishes
-  the monorepo structure and source pins.
+- The repository began as an integration skeleton. The MI50 platform pin now includes the reviewed local Resolute image-builder path; the OmniCortex pin remains unchanged because neither source project has published a stable GitHub Release.
 - The OmniCortex PR #12 head passed its exact-head CI run
   [47003800221](https://github.com/HelaFaye/OmniCortex/actions/runs/47003800221).
   That is software/CPU integration evidence, not MI50/HIP qualification.
-- MI50 image PR #3 is open but currently non-mergeable against its stated base.
-  Carbide does not silently depend on that unmerged branch.
-- Gateway source tests, `go vet`, and the static ARM64 Linux cross-build pass
-  in GitHub CI run [47020892546](https://github.com/HelaFaye/Carbide/actions/runs/47020892546).
-  This run validates the gateway source and cross-build, not an engine/GPU runtime.
+- MI50 image-builder PR #3 was stale and non-mergeable; its replacement, [PR #5](https://github.com/HelaFaye/mi50-arm/pull/5), is based on the current platform tip and has passed exact-head source and gfx906 compile CI. Carbide pins its exact builder commit. The expensive full ROCm/image build and physical hardware tests remain outstanding.
+- Carbide CI run [47023158723](https://github.com/HelaFaye/Carbide/actions/runs/47023158723)
+  passed Go race tests, `go vet`, Studio linked-host credential tests, systemd
+  provisioning tests, and the static ARM64 Linux gateway cross-build. This is
+  software/compile evidence, not an engine or GPU runtime test.
 - `carbide-engine.service` is an integration template for a Unix-socket,
   API-key-protected MX llama-server. The MX fork is a reviewed candidate, not
   yet an accepted release dependency; see [ENGINE-REVIEW.md](docs/ENGINE-REVIEW.md).
@@ -114,3 +162,36 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
   penetration result is claimed.
 
 The ordered engineering plan and handoff are maintained in `docs/`.
+
+
+## Build entry point
+
+Carbide's thin platform-base adapter is
+[`image/build-platform-base.sh`](image/build-platform-base.sh), with its
+requirements and scope documented in [`image/README.md`](image/README.md).
+Once the reviewed local builder is present in the pinned MI50 platform
+submodule, run:
+
+```bash
+git submodule update --init --recursive
+sudo -v
+export MI50_BUILDER_ROOT=/path/to/large-volume/mi50-builder
+bash image/build-platform-base.sh all --check-only
+bash image/build-platform-base.sh all
+```
+
+This first builds the MI50/Resolute platform base, not the finished Carbide
+standalone product image. The gateway, separately pinned inference engine,
+full-capability OmniCortex Studio and worker integration still need to be
+packaged and audited in the target rootfs. This is the default product path;
+Proxmox VE and its separately source-built dashboard are optional profile
+components, not a prerequisite for complete standalone installation.
+
+## Optional Proxmox management adapter
+
+The optional PVE integration is separate from the inference API. Its initial
+read-only API client lives in server/proxmox and is designed to run from a
+management guest on the same PVE machine or from another machine. It inventories
+PVE version, nodes, QEMU/LXC guests and storage over verified HTTPS using a
+dedicated protected API token. It cannot mutate guests or execute commands.
+See docs/PROXMOX-CONTROL-PLANE.md.
