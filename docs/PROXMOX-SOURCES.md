@@ -47,7 +47,7 @@ The full-history clone of `pve-qemu` recursively initializes its upstream
 verifies that rather than creating a separate mirror clone.
 
 The generated manifest is a local workspace record; it is not automatically
-committed to Carbide. Review it against the signed PVE 9.2/Trixie binary-to-source inventory and
+committed to Carbide. Review it against the authenticated 2026-12-04 Trixie binary-to-source inventory and
 each source repository's changelog/packaging metadata before treating any
 recorded commit as a build pin. The source heads
 listed below are discovery snapshots, not the revisions that the helper will
@@ -158,7 +158,7 @@ package in different subdirectories.
 
 | Git checkout | Official Git URL | Debian source package(s) | Evidence and status |
 | --- | --- | --- | --- |
-| `pve-xtermjs` | `https://git.proxmox.com/git/pve-xtermjs.git` | `pve-xtermjs` in `xterm.js/`; `proxmox-termproxy` in `termproxy/` | Both nested control files identify the same Vcs-Git repository. The current mirror head is `57c1ad7c6937b7a6e42733c4938330866c36ba5c` (2026-11-30); changelogs show `pve-xtermjs 6.0.0-4` and `proxmox-termproxy 2.1.0`. The signed Trixie package version match remains pending. |
+| `pve-xtermjs` | `https://git.proxmox.com/git/pve-xtermjs.git` | `pve-xtermjs` in `xterm.js/`; `proxmox-termproxy` in `termproxy/` | Both nested control files identify the same Vcs-Git repository. The mirror head `57c1ad7c6937b7a6e42733c4938330866c36ba5c` (2026-11-30) has advanced to xterm.js `6.0.0-4`, while the signed 2026-12-04 index contains `pve-xtermjs 6.0.0-3`. Exact version commits: xterm.js `83a17e9c32aa2e6a795b26f5412ca7256e115e1c`; termproxy `2.1.0`, `e1ab45d3d60239e4ee3ba5058258ccdc34d6e43b`. |
 | `novnc-pve` | `https://git.proxmox.com/git/novnc-pve.git` | `novnc-pve` | Proxmox Git-service URL identified; exact package-version tag/commit must be verified |
 | `proxmox-mini-journalreader` | `https://git.proxmox.com/git/proxmox-mini-journalreader.git` | `proxmox-mini-journalreader` | Proxmox Git-service URL identified; exact package-version tag/commit must be verified |
 
@@ -224,7 +224,7 @@ confirms which packages are needed for the selected image profile.
 The following source heads were read from each GitHub repository's default
 `master` branch on 2026-12-04. These are **discovery snapshots, not approved
 build pins**. Before pinning/building, compare each GitHub mirror with the
-matching source package and current PVE 9.2/Trixie package metadata on
+matching source package and current signed Trixie package metadata on
 `git.proxmox.com` and in the signed Proxmox repository. Do not assume every
 GitHub mirror is current.
 
@@ -347,9 +347,11 @@ binary-only.
    packaging metadata, and resolve the missing source cases above. Decide
    whether Proxmox Backup Client and optional UI assets are source-built or
    consumed from signed upstream packages.
-4. **Pinned build graph:** select one mutually compatible PVE 9.2 source
-   snapshot from the local clones. Do not combine each repository's newest
-   independent `master` commit. Pin Debian Trixie package sources, build
+4. **Pinned build graph:** select one mutually compatible source snapshot
+   from the local clones, aligned to the signed Trixie package set. The
+   2026-12-04 index contains `pve-manager 9.3.1` and `proxmox-ve 9.3.0`, so
+   the earlier PVE 9.2-only target assumption is stale. Do not combine each
+   repository's newest independent `master` commit. Pin Debian Trixie package sources, build
    dependencies, Rust toolchain, Node/WASM tooling and the Armbian kernel ABI.
 5. **ARM64 package factory:** build in clean Trixie chroots/container roots;
    produce signed local APT metadata; retain `.dsc`, source archives,
@@ -377,10 +379,69 @@ binary-only.
 - No PVE source package has been built by Carbide.
 - The package list is not yet a closed dependency graph. The signed Proxmox
   binary index can identify source package versions but does not supply source
-  archives or VCS URLs. The explicit map currently covers 30 Debian Source
-  names; the nested xterm.js/termproxy mappings are established from packaging
-  metadata, while novnc-pve and mini-journalreader still need exact tag/commit
-  and package-version verification.
+  archives or VCS URLs. The explicit map now covers 33 of the 80 distinct Source names in the signed snapshot. Exact signed-version/changelog-commit matches are recorded for 31 mappings; `novnc-pve` and `proxmox-mini-journalreader` have signed source versions recorded but still need exact Git-service commit matches. The other 47 Source names include base-system, kernel/firmware and unrelated packages; they are not automatically candidates for Proxmox source clones. Use an APT-selected profile to determine the required set.
 - No Trixie MI50 ROCm compatibility result exists.
 - No Orange Pi KVM/LXC, Proxmox UI/API, firewall, storage or MI50 runtime
   qualification exists.
+
+
+## Verified signed Trixie snapshot and source-version reconciliation
+
+A separate GitHub Actions workflow now fetches and authenticates the live
+Proxmox Trixie no-subscription index. Snapshot run
+[47487470891](https://github.com/HelaFaye/Carbide/actions/runs/47487470891)
+passed every step: the official Trixie archive keyring SHA-256 and signing-key
+fingerprint were checked, the InRelease signature was verified, and the ARM64
+Packages.gz size and digest matched the signed Release metadata. The retained
+artifact is `proxmox-trixie-arm64-source-inventory` (artifact ID
+`15918946856`).
+
+Snapshot identity:
+
+- Release date: `Fri, 04 Dec 2026 01:29:30 +0000`
+- Suite / codename: `stable / trixie`
+- Component / architecture: `pve-no-subscription / arm64`
+- InRelease SHA-256: `435359365fb8eb22d94226c1d30157ab93a0ddc5b546554994eb35aed561e3a9`
+- Packages.gz SHA-256: `152d478ad657dbef9eb9b61bc6764c513800681768f5eec09fe57747e9bbf667`
+- Binary records (ARM64 plus architecture-independent): `799`
+- Source package/version pairs: `290`
+- Distinct source-package names: `80`
+
+The Release uses the moving `Suite: stable` alias but explicitly identifies
+`Codename: trixie`. The inventory validator now checks the codename rather
+than rejecting valid Trixie metadata because of the suite alias. The index
+confirms that the earlier PVE 9.2 target description is stale: highest source
+versions include `pve-manager 9.3.1`, `proxmox-ve 9.3.0`, and
+`pve-docs 9.3.1`. This is a live no-subscription snapshot, not an approved
+enterprise production baseline or a mutually compatible source lock.
+
+The source map contains 33 package-name mappings. For 31 of them,
+`index_max_source_version`, exact `version_changelog_commit`, changelog path
+and exact first-line text are recorded. Each recorded version is the highest
+version for that Debian Source identity in this index under dpkg version
+ordering. Its changelog first line was fetched from the immutable commit and
+matched exactly. This is source-version evidence, not a claim that a Git tag
+exists or that the full source diff has been reviewed. Key matches include
+`pve-manager 9.3.1`, `pve-container 6.1.28`, `qemu-server 9.2.24`,
+`pve-qemu-kvm 11.1.3-4`, `pve-docs 9.3.1`,
+`pve-xtermjs 6.0.0-3`, `proxmox-termproxy 2.1.0`,
+`spiceterm 3.4.2`, and `vncterm 1.9.2`.
+
+The two remaining Git-service-only mappings have these signed-index versions:
+`novnc-pve 1.7.0-3` and `proxmox-mini-journalreader 1.7`. Their exact
+changelog commits still need to be verified from the canonical Git-service
+clones. The other 47 source-package names are not automatically missing
+Proxmox source repositories: they include Debian base-system, kernel,
+firmware and other source packages. Use an actual APT solve and the intended
+server/UI profile before expanding the source clone set.
+
+The conservative inventory closure contains 324 binary package/version nodes.
+It remains explicitly **not an APT solver result**: it expands available
+alternatives and does not evaluate version constraints, architecture
+restrictions, Multi-Arch or versioned Provides. No package build or image
+baseline has been approved from this graph.
+
+The source map records the snapshot hashes, workflow/artifact IDs, 31 exact
+version commits, and the original source-map SHA-256 used to generate the
+signed artifact. It was enriched after snapshot generation; the original
+artifact remains immutable and its original provenance digest is preserved.
