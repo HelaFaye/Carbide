@@ -1,6 +1,6 @@
 # Integration plan
 
-Updated: 2026-12-04
+Updated: 2026-12-05
 
 This plan is the single ordering for the Carbide monorepo. Detailed source-
 component plans remain in their submodules and are not copied here.
@@ -365,3 +365,22 @@ are mapped and all 46 have exact commits; the other six remain unresolved
 pending Debian Vcs/packaging and licensing classification. This closes source
 version-to-commit matching for the mapped install-profile sources, not source
 diff review, build-Depends resolution, package builds or hardware qualification.
+
+
+## 2026-12-05 — source-build requirement for the Proxmox package set
+
+The selected ARM64 Trixie Proxmox package set is now a source-build deliverable, not a plan to install Proxmox's prebuilt `.deb` files. The no-Recommends APT simulation selects 531 binaries overall, 89 from the Proxmox component, and 52 Proxmox Source package/version pairs. Build every one of those 52 source packages from reviewed source. Debian Trixie base dependencies may be consumed as authenticated binary packages; do not use this exception to substitute Proxmox binaries.
+
+The new `scripts/plan-proxmox-source-builds.py` validates the signed package-index evidence, the APT resolver result, the source-map digest and the selected source versions, then emits a retained source-build plan from the no-Recommends profile. It currently records 46 selected sources with exact changelog-version Git commits and six unresolved source origins. It does not promote the 46 to approved build pins and does not claim any package build has run.
+
+Next sequence:
+1. Resolve the six source origins and exact packaging revisions; do not invent repository URLs or accept nearby Debian versions as exact source evidence.
+2. Review all 52 sources at their candidate revisions: complete source diff, ancestry/tags, licenses, nested submodules, Debian packaging and architecture constraints.
+3. Identify the package-specific build entry point and output package set for every source. The Proxmox source projects use different `make dsc`, `make deb`, build-directory and per-crate flows.
+4. Resolve each source's Build-Depends in isolated Debian Trixie environments and generate the real source-build dependency DAG, including any PVE build dependencies outside the 52 runtime-selected sources.
+5. Build ARM64 packages in dependency order using native ARM64 or validated emulation/cross-build paths; retain `.dsc`, source archives, `.buildinfo`, `.changes`, logs and hashes.
+6. Verify every output package's name/version/architecture, ELF machine type and file contents; publish only the reviewed builds to Carbide's local APT repository and install those artifacts into the target rootfs.
+
+The six currently unresolved selected sources are `libcrypt-openssl-rsa-perl 0.35-1.1`, `libtpms 0.10.2+pve1`, `lvm2 2.03.31-2+pmx1`, `proxmox-enterprise-support-keyring 1.1`, `rrdtool 1.7.2-4.2+pve5`, and `swtpm 0.10.2+pve3`. Their candidate-probe results are recorded in `docs/PROXMOX-SOURCES.md`; the RRDtool broad history scan timed out and must not be represented as a negative match.
+
+No Proxmox source build has been performed. No package is ready to install into the image until the complete source set, build-dependency DAG and ARM64 package outputs pass the above gates. Physical RK3588/MI50 qualification remains later and independent.
