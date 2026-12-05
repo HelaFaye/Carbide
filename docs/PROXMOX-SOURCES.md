@@ -157,14 +157,14 @@ GitHub mirror is current.
 
 - `pve-kernel`: excluded because the host kernel, modules, device trees and boot integration remain Armbian/MI50 platform responsibilities.
 - `pve-installer`: excluded because Armbian builds the image; Carbide is not making a Proxmox ISO installer.
-- `pve-rs`: its GitHub repository says it moved to `proxmox-perl-rs`; do not create a second clone.
+- `pve-rs`: its GitHub repository says it moved to `proxmox-perl-rs`; do not create a second fork.
 - `proxmox-acme-rs`: its repository says it moved into `proxmox-rs`; use that workspace.
 - `pve-doc-generator`: produced by `pve-docs`; do not clone as a separate repository.
-- `proxmox/novnc`: its GitHub repository is empty at the time of inspection. The required `novnc-pve` package's authoritative source and patch series must be located before deciding whether to create a Carbide mirror.
+- `proxmox/novnc`: its GitHub repository is empty at the time of inspection. The required `novnc-pve` package's authoritative source and patch series must be located before deciding whether a local source clone is needed.
 - `proxmox-termproxy` and `proxmox-mini-journalreader`: pve-manager's current package metadata depends on them, but their source repositories were not found in the public GitHub organization search. Locate their authoritative source Git URLs or confirm a supported signed binary package source before claiming a fully source-built package set.
-- `proxmox-yew-widget-toolkit-assets`: repository exists but no root `debian/control` was found; determine whether it is build-time asset input or a packaged dependency before cloneing.
+- `proxmox-yew-widget-toolkit-assets`: repository exists but no root `debian/control` was found; determine whether it is build-time asset input or a packaged dependency before cloning.
 - `mirror_qemu`: nested QEMU source mirror; use as a read-only upstream submodule unless Carbide has a specific QEMU core patch to carry.
-- Debian/Armbian dependencies such as systemd, corosync, Ceph, LVM2, Open vSwitch, nftables, Perl, Rust toolchain and ordinary libraries are not Proxmox source clones. Pin and consume their signed Trixie packages unless a separate hardware or security requirement calls for a source build.
+- Debian/Armbian dependencies such as systemd, corosync, Ceph, LVM2, Open vSwitch, nftables, Perl, Rust toolchain and ordinary libraries are not Proxmox source checkouts. Pin and consume their signed Trixie packages unless a separate hardware or security requirement calls for a source build.
 
 ## Build dependency facts verified from current Debian packaging
 
