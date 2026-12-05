@@ -765,7 +765,7 @@ No Proxmox source or dashboard package has yet been compiled.
 ## 2026-12-05 — dashboard build-plan correction
 
 Current branch: `feat/arm64-platform-image-build`.
-Latest documented commit at handoff update: `3cc385b8845e93883f10a83f75841b478f58ce07`.
+Latest documented feature-branch head before this handoff refresh: `5d6e382f6705005d4fc91edf3ee7c8991b0c7db0`.
 
 This continuation corrected a packaging boundary in
 `config/proxmox-dashboard-build-plan.json`:
