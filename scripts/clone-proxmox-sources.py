@@ -77,6 +77,13 @@ SOURCE_URLS = {
 }
 SOURCE_REPOSITORIES = tuple(SOURCE_URLS)
 SOURCE_PACKAGE_LAYOUTS = {
+    "libproxmox-rs-perl": {
+        "repository": "proxmox-perl-rs",
+        "subdirectory": "common/pkg",
+        "discovered_debian_source_version": "0.4.4",
+        "version_changelog_commit": "7b0d1c06e24ca85148b7ae2dfd464b8772483a31",
+        "status": "matches signed 2026-12-04 Trixie source version; nested common package source",
+    },
     "libpve-rs-perl": {
         "repository": "proxmox-perl-rs",
         "subdirectory": "pve-rs",
