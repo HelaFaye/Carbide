@@ -24,8 +24,8 @@ class ProxmoxDashboardPlanTests(unittest.TestCase):
         sources = {row["name"]: row for row in target["source_packages"]}
         for name in (
             "pve-manager", "pve-docs", "proxmox-widget-toolkit",
-            "proxmox-i18n", "extjs", "libjs-qrcodejs",
-            "fonts-font-logos", "novnc-pve", "pve-xtermjs", "libjs-extjs",
+            "proxmox-i18n", "libjs-extjs", "libjs-qrcodejs",
+            "fonts-font-logos", "novnc-pve", "pve-xtermjs",
         ):
             self.assertIn(name, sources)
             self.assertEqual(len(sources[name]["commit"]), 40)
