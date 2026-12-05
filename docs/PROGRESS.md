@@ -796,3 +796,14 @@ No Proxmox package has been built from source yet. No source checkout workspace 
 - Updated `scripts/clone-proxmox-sources.py` so `proxmox-i18n` is cloned with all recursive submodules, and the manifest records each submodule's resolved origin and exact commit. The clone helper rejects missing/mismatched/conflicted/dirty submodules; tests cover the nine direct i18n gitlinks.
 
 **No Proxmox dashboard or mobile UI package has been compiled yet.** The package-content auditor has not been run against source-built artifacts because none exist. The actual 52-source clone/build graph, full source review, extra mobile Rust/wasm crate closure, source-built ARM64 .deb set, local APT repo, and image assembly remain open.
+
+
+## 2026-12-05 — exact source-version build worktree preparation
+
+- Added `scripts/prepare-proxmox-build-worktrees.py`. It prepares a detached linked Git worktree for each mapped source package/version at its exact changelog-version commit, validates the source origin, selected changelog line, Debian Source field and package subdirectory, and initializes/verifies that commit's recursive submodule gitlinks.
+- The preparation tool refuses dirty inspection clones, absent commits, wrong origins, changed build worktrees, non-worktree destination directories and mismatched/conflicted/dirty submodules. It does not check out or reset the source inspection clones; failed worktrees remain present for inspection.
+- Added `tests/test_prepare_proxmox_build_worktrees.py` covering exact detached revisions, untouched source clone HEAD, selected-commit submodule initialization, rejection of unrelated existing destination clones and bad origins.
+- Added the worktree-preparation test and CLI smoke check to Carbide CI.
+- Updated the source procedure to distinguish full-history inspection clones from exact-version build worktrees. This matters for `proxmox-i18n` (nine gitlinks) and `pve-qemu` (nested QEMU): submodules at a default branch commit must not be used to build an older signed package source version.
+
+This tool is implemented and CI coverage is pending. It has not been run against the real 48-repository source workspace because that external workspace does not exist in this environment. No Proxmox source package or dashboard package has been compiled.
