@@ -39,15 +39,12 @@ class SourceInventoryTests(unittest.TestCase):
             self.assertIn(name, MODULE.SOURCE_REPOSITORIES)
         self.assertNotIn("proxmox", MODULE.SOURCE_REPOSITORIES)
 
-    def test_qemu_and_i18n_recursively_clone_pinned_submodules(self):
-        normal = MODULE.clone_command("pve-manager", Path("/tmp/pve-manager"))
-        qemu = MODULE.clone_command("pve-qemu", Path("/tmp/pve-qemu"))
-        i18n = MODULE.clone_command("proxmox-i18n", Path("/tmp/proxmox-i18n"))
-        self.assertNotIn("--recurse-submodules", normal)
-        self.assertIn("--recurse-submodules", qemu)
-        self.assertIn("--recurse-submodules", i18n)
-        self.assertNotIn("--depth", qemu)
-        self.assertNotIn("--depth", i18n)
+    def test_all_root_clones_preserve_full_history_without_fetching_branch_tip_submodules(self):
+        for name in ("pve-manager", "pve-qemu", "proxmox-i18n"):
+            command = MODULE.clone_command(name, Path("/tmp") / name)
+            self.assertNotIn("--recurse-submodules", command)
+            self.assertNotIn("--depth", command)
+            self.assertEqual(command[0], "clone")
 
     def test_i18n_checkout_records_exact_initialized_submodule_gitlinks(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -86,9 +83,45 @@ class SourceInventoryTests(unittest.TestCase):
                 {row["path"] for row in record["submodules"]}, set(required)
             )
             self.assertTrue(all(
-                row["commit"] == expected_commit for row in record["submodules"]
+                row["gitlink_commit"] == expected_commit for row in record["submodules"]
             ))
-            self.assertTrue(all(row["origin"] for row in record["submodules"]))
+            self.assertTrue(all(
+                row["gitmodules_url"] == str(remote) for row in record["submodules"]
+            ))
+
+    def test_inspection_clone_records_uninitialized_gitlinks_without_fetching(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            remote = root / "translation-source"
+            remote.mkdir()
+            git("init", "-q", "--initial-branch=main", cwd=remote)
+            git("config", "user.name", "Test", cwd=remote)
+            git("config", "user.email", "test@example.invalid", cwd=remote)
+            (remote / "README").write_text("pinned translation source\\n")
+            git("add", "README", cwd=remote)
+            git("commit", "-qm", "translation fixture", cwd=remote)
+
+            upstream = root / "proxmox-i18n"
+            upstream.mkdir()
+            git("init", "-q", "--initial-branch=main", cwd=upstream)
+            git("config", "user.name", "Test", cwd=upstream)
+            git("config", "user.email", "test@example.invalid", cwd=upstream)
+            git("-c", "protocol.file.allow=always", "submodule", "add",
+                str(remote), "pve-yew-mobile-gui", cwd=upstream)
+            git("commit", "-qm", "translation gitlink", cwd=upstream)
+
+            clone = root / "inspection-clone"
+            git("clone", str(upstream), str(clone))
+            git("remote", "set-url", "origin",
+                "https://github.com/proxmox/proxmox-i18n.git", cwd=clone)
+
+            record = MODULE.inspect_checkout(clone, "proxmox-i18n")
+            self.assertEqual(len(record["submodules"]), 1)
+            row = record["submodules"][0]
+            self.assertEqual(row["path"], "pve-yew-mobile-gui")
+            self.assertEqual(row["gitmodules_url"], str(remote))
+            self.assertEqual(row["checkout_status"], "-")
+            self.assertFalse((clone / "pve-yew-mobile-gui").exists())
 
     def test_workspace_must_be_outside_carbide_checkout(self):
         with self.assertRaises(MODULE.CloneError):
