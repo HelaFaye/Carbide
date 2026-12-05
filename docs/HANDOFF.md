@@ -1211,3 +1211,24 @@ Exact-head CI [47520258691](https://github.com/HelaFaye/Carbide/actions/runs/475
 7. Publish only reviewed source-built outputs into a signed/versioned local APT repository. Keep standalone, PVE-host and worker image manifests separate.
 
 **Not done:** no PVE source package or dashboard .deb has been built; no mobile WASM bundle or real Build-Depends DAG exists; no complete source workspace, signed local APT repository, PVE image or browser smoke result exists; no physical hardware qualification has been performed.
+
+## 2026-12-05 — read-only Proxmox inventory command
+
+Code head: 7fe5506ede3fb8d505adf1d9221882e33f527599
+Exact-head CI: 47520528316 — passed.
+
+The Proxmox management adapter is now a separate standard-library Go package (server/proxmox) plus a one-shot management-side command (server/cmd/carbide-proxmox-inventory). The command refuses root, reads only the token secret from a protected file or systemd CREDENTIALS_DIRECTORY, and emits a JSON snapshot of PVE version, nodes, QEMU guests, LXC guests and storage. It reports offline/partial nodes rather than discarding the whole snapshot. It has no mutation, shell, file, console or arbitrary API proxy capabilities. It is intended to run in an unprivileged management guest on the same physical PVE host or on another machine; nothing needs to be installed in the PVE host OS for this read-only stage.
+
+CI passed Go race tests, go vet, all existing repository checks, and ARM64 cross-builds of both the gateway and inventory command. The source snapshot artifact and exact dashboard tool pins are recorded in the preceding handoff section.
+
+### Next implementation and validation order
+
+1. Run carbide-proxmox-inventory against a disposable PVE 9.x test host using a dedicated privilege-separated, revocable API token. Verify the minimum ACLs for version, node, guest and storage inventory; do not use root@pam.
+2. Retain sanitized live response fixtures and confirm API schema/version compatibility. Test TLS using the actual CA/certificate deployment.
+3. Extend the inventory with explicit host device and driver evidence. Never infer accelerator assignment from QEMU/LXC guest metadata alone.
+4. Define immutable worker profiles for CPU, MI50 and RK3588 NPU. Keep host-owned kernel drivers on the PVE host and map only exact device nodes into unprivileged worker guests.
+5. Design a separate worker agent/control protocol and owner-authorized, typed lifecycle operations. Add idempotency, task polling, cancellation, audit events, rate limits and reconciliation before enabling guest create, clone, start, stop or delete.
+6. Keep PVE API credentials, worker credentials, engine credentials and client inference tokens independent. Do not add PVE administration to the OpenAI inference gateway.
+7. In parallel, resolve the six outstanding runtime source origins, inspect full-history source checkouts, solve exact Build-Depends, and build the PVE runtime/dashboard packages from source. No .deb has yet been built.
+
+Live PVE API validation, lifecycle control, worker images, accelerator passthrough, source-built PVE packages, signed local APT repository, PVE host image and physical MI50/RK3588 qualification remain outstanding.
