@@ -977,3 +977,40 @@ These exact commit references improve the downstream patch ledger but do not
 yet provide an immutable complete `rrdtool` source package tree at pve5.
 RRDtool remains unresolved until the Debian base source, all five PVE deltas,
 and final packaging outputs have been reconciled.
+
+
+### RRDtool pve5 is a security gate, not merely packaging polish
+
+The authenticated Proxmox changelog in snapshot #56 states that
+`rrdtool 1.7.2-4.2+pve5`:
+- changes systemd socket activation permissions to `0644`;
+- records a `Breaks` relationship against older `pmg-api` versions, whose
+  `pmg-smtp-filter` process writes to rrdcached.
+
+Proxmox's security advisory PSA-2026-00108-1, published 2026-11-26,
+describes the vulnerability as the combination of a local-user-writable
+rrdcached socket and a daemon with no basepath restriction, permitting
+arbitrary host-path writes by the privileged daemon. Proxmox identifies
+`rrdcached >= 1.7.2-4.2+pve5` as fixed:
+[advisory summary](https://www.proximity-cve.com/security-advisories/PSA-2026-00108-1-rrdcached-arbitrary-file-write-by-local-users).
+The underlying RRDtool option documentation confirms that `-B` restricts
+writes to the directory selected by `-b`, and that socket modes control
+access to the UNIX socket:
+[rrdcached documentation](https://www.rrdtool.org/rrdtool/doc/rrdcached.en.html).
+
+For the source reconstruction, the pve5 validation must inspect the exact
+`rrdcached.socket` and `rrdcached.service` payloads and verify the final
+unit has the intended socket mode, service restrictions and allowed data
+directory. Test that an unprivileged local user cannot connect/write through
+the socket, that Proxmox's own authorized writer still works, and that
+rrdcached cannot create or update a path outside its configured RRD base.
+Also verify the `Breaks` metadata and the minimum compatible `pmg-api`
+version. Do not assert that pve5 adds `-B` solely from the changelog: the
+advisory discusses the missing basepath restriction, but the changelog's
+explicit pve5 delta names socket mode and Breaks. Resolve the actual service
+unit and patch content from the exact Proxmox package-rebuilds tree before
+recording the complete fix.
+
+This makes RRDtool an especially important security blocker: a build that
+merely produces a syntactically valid package but omits the socket and
+service hardening is not acceptable.
