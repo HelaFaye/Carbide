@@ -348,6 +348,19 @@
           "build_source": "proxmox-i18n",
           "reason": "Non-PVE product translation package emitted by the shared proxmox-i18n source."
         }
+      ],
+      "build_tool_source_dependencies": [
+        {
+          "binary_package": "proxmox-biome",
+          "source_repository": "proxmox-biome",
+          "source_url": "https://git.proxmox.com/git/proxmox-biome.git",
+          "required_by": [
+            "proxmox-widget-toolkit",
+            "pve-manager"
+          ],
+          "reason": "Both exact Debian control files declare proxmox-biome in Build-Depends; it is a Proxmox-owned build tool and must be source-built from an exact signed devel source-version/changelog commit.",
+          "status": "build-only-source-pin-unresolved"
+        }
       ]
     },
     "browser_console_backends": {
