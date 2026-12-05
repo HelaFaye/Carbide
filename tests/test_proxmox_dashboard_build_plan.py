@@ -42,6 +42,21 @@ class ProxmoxDashboardPlanTests(unittest.TestCase):
         self.assertIn(("pve-docs", "pve-manager"), edges)
         self.assertIn(("proxmox-widget-toolkit", "pve-manager"), edges)
 
+    def test_dashboard_source_pins_match_signed_source_map(self):
+        source_map = json.loads(
+            (ROOT / "config/proxmox-source-repository-map.json").read_text()
+        )["mappings"]
+        for target in self.plan["targets"].values():
+            for source in target["source_packages"]:
+                mapped = source_map[source["name"]]
+                self.assertEqual(source["version"], mapped["index_max_source_version"])
+                self.assertEqual(source["commit"], mapped["version_changelog_commit"])
+                self.assertEqual(source["repository"], mapped["repository"])
+                self.assertEqual(
+                    source.get("subdirectory", ""),
+                    mapped.get("subdirectory", ""),
+                )
+
     def test_mobile_dashboard_is_a_distinct_wasm_target(self):
         target = self.plan["targets"]["mobile_web_ui"]
         self.assertIn("wasm", target["build_process"]["source_recipe"].lower())
