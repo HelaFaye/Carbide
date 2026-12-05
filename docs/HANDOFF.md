@@ -364,3 +364,33 @@ VCS-Git/Vcs-Browser locations.
 
 No forks, source package builds, Trixie image builds, or physical hardware
 qualification were completed in this work turn.
+
+
+### Proxmox fork helper execution
+
+The initial fork inventory and safe helper are committed on this branch:
+
+- `docs/PROXMOX-SOURCE-FORKS.md`
+- `scripts/fork-proxmox-sources.sh`
+- `tools/test_proxmox_fork_script.py`
+
+On the authenticated workstation, from the Carbide checkout:
+
+```bash
+gh auth status
+bash scripts/fork-proxmox-sources.sh
+bash scripts/fork-proxmox-sources.sh --apply
+```
+
+The first helper invocation is dry-run only. The `--apply` invocation
+creates the 33 listed upstream forks under `HelaFaye`, does not clone them,
+and verifies each fork's direct parent. It refuses an unrelated repository
+name collision and fails before making changes if the authenticated account
+is not `HelaFaye`. Do not run `--apply` until the current package-source
+closure and unresolved upstream sources in the inventory have been reviewed.
+
+This chat session did not create forks because the connected GitHub toolset
+does not provide the GitHub Create Fork operation and cannot run the
+workstation's authenticated GitHub CLI. The new test file is covered by the
+existing tools unittest discovery; the latest exact-head CI must be inspected
+before claiming it passed.
