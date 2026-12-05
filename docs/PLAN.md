@@ -197,9 +197,10 @@ documented Proxmox VE 9 integration targets Trixie. This is not yet an approved
 base-image change: the current MI50 image is Ubuntu Resolute and ROCm/HIP
 compatibility with Trixie must be tested first.
 
-See [PROXMOX-SOURCES.md](PROXMOX-SOURCES.md) for the 33 candidate upstream
-repositories, verified package dependency edges, discovery SHAs, exclusions,
-and unresolved source mirrors.
+See [PROXMOX-SOURCES.md](PROXMOX-SOURCES.md) for the 35 candidate upstream
+checkouts (32 GitHub candidates plus three official Proxmox Git-service
+repositories), Debian Source-to-Git mappings, discovery SHAs, exclusions,
+and unresolved source version matches.
 
 Ordered work:
 1. Run `scripts/inventory-proxmox-package-index.py` with the installed Proxmox
@@ -207,7 +208,7 @@ Ordered work:
    Packages.gz checksum, then records binary package/source package versions
    and dependency fields outside Carbide. The public no-subscription repo is
    a binary index; do not expect a Proxmox Sources.gz from it.
-2. Clone the 36 source checkouts (33 GitHub candidates plus three additional
+2. Clone the 35 source checkouts (32 GitHub candidates plus three official
    Proxmox Git-service sources) directly into a separate large-volume workspace
    using `scripts/clone-proxmox-sources.py`. Preserve
    full history, leave upstream as `origin`, and retain the generated
@@ -235,7 +236,8 @@ No GitHub forks are required. Existing source checkouts are reused only when
 their origin matches the expected Proxmox upstream; the helper does not fetch
 or modify them. `pve-qemu` is cloned with its nested `mirror_qemu` submodule.
 The provisional list deliberately does not clone the stale GitHub
-`proxmox-backup` mirror. The other source gaps now have Proxmox Git-service
-clone candidates: `novnc-pve`, `proxmox-mini-journalreader`, and the
-`termproxy/` subdirectory in the `proxmox` monorepo. Their exact version/tag
-matches still need review.
+`proxmox-backup` mirror. The official `pve-xtermjs` Git-service checkout
+contains both the `xterm.js/` frontend package and the `termproxy/`
+subdirectory. The remaining unverified package-source inputs are
+`novnc-pve` and `proxmox-mini-journalreader`; their exact changelog/tag
+versions must be matched to the signed binary inventory.
