@@ -240,6 +240,36 @@ Provides: pve-api
             "proxmox-firewall-data",
         )
         self.assertEqual(
+            mappings["apparmor"]["version_changelog_commit"],
+            "19278ed4a27e40a05b052db6e856daf4ae12fe6e",
+        )
+        self.assertEqual(
+            mappings["apparmor"]["exact_tag_name"], "proxmox/4.1.1-pmx1"
+        )
+        self.assertEqual(
+            mappings["ifupdown2"]["version_changelog_commit"],
+            "af9424ab03726b035721f6bb71192ed0b071f7e6",
+        )
+        self.assertEqual(
+            mappings["libjs-extjs"]["version_changelog_commit"],
+            "5dee2e81b7b2275a9cf69131142fd46160d38c5b",
+        )
+        self.assertEqual(
+            mappings["libproxmox-acme"]["repository"], "proxmox-acme"
+        )
+        self.assertEqual(
+            mappings["librados2-perl"]["version_changelog_commit"],
+            "a9f0d562b20b47d51e2271f05541da494eb39e36",
+        )
+        self.assertEqual(
+            mappings["lxcfs"]["version_changelog_commit"],
+            "45bcd28af8aa11df7b8523e447d507d5911af435",
+        )
+        self.assertEqual(
+            mappings["smartmontools"]["version_changelog_commit"],
+            "bb3b89be6a6783e0e79107ecf77a27810fbd4b3a",
+        )
+        self.assertEqual(
             mappings["proxmox-firewall-data"]["version_changelog_commit"],
             "91cee4aab0af64212408b35522e73fd8f6082edb",
         )
