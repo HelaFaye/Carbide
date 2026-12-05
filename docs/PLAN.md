@@ -185,31 +185,33 @@ ROCm prefix and image build still require the maintainer's local x86-64 host.
 
 ## Phase 6 — Proxmox VE ARM64 source-built host stack
 
-**Status: source inventory started; no upstream forks or packages have been
-created.** Armbian remains the image builder, board integration and host-kernel
-owner. The selected Proxmox package set is to be built as ARM64 Debian packages
-and installed into the Armbian rootfs; do not switch to a Proxmox ISO installer
-or replace the Armbian kernel.
+**Status: source inventory and safe clone tooling committed; local source clones
+and package builds not yet performed.** Armbian remains the image builder,
+board integration and host-kernel owner. The selected Proxmox package set is
+to be built as ARM64 Debian packages and installed into the Armbian rootfs; do
+not switch to a Proxmox ISO installer or replace the Armbian kernel.
 
 The initial target candidate is Armbian Debian 13 Trixie because Armbian's
 documented Proxmox VE 9 integration targets Trixie. This is not yet an approved
 base-image change: the current MI50 image is Ubuntu Resolute and ROCm/HIP
 compatibility with Trixie must be tested first.
 
-See [PROXMOX-SOURCE-FORKS.md](PROXMOX-SOURCE-FORKS.md) for the verified
-package dependency edges, observed upstream source SHAs, fork candidates,
-exclusions, and missing source mirrors.
+See [PROXMOX-SOURCES.md](PROXMOX-SOURCES.md) for the 33 candidate upstream
+repositories, verified package dependency edges, discovery SHAs, exclusions,
+and unresolved source mirrors.
 
 Ordered work:
-1. Close the source package inventory against the signed PVE 9.2 Trixie package
+1. Clone the 33 initial candidates directly from upstream into a separate
+   large-volume workspace using `scripts/clone-proxmox-sources.py`. Preserve
+   full history, leave upstream as `origin`, and retain the generated
+   `proxmox-source-manifest.json` with the exact fetched commit SHAs. Do not
+   put the checkouts inside Carbide or turn them into git submodules.
+2. Close the source package inventory against the signed PVE 9.2 Trixie package
    index and authoritative VCS remotes; resolve packages whose source is not
    available in the public GitHub organization.
-2. Create user-owned upstream-preserving forks only for the repositories in
-   the reviewed source closure, using GitHub's web Fork pages. Forks must begin
-   unmodified and retain upstream ancestry. No forks have been created yet;
-   this workflow does not require GitHub CLI.
 3. Select a mutually compatible PVE 9.2 source snapshot; do not combine
-   independent latest `master` heads as though they were a release.
+   independent latest `master` heads as though they were a release. Convert
+   the reviewed commit set into immutable build pins.
 4. Build .deb packages in isolated Trixie build roots, using cross-compilation
    only when the package's Debian rules support it; generate a local signed
    ARM64 APT repository with source/build provenance.
@@ -219,3 +221,10 @@ Ordered work:
    platform baseline.
 7. Install the same PVE source-built package set in both server and KDE Plasma
    image profiles, keeping desktop packages out of the headless server.
+
+No GitHub forks are required. Existing source checkouts are reused only when
+their origin matches the expected Proxmox upstream; the helper does not fetch
+or modify them. `pve-qemu` is cloned with its nested `mirror_qemu` submodule.
+The provisional list deliberately does not clone the stale GitHub
+`proxmox-backup` mirror or the unresolved `novnc-pve`,
+`proxmox-termproxy`, and `proxmox-mini-journalreader` sources.
