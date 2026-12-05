@@ -595,8 +595,9 @@ version. Review Debian Vcs fields, package history, provenance and licensing
 before deciding whether to consume signed binaries or build from a verified
 source. Do not invent origins or automatically treat the six as PVE-owned.
 
-The current clone helper plans **48 unique upstream checkouts** (32 GitHub
-candidates and 16 canonical Proxmox Git-service repositories). No local source
+The current clone helper plans **50 unique upstream checkouts** (32 GitHub
+candidates and 18 canonical Proxmox Git-service repositories), including the
+build-only `proxmox-biome` and `proxmox-wasm-builder` tool sources. No local source
 workspace has been cloned.
 
 ### Next actions, in order
@@ -607,7 +608,7 @@ workspace has been cloned.
    run passes all 14 substantive steps, including ARM64 cross-build.
 2. Classify the six unresolved selected Source names from Debian
    `Vcs-Git`, `Vcs-Browser`, source packaging, provenance and licensing.
-3. Clone the 48 candidate repositories on the maintainer's workstation into
+3. Clone the 50 candidate repositories on the maintainer's workstation into
    the chosen external workspace. Preserve full history, canonical origins,
    nested submodules and exact fetched SHAs; do not force-checkout matched
    version commits before ancestry/full-diff review.
@@ -720,7 +721,7 @@ python3 scripts/audit-proxmox-dashboard-debs.py \
 
 It validates package name, version and architecture, checks mandatory generated JS/WASM/CSS/help assets and records hashes. It does not establish source provenance; also retain .dsc, source archives, .buildinfo, .changes, source commit/submodule manifest, toolchain inputs and logs.
 
-**Not done:** no classic dashboard .deb or mobile PWA .deb has been compiled, no browser smoke test has run, and no PVE package build has been performed. The next milestone is to clone the 48 root source candidates (including recursive i18n inputs), run the exact Build-Depends inventory, close the extra mobile Rust/wasm source dependency graph, and then build the dashboard packages in the documented order in isolated ARM64 Trixie roots.
+**Not done:** no classic dashboard .deb or mobile PWA .deb has been compiled, no browser smoke test has run, and no PVE package build has been performed. The next milestone is to clone the 50 root source candidates (including recursive i18n inputs), run the exact Build-Depends inventory, close the extra mobile Rust/wasm source dependency graph, and then build the dashboard packages in the documented order in isolated ARM64 Trixie roots.
 
 
 ## 2026-12-05 — exact-version Proxmox source worktrees
@@ -739,7 +740,7 @@ The tool checks:
 
 It does not checkout/reset or modify inspection clones. It leaves failed/partial worktrees in place for diagnosis. A standalone clone already at the right SHA is not accepted as a build worktree because it is not linked to the verified inspection clone.
 
-Run it after the 48 root inspection clones and retained source-build plan are available:
+Run it after the 50 root inspection clones and retained source-build plan are available:
 
 ```bash
 python3 scripts/prepare-proxmox-build-worktrees.py \
