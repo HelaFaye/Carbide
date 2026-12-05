@@ -451,3 +451,41 @@ then compare the exact Source package versions against these source changelogs
 and tags. `novnc-pve` and `proxmox-mini-journalreader` source URLs are
 identified but their exact source-version/tag matches remain pending.
 No source clones or PVE packages were built in this session.
+
+
+## 2026-12-04 — conservative Proxmox package dependency closure
+
+Extended `scripts/inventory-proxmox-package-index.py` beyond the binary-to-source
+inventory. It now parses the runtime `Pre-Depends` and `Depends` relationship
+syntax from the signed ARM64/all binary records, retaining comma-separated
+clauses, OR alternatives, architecture qualifiers, version constraints,
+architecture restrictions and build-profile text. It also reads virtual
+package `Provides` and follows those provider records in the closure.
+
+Default closure roots are `pve-manager`, `pve-container`, and
+`qemu-server`; repeated `--seed-package` arguments allow the profile to
+choose different roots. The JSON output contains the selected binary package
+nodes, Debian Source names/versions, source-map status, clause alternatives,
+available providers and clauses with no candidate in this Proxmox component.
+The Markdown report lists the selected package nodes and candidate source
+mapping. The package source inventory itself still records the complete index.
+
+This is intentionally a **conservative component closure, not an APT solver**:
+all alternatives found in the component are expanded, and the implementation
+does not evaluate version constraints, architecture restrictions, Multi-Arch,
+versioned Provides or build profiles. A clause with no candidate in this
+component may be satisfied by Debian base repositories or another Proxmox
+component. Do not use this graph as a final package lock or build DAG.
+
+Added offline tests for relationship parsing (including `>=` and `<<`
+version operators, architecture qualifiers and build profiles), malformed
+groups, virtual Provides expansion, source-map propagation into closure nodes,
+missing seed packages, and Markdown output. Exact-head CI verification for
+this addition is pending; the preceding exact-head run
+[47485752433](https://github.com/HelaFaye/Carbide/actions/runs/47485752433)
+passed on `eb981f8f2a66639faadd28d4ee75e62bbb945486` before the dependency
+closure changes.
+
+No signed Proxmox index snapshot was downloaded in this session. No upstream
+source repositories were cloned, and no Proxmox .deb package or Trixie image
+was built.
