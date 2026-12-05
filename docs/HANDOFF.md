@@ -383,5 +383,14 @@ snapshot.
 The isolated execution container used for this session cannot resolve
 `github.com` and does not expose the maintainer's workstation mount. No
 Proxmox clone, package build, Trixie image build, or physical hardware
-qualification was completed here. The clone tool and offline unit tests have
-been added to Carbide; its new exact-head CI result still needs to be checked.
+qualification was completed here.
+
+Exact-head Carbide CI run
+[47483472539](https://github.com/HelaFaye/Carbide/actions/runs/47483472539)
+passed on code commit `ac9827d7365022b8704810c6fd717013f6c1714f`. It passed
+the Go race suite, static analysis, Studio credential tests, systemd layout
+tests, source-pin policy tests, Proxmox clone utility unit tests and dry-run
+CLI smoke test, pinned/external MI50 image-adapter tests, and the static
+ARM64 gateway cross-build. This proves the clone tool's offline behaviour and
+CI integration; it does not prove that the 33 upstream repositories have
+been cloned or that their package set is buildable.
