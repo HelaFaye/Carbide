@@ -51,13 +51,6 @@
       "debian_control_blob": "9a460e4f958f2a0f36eb297cc5ae3c9b974eb75f",
       "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
     },
-    "pve-access-control": {
-      "repository": "pve-access-control",
-      "url": "https://github.com/proxmox/pve-access-control.git",
-      "upstream_discovery_commit": "7596eb2310938e19cb64b61e1d0544f5eaeab264",
-      "debian_control_blob": "9d75e67d7175176fa88e8aba069183829c532d67",
-      "mapping_status": "repository candidate; source-package-name mapping not yet confirmed"
-    },
     "pve-container": {
       "repository": "pve-container",
       "url": "https://github.com/proxmox/pve-container.git",
