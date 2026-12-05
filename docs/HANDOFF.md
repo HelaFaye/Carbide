@@ -318,3 +318,49 @@ The current execution environment still does not expose the maintainer's
 or built from this environment. Next: run the documented preflight on the
 workstation with the external source-path command above, then start the
 platform build only after that preflight passes.
+
+
+## 2026-12-04 — Proxmox VE source-build continuation
+
+Carbide feature branch: `feat/arm64-platform-image-build`.
+The Proxmox source inventory is in
+`docs/PROXMOX-SOURCE-FORKS.md`.
+
+**Do not claim that forks exist:** none have been created. The current GitHub
+integration does not expose the Create Fork operation. The checked
+`HelaFaye/pve-manager`, `HelaFaye/pve-qemu` and
+`HelaFaye/proxmox-rs` target repositories returned 404.
+
+The source inventory is based on current public package metadata and the
+observed upstream default-branch SHAs recorded in the new document. It is
+not yet a frozen PVE release set. First reconcile every required source
+package with the signed PVE 9.2 Trixie package index and authoritative
+VCS-Git/Vcs-Browser locations.
+
+### Next actions, in order
+
+1. Obtain/inspect the signed PVE 9.2 Trixie source and binary package indexes.
+   Generate the package dependency DAG for the intended single-node host
+   profile, including packages whose sources are not mirrored on GitHub.
+2. Locate authoritative sources for `proxmox-termproxy`,
+   `proxmox-mini-journalreader`, and `novnc-pve`. Confirm the matching
+   Proxmox Backup client source; do not use the stale 2024 GitHub mirror
+   without version reconciliation.
+3. Create upstream-preserving forks under `HelaFaye` for the closed source
+   set. Keep forks unmodified initially, verify fork HEAD equals upstream,
+   and record fork URLs and immutable SHAs. Do not fork the whole Proxmox
+   organization.
+4. Fork `pve-qemu` but initially keep `mirror_qemu` read-only upstream;
+   correct the nested relative submodule URL to the absolute Proxmox URL so a
+   fork clone does not resolve to `HelaFaye/mirror_qemu`.
+5. Lock one compatible PVE 9.2/Trixie source snapshot; build isolated ARM64
+   Debian packages and publish a signed local APT repository with .dsc,
+   .buildinfo, .changes, package hashes, compiler/toolchain versions and logs.
+6. Validate Armbian KVM, LXC, web UI, storage, firewall and networking on
+   Orange Pi 5 Plus while retaining the Armbian kernel.
+7. Test MI50 ROCm/HIP compatibility on Trixie before migrating away from the
+   currently configured Resolute base. Then use the same PVE package set in
+   headless-server and KDE Plasma desktop variants.
+
+No forks, source package builds, Trixie image builds, or physical hardware
+qualification were completed in this work turn.
