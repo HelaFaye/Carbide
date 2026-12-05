@@ -773,3 +773,15 @@ python3 scripts/prepare-proxmox-build-worktrees.py \
 ```
 
 The merge step does not mark an unresolved build tool as ready. The two devel tool sources remain blocked unless their signed binary `Source` fields and exact upstream changelog/control checks pass. No source package is built by this step.
+
+
+## 2026-12-05 — dashboard source packages are part of the complete build plan
+
+The dashboard build manifest is now converted into its own exact-source fragment by `scripts/plan-proxmox-dashboard-sources.py`. It checks every dashboard source version, repository, commit and package subdirectory against `config/proxmox-source-repository-map.json` and associates every expected binary output with the source package that emits it. A missing or mismatched source-map record remains a blocker.
+
+The final merger (`scripts/merge-proxmox-source-build-plans.py`) now takes **three** inputs:
+1. the signed PVE no-Recommends runtime source plan;
+2. the dashboard source fragment covering classic ExtJS, browser consoles, translations, and mobile Yew/WASM;
+3. the separately resolved Proxmox-owned build-tool fragment for `proxmox-biome` and `proxmox-wasm-builder`.
+
+It deduplicates identical source package/version and binary package/version/architecture records, preserves all plan memberships, carries dashboard build recipes/target labels, and fails on conflicting exact source revisions or output metadata. The snapshot workflow runs this sequence and retains `proxmox-complete-source-build-plan.json`. Use this complete plan for detached package worktrees and the full Build-Depends inventory; do not prepare only the 52 runtime sources.
