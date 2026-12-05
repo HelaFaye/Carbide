@@ -523,3 +523,27 @@ Proxmox devel source index and changelog, and built from source; it must not be
 installed from a devel binary package. Debian-owned tools such as Sass and
 UglifyJS remain authenticated Debian build dependencies under the existing
 policy.
+
+
+## 2026-12-05 — combined runtime and dashboard source plan
+
+`scripts/merge-proxmox-source-build-plans.py` now combines the authenticated PVE no-Recommends runtime source plan with the separately authenticated dashboard build-tool source fragment. It verifies the Trixie ARM64 targets and source-only policy, deduplicates identical package/version source records, rejects conflicting commit/origin/changelog metadata, merges binary outputs, and preserves unresolved source entries as blockers.
+
+The Proxmox snapshot workflow runs this merger after it generates the 52-source runtime plan and the dashboard build-tool inventory, then retains `proxmox-complete-source-build-plan.json` as an artifact. Use this combined plan for exact-version detached worktree preparation and the full Build-Depends inventory; the runtime-only plan alone does not contain `proxmox-biome` or `rust-proxmox-wasm-builder`.
+
+Local usage with the extracted snapshot files:
+
+```bash
+python3 scripts/merge-proxmox-source-build-plans.py \
+  --runtime-source-plan /path/to/proxmox-source-build-plan.json \
+  --dashboard-tool-inventory /path/to/proxmox-dashboard-build-tool-sources.json \
+  --output /path/to/proxmox-complete-source-build-plan.json
+
+python3 scripts/prepare-proxmox-build-worktrees.py \
+  --source-build-plan /path/to/proxmox-complete-source-build-plan.json \
+  --source-workspace /path/to/proxmox-source-workspace \
+  --build-workspace /path/to/proxmox-build-worktrees \
+  --output /path/to/proxmox-build-worktrees/proxmox-build-worktree-manifest.json
+```
+
+The merge step does not mark an unresolved build tool as ready. The two devel tool sources remain blocked unless their signed binary `Source` fields and exact upstream changelog/control checks pass. No source package is built by this step.
