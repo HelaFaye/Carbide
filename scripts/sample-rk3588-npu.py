@@ -37,7 +37,7 @@ def read_uint(path: Path) -> int | None:
     raw = read_text(path)
     if raw is None:
         return None
-    match = re.fullmatch(r"\\s*(\\d+)\\s*", raw)
+    match = re.fullmatch(r"\s*(\d+)\s*", raw)
     return int(match.group(1)) if match else None
 
 
@@ -46,7 +46,7 @@ def parse_devfreq_load(raw: str | None) -> int | None:
     if raw is None:
         return None
     match = re.fullmatch(
-        r"\\s*(\\d+)(?:\\s*@\\s*\\d+\\s*Hz)?\\s*",
+        r"\s*(\d+)(?:\s*@\s*\d+\s*Hz)?\s*",
         raw,
         flags=re.IGNORECASE,
     )
@@ -62,7 +62,7 @@ def parse_core_load(raw: str | None) -> list[dict[str, int]]:
         return []
     cores: dict[int, int] = {}
     for match in re.finditer(
-        r"Core\\s*(\\d+)\\s*:\\s*(\\d+)\\s*%",
+        r"Core\s*(\d+)\s*:\s*(\d+)\s*%",
         raw,
         flags=re.IGNORECASE,
     ):
@@ -78,7 +78,7 @@ def parse_npu_interrupts(raw: str | None) -> list[dict[str, Any]]:
         return []
     results: list[dict[str, Any]] = []
     for line in raw.splitlines():
-        match = re.match(r"^\\s*(\\d+):\\s*((?:\\d+\\s+)+)(.*?)\\s*$", line)
+        match = re.match(r"^\s*(\d+):\s*((?:\d+\s+)+)(.*?)\s*$", line)
         if not match:
             continue
         label = match.group(3).strip()
@@ -111,7 +111,7 @@ def parse_meminfo(raw: str | None) -> dict[str, int | None]:
         key, separator, remainder = line.partition(":")
         if not separator or key not in keys:
             continue
-        match = re.fullmatch(r"\\s*(\\d+)\\s*(?:kB)?\\s*", remainder)
+        match = re.fullmatch(r"\s*(\d+)\s*(?:kB)?\s*", remainder)
         if match:
             values[keys[key]] = int(match.group(1)) * 1024
     return values
@@ -139,7 +139,7 @@ def npu_devfreq_nodes(root: Path) -> list[dict[str, Any]]:
 
         available_raw = read_text(entry / "available_frequencies")
         available_frequencies = (
-            [int(value) for value in re.findall(r"\\d+", available_raw)]
+            [int(value) for value in re.findall(r"\d+", available_raw)]
             if available_raw else []
         )
         nodes.append({
@@ -268,7 +268,7 @@ def collect(
     try:
         compatible = [
             item.decode("utf-8", errors="replace")
-            for item in compatible_raw.read_bytes().split(b"\\x00")
+            for item in compatible_raw.read_bytes().split(b"\x00")
             if item
         ]
     except OSError:
@@ -352,13 +352,15 @@ def main(argv: list[str] | None = None) -> int:
 
     report = collect(args.root, args.duration, args.interval)
     json.dump(report, sys.stdout, indent=2, sort_keys=True)
-    sys.stdout.write("\\n")
+    sys.stdout.write("\n")
 
     if args.require_telemetry:
         has_telemetry = any(
-            sample["rknpu_debugfs"]["driver_version"]
-            or sample["rknpu_debugfs"]["core_load"]
-            or sample["devfreq"]
+            sample["rknpu_debugfs"]["core_load"]
+            or any(
+                node["load_pct"] is not None or node["cur_freq_hz"] is not None
+                for node in sample["devfreq"]
+            )
             or sample["interrupts"]
             for sample in report["samples"]
         )
