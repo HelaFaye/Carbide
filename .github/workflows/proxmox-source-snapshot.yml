@@ -598,7 +598,10 @@ jobs:
                   "reachable_remote_count": sum(row["remote_reachable"] for row in rows),
                   "exact_version_match_count": sum(bool(row["changelog_matches"]) for row in rows),
                   "remote_probe_failure_count": sum(
-                      row["status"] in {"remote-probe-failed", "clone-failed"}
+                      row["status"] in {
+                          "remote-probe-failed", "clone-failed",
+                          "clone-timeout", "history-scan-timeout",
+                      }
                       for row in rows
                   ),
               },
