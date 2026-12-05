@@ -831,3 +831,8 @@ Next:
 
 The client unit tests do not prove PVE ACL sufficiency, live API compatibility,
 guest provisioning, device passthrough or hardware execution.
+
+
+## Proxmox management adapter — implementation status
+
+The first read-only client and one-shot inventory command are implemented. The command runs in the external management plane (same physical server in a separate guest, or another machine), not in the PVE host OS or GPU workers. Exact-head CI 47520528316 passed Go race tests, go vet and ARM64 cross-builds of the gateway and inventory command. Live PVE API/ACL validation is still required. Guest lifecycle and worker provisioning remain intentionally unimplemented until the live API and least-privilege boundary are verified.

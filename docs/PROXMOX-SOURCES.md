@@ -785,3 +785,14 @@ The final merger (`scripts/merge-proxmox-source-build-plans.py`) now takes **thr
 3. the separately resolved Proxmox-owned build-tool fragment for `proxmox-biome` and `proxmox-wasm-builder`.
 
 It deduplicates identical source package/version and binary package/version/architecture records, preserves all plan memberships, carries dashboard build recipes/target labels, and fails on conflicting exact source revisions or output metadata. The snapshot workflow runs this sequence and retains `proxmox-complete-source-build-plan.json`. Use this complete plan for detached package worktrees and the full Build-Depends inventory; do not prepare only the 52 runtime sources.
+
+
+## 2026-12-05 authenticated combined dashboard/runtime snapshot
+
+Snapshot workflow 47519312497 passed and retained artifact 15932890312 with SHA-256 25cae65138007b69e9503765db53d2d3ca8534e6b1022e9b7057dc5319253e0d. The downloaded artifact was inspected. The combined source plan contains 54 deduplicated source package/version entries and 98 binary package records: 52 runtime entries, 13 dashboard source entries and two dashboard build-only tool entries (with overlaps deduplicated). Forty-eight exact source revisions are mapped; six runtime source origins remain unresolved.
+
+The dashboard fragment contains 13 exact source-map matches, 21 binary outputs and zero dashboard source blockers. Its two build-only tools now have exact changelog-matched source commits:
+- proxmox-biome 2.4.6-2: 82dcf88a737c72a1d71fd196b6beaddbdd6834f0
+- rust-proxmox-wasm-builder 0.3.0-2: 3f9346fbf64866cd4989f131c09959d5c7081d47
+
+The six unresolved runtime origins remain libcrypt-openssl-rsa-perl 0.35-1.1, libtpms 0.10.2+pve1, lvm2 2.03.31-2+pmx1, proxmox-enterprise-support-keyring 1.1, rrdtool 1.7.2-4.2+pve5 and swtpm 0.10.2+pve3. No source package has yet been built. The full exact-revision Build-Depends solve/source-build DAG, ARM64 .deb outputs, signed local APT repository, PVE image and dashboard browser smoke test remain outstanding.
