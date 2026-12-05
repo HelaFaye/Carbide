@@ -20,13 +20,14 @@ def git(*args, cwd=None):
 
 
 class SourceInventoryTests(unittest.TestCase):
-    def test_contains_33_github_candidates_and_three_proxmox_git_sources(self):
+    def test_contains_33_github_candidates_and_two_proxmox_git_sources(self):
         self.assertEqual(len(MODULE.GITHUB_SOURCE_REPOSITORIES), 33)
-        self.assertEqual(len(MODULE.SOURCE_REPOSITORIES), 36)
-        self.assertEqual(len(set(MODULE.SOURCE_REPOSITORIES)), 36)
+        self.assertEqual(len(MODULE.SOURCE_REPOSITORIES), 35)
+        self.assertEqual(len(set(MODULE.SOURCE_REPOSITORIES)), 35)
         self.assertNotIn("proxmox-backup", MODULE.SOURCE_REPOSITORIES)
         self.assertIn("pve-qemu", MODULE.SOURCE_REPOSITORIES)
-        self.assertIn("proxmox", MODULE.SOURCE_REPOSITORIES)
+        self.assertIn("pve-xtermjs", MODULE.SOURCE_REPOSITORIES)
+        self.assertNotIn("proxmox", MODULE.SOURCE_REPOSITORIES)
 
     def test_only_pve_qemu_recursively_clones_its_nested_qemu_source(self):
         normal = MODULE.clone_command("pve-manager", Path("/tmp/pve-manager"))
@@ -55,8 +56,8 @@ class SourceInventoryTests(unittest.TestCase):
             "https://git.proxmox.com/git/novnc-pve.git",
         )
         self.assertEqual(
-            MODULE.source_url("proxmox"),
-            "https://git.proxmox.com/git/proxmox.git",
+            MODULE.source_url("pve-xtermjs"),
+            "https://github.com/proxmox/pve-xtermjs.git",
         )
         with self.assertRaises(MODULE.CloneError):
             MODULE.source_url("not-a-source")
@@ -120,6 +121,10 @@ class SourceInventoryTests(unittest.TestCase):
             self.assertEqual(
                 manifest["source_package_layouts"]["proxmox-termproxy"]["subdirectory"],
                 "termproxy",
+            )
+            self.assertEqual(
+                manifest["source_package_layouts"]["pve-xtermjs"]["subdirectory"],
+                "xterm.js",
             )
 
 
