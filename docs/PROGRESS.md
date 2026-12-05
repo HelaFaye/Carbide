@@ -611,3 +611,65 @@ as validated.
 No local source repositories were cloned, no full source diff/tag review or
 APT solver run has been completed, and no Proxmox .deb package, Trixie image
 or Orange Pi/MI50 hardware qualification has been performed.
+
+
+## 2026-12-05 — APT-resolved ARM64 profile and source-workspace expansion
+
+The live Proxmox snapshot workflow now does more than the signed binary-to-source
+inventory. It uses a private APT state/cache with APT architecture fixed to
+arm64 and no installed-package status, configures the authenticated Proxmox
+Trixie no-subscription component plus Debian Trixie main/contrib/
+non-free-firmware, Trixie updates and Trixie security, and simulates two
+install profiles for the roots pve-manager, pve-container and qemu-server:
+- no Recommends, with no removals;
+- normal Recommends, with no removals.
+
+Successful APT run:
+[47489445120](https://github.com/HelaFaye/Carbide/actions/runs/47489445120).
+The first retained APT result selected 531 binaries in the no-Recommends plan
+(89 from the Proxmox repository) and 836 in the default-Recommends plan
+(124 from Proxmox). The default-Recommends plan pulls the Proxmox host-kernel
+family. Since the target image must retain the Armbian kernel, the
+no-Recommends profile is the current candidate; the default-Recommends plan
+is retained as a warning/reference and must not be applied unchanged.
+
+The solver selects 52 distinct Proxmox Source names in the no-Recommends plan.
+The current source map has 40 entries, 37 exact source-version/changelog-commit
+matches overall. For the selected 52:
+- 37 now have a map entry;
+- 34 have exact immutable changelog-version commit evidence;
+- three Git-service sources still need exact commit verification:
+  novnc-pve 1.7.0-3, proxmox-mini-journalreader 1.7, and
+  rust-proxmox-backup 4.2.14-1;
+- 15 selected source names are still unmapped and must be classified through
+  Debian packaging/Vcs evidence before deciding to source-build or consume
+  signed binaries.
+
+The map was expanded with exact version/commit evidence for Ceph
+20.2.4-pve4, Corosync 3.2.0-pve1, Kronosnet 1.36-pve1,
+libproxmox-rs-perl 0.4.4, libpve-rs-perl 0.16.8, and
+proxmox-firewall-data 0.1. The two Perl/Rust packages live in the same
+proxmox-perl-rs monorepo under common/pkg/ and pve-rs/ respectively. The
+official Vcs-Git URLs for Corosync, Kronosnet and proxmox-perl-rs are now
+recorded in the source map.
+
+The local clone plan has expanded from 35 to 39 repositories: 32 GitHub
+repositories and seven canonical Proxmox Git-service repositories. New
+official Git-service clone candidates are corosync-pve, kronosnet,
+proxmox-perl-rs and proxmox-backup. The last replaces the stale public
+proxmox/proxmox-backup GitHub mirror; its exact Trixie changelog commit remains
+pending until the canonical Git-service clone is inspected. The clone helper
+now records the two nested proxmox-perl-rs package layouts, and tests assert
+the additional URLs, inventory size and manifest layout records.
+
+The APT workflow's push paths now include the source-map JSON and inventory
+script, so changes to the source mapping trigger a fresh signed snapshot and
+APT solve. The first successful APT artifact predates the latest map
+expansion; its mapping counts must not be reused as current. A newer exact-map
+artifact is required and is being checked against the current branch head.
+
+No Proxmox source workspace has been cloned in this environment, no PVE .deb
+has been built, and no Trixie image or Orange Pi/MI50 hardware qualification
+has been performed. The 37 changelog commit matches remain source-version
+evidence, not approved immutable build pins: full source-diff review, tag
+review, build-system guidance and source Build-Depends solves remain open.
