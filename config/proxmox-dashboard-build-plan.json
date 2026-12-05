@@ -23,56 +23,120 @@
           "version": "5.2.23",
           "repository": "proxmox-widget-toolkit",
           "commit": "9aa9f1f9d0541dd4aafe0196e3beeaafb30ff037",
-          "reason": "Builds proxmoxlib.js, minified JS, styles and themes consumed by the PVE manager UI."
+          "reason": "Builds proxmoxlib.js, minified JS, styles and themes consumed by the PVE manager UI.",
+          "build_recipe": {
+            "command": "make deb",
+            "working_directory": ".",
+            "evidence": "Exact source Makefile at 9aa9f1f9d0541dd4aafe0196e3beeaafb30ff037: deb target builds proxmox-widget-toolkit and proxmox-widget-toolkit-dev.",
+            "outputs": [
+              "proxmox-widget-toolkit",
+              "proxmox-widget-toolkit-dev"
+            ]
+          }
         },
         {
           "name": "pve-docs",
           "version": "9.3.1",
           "repository": "pve-docs",
           "commit": "fd588bc4d0273d6b1ea387254c6522acac433e11",
-          "reason": "Produces pve-doc-generator/asciidoc-pve required to generate the dashboard online-help index."
+          "reason": "Produces pve-doc-generator/asciidoc-pve required to generate the dashboard online-help index.",
+          "build_recipe": {
+            "command": "make deb",
+            "working_directory": ".",
+            "evidence": "Exact source Makefile at fd588bc4d0273d6b1ea387254c6522acac433e11: deb target builds pve-docs, pve-doc-generator and pve-docs-mediawiki.",
+            "outputs": [
+              "pve-docs",
+              "pve-doc-generator",
+              "pve-docs-mediawiki"
+            ]
+          }
         },
         {
           "name": "proxmox-i18n",
           "version": "3.12.1",
           "repository": "proxmox-i18n",
           "commit": "ffc063283f79c9b47544de8cc889cb78377a198a",
-          "reason": "Produces the PVE translation package pve-i18n."
+          "reason": "Produces the PVE translation package pve-i18n.",
+          "build_recipe": {
+            "command": "make deb",
+            "working_directory": ".",
+            "evidence": "Exact source Makefile at ffc063283f79c9b47544de8cc889cb78377a198a: deb target builds six language packages, including PVE classic and mobile; only PVE package outputs are image inputs.",
+            "outputs": [
+              "pmg-i18n",
+              "pve-i18n",
+              "pbs-i18n",
+              "pdm-i18n",
+              "pve-yew-mobile-i18n",
+              "pmg-yew-quarantine-i18n"
+            ]
+          }
         },
         {
           "name": "pve-manager",
           "version": "9.3.1",
           "repository": "pve-manager",
           "commit": "4cbab754a7da645d3da52ceb5f5276f03d38a126",
-          "reason": "Compiles and packages the classic management UI; www/manager6/Makefile generates pvemanagerlib.js and OnlineHelpInfo.js during install."
+          "reason": "Compiles and packages the classic management UI; www/manager6/Makefile generates pvemanagerlib.js and OnlineHelpInfo.js during install.",
+          "build_recipe": {
+            "command": "make deb",
+            "working_directory": ".",
+            "evidence": "Exact source root Makefile at 4cbab754a7da645d3da52ceb5f5276f03d38a126; deb invokes dpkg-buildpackage. During package install, `make install` descends into www/manager6 and generates pvemanagerlib.js and OnlineHelpInfo.js.",
+            "outputs": [
+              "pve-manager"
+            ]
+          }
         },
         {
           "name": "libjs-extjs",
           "version": "7.0.0-9",
           "repository": "extjs",
           "commit": "5dee2e81b7b2275a9cf69131142fd46160d38c5b",
-          "reason": "ExtJS framework assets loaded by the classic web UI."
+          "reason": "ExtJS framework assets loaded by the classic web UI.",
+          "build_recipe": {
+            "command": null,
+            "working_directory": ".",
+            "evidence": "Exact Debian source commit is pinned, but its recipe file could not be fetched through the GitHub mirror. Verify Makefile/debian/rules in the exact detached source worktree before selecting a command.",
+            "recipe_status": "requires-exact-worktree-audit"
+          }
         },
         {
           "name": "libjs-qrcodejs",
           "version": "1.20230525-pve1",
           "repository": "libjs-qrcodejs",
           "commit": "4a28dec7f15ac06e0505a4c2c4fb899a1f45845e",
-          "reason": "QR-code JavaScript library used by the UI."
+          "reason": "QR-code JavaScript library used by the UI.",
+          "build_recipe": {
+            "command": null,
+            "working_directory": ".",
+            "evidence": "Exact Debian source commit is pinned, but its recipe file could not be fetched through the GitHub mirror. Verify Makefile/debian/rules in the exact detached source worktree before selecting a command.",
+            "recipe_status": "requires-exact-worktree-audit"
+          }
         },
         {
           "name": "fonts-font-logos",
           "version": "1.0.1-3",
           "repository": "fonts-font-logos",
           "commit": "063091d1a7ea70eba36c5684d20428ba215cb769",
-          "reason": "Proxmox logo font assets."
+          "reason": "Proxmox logo font assets.",
+          "build_recipe": {
+            "command": null,
+            "working_directory": ".",
+            "evidence": "Exact Debian source commit is pinned, but its recipe file could not be fetched through the GitHub mirror. Verify Makefile/debian/rules in the exact detached source worktree before selecting a command.",
+            "recipe_status": "requires-exact-worktree-audit"
+          }
         },
         {
           "name": "novnc-pve",
           "version": "1.7.0-3",
           "repository": "novnc-pve",
           "commit": "25ef2ee4a26e6aa2c1c91e7b644c7297cc17894a",
-          "reason": "Proxmox-patched browser VNC console client."
+          "reason": "Proxmox-patched browser VNC console client.",
+          "build_recipe": {
+            "command": null,
+            "working_directory": ".",
+            "evidence": "Exact Proxmox Git-service source commit is pinned. The corresponding Makefile/debian/rules was not available through the GitHub mirror; inspect the exact detached worktree before selecting the build target.",
+            "recipe_status": "requires-exact-worktree-audit"
+          }
         },
         {
           "name": "pve-xtermjs",
@@ -80,7 +144,15 @@
           "repository": "pve-xtermjs",
           "subdirectory": "xterm.js",
           "commit": "83a17e9c32aa2e6a795b26f5412ca7256e115e1c",
-          "reason": "Vendored xterm.js browser terminal assets."
+          "reason": "Vendored xterm.js browser terminal assets.",
+          "build_recipe": {
+            "command": "make -C xterm.js deb",
+            "working_directory": ".",
+            "evidence": "Exact xterm.js subdirectory Makefile at 83a17e9c32aa2e6a795b26f5412ca7256e115e1c: deb creates the source build directory and invokes dpkg-buildpackage.",
+            "outputs": [
+              "pve-xtermjs"
+            ]
+          }
         },
         {
           "name": "proxmox-termproxy",
@@ -88,7 +160,15 @@
           "repository": "pve-xtermjs",
           "subdirectory": "termproxy",
           "commit": "e1ab45d3d60239e4ee3ba5058258ccdc34d6e43b",
-          "reason": "Rust terminal proxy companion used by the xterm.js UI."
+          "reason": "Rust terminal proxy companion used by the xterm.js UI.",
+          "build_recipe": {
+            "command": "make -C termproxy deb",
+            "working_directory": ".",
+            "evidence": "Exact termproxy subdirectory Makefile at e1ab45d3d60239e4ee3ba5058258ccdc34d6e43b: deb invokes dpkg-buildpackage; install places proxmox-termproxy in /usr/libexec/proxmox.",
+            "outputs": [
+              "proxmox-termproxy"
+            ]
+          }
         }
       ],
       "build_order": [
@@ -122,7 +202,8 @@
           "architecture": "all",
           "required_paths": [
             "usr/share/pve-manager/js/pvemanagerlib.js"
-          ]
+          ],
+          "image_install": true
         },
         {
           "package": "proxmox-widget-toolkit",
@@ -131,13 +212,15 @@
           "required_paths": [
             "usr/share/javascript/proxmox-widget-toolkit/proxmoxlib.js",
             "usr/share/javascript/proxmox-widget-toolkit/proxmoxlib.min.js"
-          ]
+          ],
+          "image_install": true
         },
         {
           "package": "proxmox-widget-toolkit-dev",
           "version": "5.2.23",
           "architecture": "all",
-          "required_paths": []
+          "required_paths": [],
+          "image_install": true
         },
         {
           "package": "pve-doc-generator",
@@ -145,13 +228,15 @@
           "architecture": "all",
           "required_paths": [
             "usr/bin/asciidoc-pve"
-          ]
+          ],
+          "image_install": true
         },
         {
           "package": "pve-docs",
           "version": "9.3.1",
           "architecture": "all",
-          "required_paths": []
+          "required_paths": [],
+          "image_install": true
         },
         {
           "package": "pve-i18n",
@@ -159,37 +244,43 @@
           "architecture": "all",
           "required_paths": [
             "usr/share/pve-i18n/"
-          ]
+          ],
+          "image_install": true
         },
         {
           "package": "libjs-extjs",
           "version": "7.0.0-9",
           "architecture": "all",
-          "required_paths": []
+          "required_paths": [],
+          "image_install": true
         },
         {
           "package": "libjs-qrcodejs",
           "version": "1.20230525-pve1",
           "architecture": "all",
-          "required_paths": []
+          "required_paths": [],
+          "image_install": true
         },
         {
           "package": "fonts-font-logos",
           "version": "1.0.1-3",
           "architecture": "all",
-          "required_paths": []
+          "required_paths": [],
+          "image_install": true
         },
         {
           "package": "novnc-pve",
           "version": "1.7.0-3",
           "architecture": "all",
-          "required_paths": []
+          "required_paths": [],
+          "image_install": true
         },
         {
           "package": "pve-xtermjs",
           "version": "6.0.0-3",
           "architecture": "all",
-          "required_paths": []
+          "required_paths": [],
+          "image_install": true
         },
         {
           "package": "proxmox-termproxy",
@@ -197,7 +288,53 @@
           "architecture": "arm64",
           "required_paths": [
             "usr/libexec/proxmox/proxmox-termproxy"
-          ]
+          ],
+          "image_install": true
+        },
+        {
+          "package": "pve-docs-mediawiki",
+          "version": "9.3.1",
+          "architecture": "all",
+          "required_paths": [],
+          "image_install": false,
+          "build_source": "pve-docs",
+          "reason": "The pve-docs `make deb` target also emits the MediaWiki import package; retain the source-built artifact but do not install it in the Carbide PVE image by default."
+        },
+        {
+          "package": "pmg-i18n",
+          "version": "3.12.1",
+          "architecture": "all",
+          "required_paths": [],
+          "image_install": false,
+          "build_source": "proxmox-i18n",
+          "reason": "Non-PVE product translation package emitted by the shared proxmox-i18n source."
+        },
+        {
+          "package": "pbs-i18n",
+          "version": "3.12.1",
+          "architecture": "all",
+          "required_paths": [],
+          "image_install": false,
+          "build_source": "proxmox-i18n",
+          "reason": "Non-PVE product translation package emitted by the shared proxmox-i18n source."
+        },
+        {
+          "package": "pdm-i18n",
+          "version": "3.12.1",
+          "architecture": "all",
+          "required_paths": [],
+          "image_install": false,
+          "build_source": "proxmox-i18n",
+          "reason": "Non-PVE product translation package emitted by the shared proxmox-i18n source."
+        },
+        {
+          "package": "pmg-yew-quarantine-i18n",
+          "version": "3.12.1",
+          "architecture": "all",
+          "required_paths": [],
+          "image_install": false,
+          "build_source": "proxmox-i18n",
+          "reason": "Non-PVE product translation package emitted by the shared proxmox-i18n source."
         }
       ]
     },
@@ -208,13 +345,29 @@
           "name": "spiceterm",
           "version": "3.4.2",
           "repository": "spiceterm",
-          "commit": "a9c0304fa79204b0b3656a1595e947ccfce5bcb1"
+          "commit": "a9c0304fa79204b0b3656a1595e947ccfce5bcb1",
+          "build_recipe": {
+            "command": "make deb",
+            "working_directory": ".",
+            "evidence": "Exact source Makefile at a9c0304fa79204b0b3656a1595e947ccfce5bcb1: deb invokes dpkg-buildpackage -b and lintian.",
+            "outputs": [
+              "spiceterm"
+            ]
+          }
         },
         {
           "name": "vncterm",
           "version": "1.9.2",
           "repository": "vncterm",
-          "commit": "b8d28ad764934edf3f32721dcbbcfc301a5ded93"
+          "commit": "b8d28ad764934edf3f32721dcbbcfc301a5ded93",
+          "build_recipe": {
+            "command": "make deb",
+            "working_directory": ".",
+            "evidence": "Exact source Makefile at b8d28ad764934edf3f32721dcbbcfc301a5ded93: builds vncterm and bundled LibVNCServer source, then creates the .deb and runs lintian.",
+            "outputs": [
+              "vncterm"
+            ]
+          }
         }
       ],
       "expected_binary_packages": [
@@ -222,13 +375,15 @@
           "package": "spiceterm",
           "version": "3.4.2",
           "architecture": "arm64",
-          "required_paths": []
+          "required_paths": [],
+          "image_install": true
         },
         {
           "package": "vncterm",
           "version": "1.9.2",
           "architecture": "arm64",
-          "required_paths": []
+          "required_paths": [],
+          "image_install": true
         }
       ]
     },
@@ -241,14 +396,35 @@
           "version": "0.8.0",
           "repository": "pve-yew-mobile-gui",
           "commit": "ccb273f8187d8c78eda2710777d26a8ccb044495",
-          "reason": "Rust/Yew application compiled to wasm32 plus bundled JavaScript and CSS."
+          "reason": "Rust/Yew application compiled to wasm32 plus bundled JavaScript and CSS.",
+          "build_recipe": {
+            "command": "make deb",
+            "working_directory": ".",
+            "evidence": "Exact source Makefile at ccb273f8187d8c78eda2710777d26a8ccb044495: all compiles with proxmox-wasm-builder, esbuild and rust-grass; deb invokes dpkg-buildpackage. The install rule copies the raw .wasm, not only the .wasm.gz intermediate.",
+            "outputs": [
+              "pve-yew-mobile-gui"
+            ]
+          }
         },
         {
           "name": "proxmox-i18n",
           "version": "3.12.1",
           "repository": "proxmox-i18n",
           "commit": "ffc063283f79c9b47544de8cc889cb78377a198a",
-          "reason": "Produces pve-yew-mobile-i18n translation catalogs."
+          "reason": "Produces pve-yew-mobile-i18n translation catalogs.",
+          "build_recipe": {
+            "command": "make deb",
+            "working_directory": ".",
+            "evidence": "Exact source Makefile at ffc063283f79c9b47544de8cc889cb78377a198a: deb target builds six language packages, including PVE classic and mobile; only PVE package outputs are image inputs.",
+            "outputs": [
+              "pmg-i18n",
+              "pve-i18n",
+              "pbs-i18n",
+              "pdm-i18n",
+              "pve-yew-mobile-i18n",
+              "pmg-yew-quarantine-i18n"
+            ]
+          }
         }
       ],
       "additional_pinned_submodule_inputs": [
@@ -351,7 +527,8 @@
             "usr/share/pve-yew-mobile-gui/js/pve-yew-mobile-gui_bg.wasm",
             "usr/share/pve-yew-mobile-gui/css/mobile-yew-style.css",
             "usr/share/pve-yew-mobile-gui/css/crisp-yew-style.css"
-          ]
+          ],
+          "image_install": true
         },
         {
           "package": "pve-yew-mobile-i18n",
@@ -359,7 +536,8 @@
           "architecture": "all",
           "required_paths": [
             "usr/share/pve-yew-mobile-i18n/"
-          ]
+          ],
+          "image_install": true
         }
       ]
     }
@@ -372,5 +550,21 @@
     "sha256_and_package_metadata_must_be_retained": true,
     "source_build_info_and_changes_files_must_be_retained": true,
     "browser_smoke_test_after_image_assembly": "pending; requires a running PVE API/web stack, not a package-build CI runner"
+  },
+  "build_recipe_policy": {
+    "commands_must_be_verified_at_exact_detached_source_worktree": true,
+    "no_generic_dpkg_buildpackage_assumption": true,
+    "all_emitted_binary_packages_must_be_retained": true,
+    "only_image_install_true_outputs_may_enter_pve_rootfs": true,
+    "source_makefiles_and_debian_rules_must_be_retained_in_build_evidence": true,
+    "unverified_recipe_status": "do-not-build-until-exact-worktree-audit"
+  },
+  "dashboard_runtime_acceptance": {
+    "classic_dashboard_browser_smoke": "pending; after rootfs assembly with PVE API/web services",
+    "translations_smoke": "pending; verify pve-i18n and pve-yew-mobile-i18n assets load",
+    "terminal_console_smoke": "pending; xterm.js + proxmox-termproxy session",
+    "vnc_console_smoke": "pending; noVNC + vncterm/spiceterm backends",
+    "mobile_pwa_smoke": "pending; verify JS bundle/WASM load and API authentication",
+    "note": "A successful .deb package-content audit does not prove the live web application works."
   }
 }
