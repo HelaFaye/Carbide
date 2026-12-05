@@ -1329,3 +1329,33 @@ and passed. The source snapshot passed. The documentation changes still need
 their own exact-head CI check. No Proxmox .deb has been built; no dashboard
 package or WASM artifact has been built; no signed local package repository
 or PVE host image exists.
+
+
+## 2026-12-05 — exact TPM fix follow-up
+
+The detailed audit in `docs/PROXMOX-SOURCES.md` has been extended with
+upstream PR and commit ancestry:
+
+- libtpms [issue #626](https://github.com/stefanberger/libtpms/issues/626)
+  reports persistent objects surviving `TPM2_Clear` with a non-null
+  profile. [PR #627](https://github.com/stefanberger/libtpms/pull/627)
+  merged as `f0fecfdc931264354190507e9958851f91f815b1`; this is an exact
+  behavioral match to the PVE clear/hierarchy changelog item.
+- libtpms `77104fbfbdaf61ac1a8bc0c676493471baeb4a1f` is a candidate for
+  the NVRAM capacity/many-persistent-objects state issue, not yet proven to
+  be included in the PVE patch set.
+- swtpm header validation candidates now include commits
+  `15b6e592647b9b688d4caa74c789506b220af15a`,
+  `c559659eb940bc608d4fd2ba8a458feb9a96fa9f`,
+  `8a91320d422d00c2a5cea639173f1d7bc57dd9cc`,
+  `9d9a3ca26e079294399b0655c8fb8b67362291c5`, and
+  `dc5f5ee3d8261a4d9814ad5da69164a118822401`.
+
+Next operator action is not to supply generic upstream project URLs; those
+are already known. The outstanding requirement is complete, version-matched
+PVE source export or a reviewed reconstruction based on the exact Debian
+baseline plus the full downstream patch series. In particular, the
+Proxmox-hosted keyring repository is inaccessible at the exact SOURCE SHA,
+so an authoritative source export/permissions from Proxmox would be useful.
+Keep all six source map entries unresolved until the final trees are
+reproducible and their changelogs, packaging and patch hashes reconcile.
