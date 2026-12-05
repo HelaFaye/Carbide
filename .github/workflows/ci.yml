@@ -40,6 +40,10 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_proxmox_dashboard_build_plan.py' -v
       - name: Proxmox dashboard package auditor CLI smoke test
         run: python3 scripts/audit-proxmox-dashboard-debs.py --help
+      - name: Exact Proxmox build worktree preparation tests
+        run: python3 -m unittest discover -s tests -p 'test_prepare_proxmox_build_worktrees.py' -v
+      - name: Proxmox build worktree CLI smoke test
+        run: python3 scripts/prepare-proxmox-build-worktrees.py --help
       - name: Exact Proxmox Build-Depends inventory tests
         run: python3 -m unittest discover -s tests -p 'test_inventory_proxmox_build_depends.py' -v
       - name: Proxmox embedded source-hint tests
