@@ -160,8 +160,22 @@ def attach_source_repository_mappings(
     index: dict[str, object],
     mappings: dict[str, dict[str, str]],
 ) -> dict[str, object]:
-    """Annotate each source/version pair; absent mappings remain explicitly unmapped."""
+    """Annotate source stanzas and binary records without mutating input data."""
     result = dict(index)
+
+    def annotate_binary(
+        binary: dict[str, str],
+        mapping: dict[str, str] | None,
+    ) -> dict[str, str]:
+        item = dict(binary)
+        item["Vcs-Repository"] = mapping.get("repository", "") if mapping else ""
+        item["Vcs-URL"] = mapping.get("url", "") if mapping else ""
+        item["Vcs-Subdirectory"] = mapping.get("subdirectory", "") if mapping else ""
+        item["Vcs-Mapping-Status"] = (
+            mapping.get("mapping_status", "unmapped") if mapping else "unmapped"
+        )
+        return item
+
     enriched = []
     for source in index["source_packages"]:
         item = dict(source)
@@ -169,15 +183,20 @@ def attach_source_repository_mappings(
         item["vcs_mapping"] = dict(mapping) if mapping else {
             "mapping_status": "unmapped",
         }
-        for binary in item["binaries"]:
-            binary["Vcs-Repository"] = mapping.get("repository", "") if mapping else ""
-            binary["Vcs-URL"] = mapping.get("url", "") if mapping else ""
-            binary["Vcs-Subdirectory"] = mapping.get("subdirectory", "") if mapping else ""
-            binary["Vcs-Mapping-Status"] = (
-                mapping.get("mapping_status", "unmapped") if mapping else "unmapped"
-            )
+        item["binaries"] = [
+            annotate_binary(binary, mapping)
+            for binary in source["binaries"]
+        ]
         enriched.append(item)
     result["source_packages"] = enriched
+    if "binary_packages" in index:
+        result["binary_packages"] = [
+            annotate_binary(
+                binary,
+                mappings.get(binary.get("Source-Package", "")),
+            )
+            for binary in index["binary_packages"]
+        ]
     return result
 
 
