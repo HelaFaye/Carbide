@@ -650,7 +650,7 @@ Its build dependencies include `cargo:native`, `rustc:native`, `dh-cargo`, `prox
 
 The `proxmox-i18n 3.12.1` source has nine pinned Git submodules in its exact commit tree. They are now recorded as exact gitlink commits in the dashboard plan, including `proxmox-yew-comp`, `proxmox-yew-widget-toolkit`, the Yew mobile translation source, PVE manager and other product translation sources. The `pve-yew-mobile-gui` gitlink used by the translation repository is deliberately distinguished from the separately source-version-matched `pve-yew-mobile-gui 0.8.0` package commit. Do not substitute a submodule's newer gitlink for the signed package source pin.
 
-The source clone helper now recursively clones and records every submodule for both `pve-qemu` (its QEMU source) and `proxmox-i18n` (its translation inputs). It rejects missing, mismatched, conflicted or dirty submodules and records their actual origin and commit. The i18n helper requires all nine expected direct submodule paths to be present.
+The source clone helper now creates full-history root inspection clones without fetching submodules from a moving branch tip. It records the observed tip's direct gitlink SHAs and raw `.gitmodules` URLs. `scripts/prepare-proxmox-build-worktrees.py` then creates detached worktrees at the selected package-version commits and initializes/verifies those exact commits' recursive submodules. This ensures `pve-qemu` uses the QEMU gitlink at the selected PVE-QEMU source commit, and `proxmox-i18n` uses the nine gitlinks at the selected i18n source commit, not default-branch submodule revisions.
 
 ### Dashboard artifact acceptance
 
@@ -700,3 +700,8 @@ python3 scripts/prepare-proxmox-build-worktrees.py \
 The manifest records exact source package/version/commit, detached worktree and package subdirectory paths, original source origin, and every recursive submodule path/commit/origin. The six unresolved sources remain explicit blockers. A failed submodule fetch is recorded as a failure and the partially-created worktree is retained for inspection; it is never silently advanced or cleaned.
 
 This is source preparation, not a Build-Depends solve or compilation. Run `scripts/inventory-proxmox-build-depends.py` against the full-history inspection clones to collect exact control metadata, then solve all Build-Depends/Build-Conflicts in isolated Trixie roots. Use the detached worktrees (not the default-branch inspection clones) as inputs to each source's own source-package build recipe. For multi-package repositories such as `pve-xtermjs` and `proxmox-perl-rs`, the selected package commit and package subdirectory are recorded separately.
+
+
+### Root source-clone/submodule policy clarification
+
+Root inspection clones are full-history repositories only. The clone helper does not fetch submodules from the current default branch: it records the current root commit's gitlinks and declared URLs as discovery metadata. Submodules are fetched only after the exact signed package commit has been selected and placed in a separate detached build worktree. This avoids downloading unrelated branch-tip submodules and avoids accidentally using newer nested source when compiling a package built from an older changelog-version commit.
