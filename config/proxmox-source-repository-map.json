@@ -431,7 +431,7 @@
     },
     "libpve-rs-perl": {
       "repository": "proxmox-perl-rs",
-      "url": "https://github.com/proxmox/proxmox-perl-rs.git",
+      "url": "https://git.proxmox.com/git/proxmox-perl-rs.git",
       "subdirectory": "pve-rs",
       "upstream_discovery_commit": "34cfa65acf5176fb54d6042acb1f732bc7e48c0f",
       "index_max_source_version": "0.16.8",
@@ -439,7 +439,7 @@
       "version_changelog_path": "pve-rs/debian/changelog",
       "version_changelog_line": "libpve-rs-perl (0.16.8) trixie; urgency=medium",
       "version_match_status": "exact source name/version line verified at immutable Git commit against signed 2026-12-04 Trixie index",
-      "mapping_status": "repository and pve-rs subdirectory verified; signed-index version and changelog line matched at immutable commit",
+      "mapping_status": "canonical Vcs-Git URL and pve-rs subdirectory verified; signed-index version and changelog line matched at immutable commit",
       "declared_vcs_git": "git://git.proxmox.com/git/proxmox-perl-rs.git"
     },
     "proxmox-firewall-data": {
