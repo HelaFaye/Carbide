@@ -26,7 +26,6 @@ jobs:
       - name: Fetch and authenticate the official Trixie archive keyring
         shell: bash
         run: |
-          set -eu
           keyring="$RUNNER_TEMP/proxmox-archive-keyring-trixie.gpg"
           curl --fail --location --retry 3 --silent --show-error \
             https://enterprise.proxmox.com/debian/proxmox-archive-keyring-trixie.gpg \
@@ -49,6 +48,7 @@ jobs:
           python3 scripts/inventory-proxmox-package-index.py \
             --keyring "$RUNNER_TEMP/proxmox-archive-keyring-trixie.gpg" \
             --output-dir "$RUNNER_TEMP/proxmox-index"
+          # GitHub Actions already runs bash with -e and pipefail.
           python3 - "$RUNNER_TEMP/proxmox-index/proxmox-pve-trixie-arm64-package-source-inventory.json" <<'PY'
           import json
           import sys
@@ -80,9 +80,7 @@ jobs:
                   print(f"- {name}")
           print()
           print("The signature and index hash are verified. The dependency closure is not an APT solver result.")
-          PY
-          cat "$GITHUB_STEP_SUMMARY" > "$RUNNER_TEMP/snapshot-summary.md"
-          cat "$RUNNER_TEMP/snapshot-summary.md" >> "$GITHUB_STEP_SUMMARY"
+          PY | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Retain authenticated repository snapshot
         uses: actions/upload-artifact@v4
         with:
