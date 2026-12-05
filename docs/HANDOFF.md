@@ -1732,3 +1732,49 @@ This new lane checks unresolved kernel imports against the upstream v6.18
 export table. It still does not generate a module for the exact Armbian
 kernel (which carries additional patches), module probe on the OPI5+, or
 NPU execution. Those remain separate integration/hardware gates.
+
+
+## 2026-12-05 — RKNPU export-table fix, fast regressions and board-test safety
+
+### CI symbol-table diagnosis
+
+Run [47560457425](https://github.com/HelaFaye/Carbide/actions/runs/47560457425)
+completed the upstream v6.18 `vmlinux` build successfully. The script then
+failed because the vmlinux stage creates `vmlinux.symvers`, not
+`Module.symvers`. It stopped before external-module MODPOST.
+
+The script now verifies `vmlinux.symvers`, copies built-in exports to
+`Module.symvers`, and runs external-module MODPOST without
+`KBUILD_MODPOST_WARN`. Its manifest explicitly limits the table to built-in
+vmlinux exports; it does not include all exports from loadable in-tree kernel
+modules. If the driver imports a symbol only provided by a loadable module,
+strict MODPOST will fail.
+
+### Fast offline driver regressions
+
+A separate 15-minute CI job fetches the exact GPL driver commit
+`a6bcdb120b8a21255c6520f0504a13a5d37b9045` and runs seven host-only
+production-helper extraction tests: GEM geometry/lifetime, IOMMU domain
+reclaim, job reset/timeout, mmap/import and MEM_SYNC. The log and SHA-256 are
+retained as an artifact. These tests do not load the kernel module or touch
+an NPU device.
+
+### Exact Armbian kernel source remains a separate gate
+
+Armbian framework pin `db15c9ea657a9723dfb62d0c862d17a33987d12a`
+selects stable `linux-6.18.y`; its mirrored source currently resolves to
+`2c7bb1d0212c23234a9f85123eb7a36eecc76776` (6.18.66). The pinned
+`rockchip-6.18/series.conf` contains 114 active patches plus two
+top-level patch files. The current vmlinux lane remains upstream v6.18 with
+the Armbian config, not the exact patched image kernel. Next, apply the
+pinned Armbian series to the immutable stable source and build there.
+
+### Board-test governor warning
+
+Do not run `test-suite/run-official-demo.sh` from the candidate driver
+repository unchanged. It changes CPU frequency policies and the NPU devfreq
+governor to `performance` and does not restore the original settings.
+Before any physical test, create/review a Carbide-owned wrapper that captures
+the original state and restores it on success, failure, signal and timeout.
+No such test has been run. Keep Rocket and RKNPU mutually exclusive and use
+one NPU owner with a recovery path.

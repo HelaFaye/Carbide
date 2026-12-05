@@ -1543,3 +1543,37 @@ the external module with normal MODPOST error handling. The CI job timeout
 is raised to 45 minutes. This still uses upstream v6.18 with the pinned
 Armbian config, not the exact Armbian-patched kernel source. Its next exact
 head run is pending.
+
+
+## 2026-12-05 — RKNPU CI symbol-table correction and fast regression job
+
+Run [47560457425](https://github.com/HelaFaye/Carbide/actions/runs/47560457425)
+built upstream Linux v6.18 `vmlinux` successfully, but the script then
+failed because it expected `Module.symvers`. Linux generated
+`vmlinux.symvers` at that stage. This was a build-script filename
+assumption; the external-module MODPOST did not run in that attempt.
+
+The corrected script verifies `vmlinux.symvers`, copies its built-in export
+table to `Module.symvers`, then compiles the external module with normal
+MODPOST error handling. The symbol scope is explicitly limited to built-in
+vmlinux exports; exports from every in-tree loadable module are not included.
+Any RKNPU import not provided by the built-in kernel remains a strict MODPOST
+error. This is a kernel API/export check, not a complete in-tree modules build
+or physical load test.
+
+Added a separate fast `rk3588-rknpu-offline-tests` workflow job pinned to
+driver commit `a6bcdb120b8a21255c6520f0504a13a5d37b9045`. It runs seven
+source-extraction tests for GEM range geometry/token lifetime, per-FD IOMMU
+domain reclaim, job reset/timeout, mmap import and MEM_SYNC. It retains a
+test log/hash artifact independently of the vmlinux build.
+
+Armbian provenance follow-up: framework pin
+`db15c9ea657a9723dfb62d0c862d17a33987d12a` resolves current kernel to stable
+branch `linux-6.18.y`, immutable commit
+`2c7bb1d0212c23234a9f85123eb7a36eecc76776` (Linux 6.18.66). Its
+`rockchip-6.18/series.conf` has 114 active patch entries; the patch directory
+also contains two root-level patch files. The current vmlinux job is an
+upstream v6.18 tag baseline with Armbian config, not yet that exact patched
+source. A dedicated follow-up must build against the pinned Armbian stable
+commit and apply its selected series before claiming exact image-kernel
+compatibility.

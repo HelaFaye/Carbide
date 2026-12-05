@@ -419,3 +419,69 @@ the report script copied `build.log` onto itself. It also used the fast
 warnings due to missing `Module.symvers`. That run is not counted as a
 passing module build. The follow-up builds `vmlinux` and requires a full
 symbol table before running MODPOST normally.
+
+
+### RKNPU MODPOST export-table semantics
+
+Run [47560457425](https://github.com/HelaFaye/Carbide/actions/runs/47560457425)
+completed the `vmlinux` build, which generated `vmlinux.symvers`. The
+initial script incorrectly expected `Module.symvers` before constructing
+it. The corrected gate passes built-in `vmlinux.symvers` exports to external
+module MODPOST. It deliberately does not include all in-tree loadable-module
+exports, so a symbol supplied only by another module remains an error. This
+is not a full in-tree modules build or exact Armbian patch-stack build.
+
+
+
+### Maintainer-reported Ling3RKNN model result and licensing boundary
+
+The pinned driver documentation reports an Orange Pi 5 Plus LLM run using
+Ling-3.0-tiny W4A8: 8K context, 128 prompt tokens / 64 generated tokens,
+829.875 ms median TTFT, 11.455 tok/s decode and 5,767 MiB peak RSS. It records
+a passing self-check and interrupts on all three NPU cores. This is a
+maintainer-reported reference result, not an independent Carbide measurement,
+and was measured on the maintainer's Linux 7.2.5 / RKNN runtime 2.3.2
+reference stack—not Carbide's planned Linux 6.18.66 stack.
+
+The associated project is a separate C++ engine (`Ling3RKNN`) using its
+custom `.l3r` format. It is not llama.cpp, GGUF, RKLLM or a generic RKNN
+model. The source repo documents its engine/conversion code as Apache-2.0
+(excluding third parties), while the published converted model asset
+`ling3-tiny-w4.l3r` is CC BY-NC 4.0. Its base model
+`inclusionAI/Ling-3.0-tiny` has separate upstream terms. The Rockchip
+runtime/SDK is also separately licensed. Do not place this model in a
+commercial Carbide image or release. It is suitable only for an explicitly
+non-commercial, authorized research reproduction.
+
+The sample HTTP Chat Completions interface is single-request by default and
+has no authentication or TLS. It must not be exposed as a Carbide service;
+any research integration would need to remain loopback/private behind
+Carbide's authenticated gateway and retain its own process isolation.
+
+Sources:
+- https://github.com/lurenJBD/rk3588-rknn-core/blob/a6bcdb120b8a21255c6520f0504a13a5d37b9045/docs/ling-3-tiny-rknn.md
+- https://huggingface.co/Sariel00/Ling-3.0-tiny-RKNN/blob/3fd1a35d3ae79dec5d685bbf8546433d805e07fb/LICENSES.md
+- https://huggingface.co/Sariel00/Ling-3.0-tiny-RKNN/blob/3fd1a35d3ae79dec5d685bbf8546433d805e07fb/deployment/notices/MODEL-CARD.md
+
+
+
+### Seven fast candidate-driver host regressions
+
+A separate Carbide CI job runs the candidate's pinned offline helper suite
+(GEM range geometry, token lifetime, IOMMU domain reclaim, job reset gate,
+timeout publication, mmap/import guard, MEM_SYNC identity/range) with host
+sanitizers where supported. This isolates fast source-level regression
+coverage from the full kernel/vmlinux build. It does not load `rknpu.ko` or
+exercise kernel concurrency, DMA coherency, physical IOMMU domains or NPU
+execution.
+
+
+
+### Candidate on-board runner changes system governors
+
+The candidate repository's `test-suite/run-official-demo.sh` changes CPU
+frequency policies and the NPU devfreq governor to `performance` and does
+not restore them. Do not invoke it unchanged on the Orange Pi. Any physical
+acceptance wrapper must record original values and guarantee restoration
+across success/error/signal/timeout. The board remains untested.
+

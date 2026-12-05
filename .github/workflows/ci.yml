@@ -100,6 +100,54 @@ jobs:
             ./cmd/carbide-proxmox-inventory
           readelf -h "$RUNNER_TEMP/carbide-arm64/carbide-proxmox-inventory" | grep -q 'AArch64'
           GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build ./...
+  rk3588-rknpu-offline-tests:
+    name: Offline RKNPU driver regression tests (no hardware)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install host C build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential git python3
+      - name: Fetch immutable GPL driver test source
+        env:
+          DRIVER_COMMIT: a6bcdb120b8a21255c6520f0504a13a5d37b9045
+        run: |
+          git clone --quiet --filter=blob:none --no-checkout \
+            https://github.com/lurenJBD/rk3588-rknn-core.git "$RUNNER_TEMP/rknpu-source"
+          git -C "$RUNNER_TEMP/rknpu-source" fetch --quiet --depth 1 origin "$DRIVER_COMMIT"
+          git -C "$RUNNER_TEMP/rknpu-source" checkout --quiet --detach FETCH_HEAD
+          actual="$(git -C "$RUNNER_TEMP/rknpu-source" rev-parse HEAD)"
+          test "$actual" = "$DRIVER_COMMIT"
+          printf 'RKNPU driver test source: %s\n' "$actual"
+      - name: Run production-helper extraction tests with host sanitizers
+        env:
+          DRIVER_SOURCE: ${{ runner.temp }}/rknpu-source
+          REPORT_DIR: ${{ runner.temp }}/rknpu-offline-report
+        run: |
+          set -euo pipefail
+          mkdir -p "$REPORT_DIR"
+          TEST_SUITE="$DRIVER_SOURCE/test-suite"
+          {
+            python3 "$TEST_SUITE/scripts/test-gem-range-geometry.py" --output "$REPORT_DIR/gem-range"
+            python3 "$TEST_SUITE/scripts/test-gem-token-lifetime.py" --output "$REPORT_DIR/gem-token"
+            SANITIZE=address,undefined python3 "$TEST_SUITE/scripts/test-domain-reclaim.py" "$DRIVER_SOURCE/src/rknpu_iommu.c"
+            python3 "$TEST_SUITE/scripts/test-job-pc-reset-gate.py" "$DRIVER_SOURCE/src/rknpu_job.c"
+            python3 "$TEST_SUITE/scripts/test-job-timeout-publication.py" "$DRIVER_SOURCE/src/rknpu_job.c"
+            SANITIZE=address,undefined python3 "$TEST_SUITE/scripts/test-mmap-import-guard.py" "$DRIVER_SOURCE/src/rknpu_gem.c"
+            python3 "$TEST_SUITE/scripts/test-mem-sync-identity-empty.py" "$DRIVER_SOURCE/src/rknpu_gem.c"
+          } 2>&1 | tee "$REPORT_DIR/offline-driver-tests.log"
+          sha256sum "$REPORT_DIR/offline-driver-tests.log" > "$REPORT_DIR/SHA256SUMS"
+      - name: Retain offline regression report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rk3588-rknpu-offline-tests
+          path: ${{ runner.temp }}/rknpu-offline-report/
+          if-no-files-found: ignore
+          retention-days: 14
+
   rk3588-rknpu-module:
     name: Build pinned GPL RKNPU candidate with MODPOST validation (Linux v6.18)
     runs-on: ubuntu-24.04

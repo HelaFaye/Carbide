@@ -972,3 +972,27 @@ builds upstream v6.18 `vmlinux` from the pinned Armbian config (with debug
 info disabled only for CI resource limits), then runs external-module
 MODPOST without warning suppression. This strengthens symbol validation,
 but it remains upstream v6.18 rather than the exact Armbian patched kernel.
+
+
+#### RKNPU MODPOST and exact-kernel source follow-up
+
+After `make vmlinux`, Linux emits `vmlinux.symvers`, not the external
+module build's `Module.symvers` filename. Use the built-in export table for
+external module MODPOST, but keep its scope explicit: exports from loadable
+in-tree modules are excluded. The next image-compatibility gate is Armbian's
+immutable Linux 6.18.66 commit
+`2c7bb1d0212c23234a9f85123eb7a36eecc76776` plus the pinned framework's 114
+active `rockchip-6.18/series.conf` patches and two root patch files. Do not
+describe a plain upstream v6.18 tag build as the exact Armbian-patched kernel.
+
+
+
+#### NPU physical-test policy
+
+The candidate driver's sample `run-official-demo.sh` sets CPU and NPU
+governors to `performance` without restoring their prior values. Do not run
+it on the target unchanged. A Carbide-owned test wrapper must preserve and
+restore all system settings. Keep Rocket and vendor RKNPU unbound from the
+same NPU nodes simultaneously and retain one NPU owner until concurrency is
+qualified.
+
