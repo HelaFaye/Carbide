@@ -1384,3 +1384,25 @@ full content reconciliation. Reproduce the documented LVM feature probe
 and RRDtool packaging outputs after source retrieval. Also reproduce the
 RRDtool test issues in an isolated sbuild so host-installed librados cannot
 contaminate package contents.
+
+
+## 2026-12-05 — RRDtool pve5 security acceptance gate
+
+The signed artifact's exact PVE changelog states pve5 sets systemd socket
+activation permissions to `0644` and adds a `Breaks` relation for older
+`pmg-api` because its `pmg-smtp-filter` process writes to rrdcached.
+Proxmox PSA-2026-00108-1 (2026-11-26) identifies
+`rrdcached < 1.7.2-4.2+pve5` as allowing local arbitrary-file writes via a
+writable socket and a daemon without a basepath restriction.
+
+When the exact source tree is available, inspect both systemd units and test:
+1. an unprivileged local user cannot connect/write over the socket;
+2. the expected PVE writer still works under the new socket permissions;
+3. daemon write commands cannot escape the configured RRD data directory;
+4. the generated package metadata contains the intended `Breaks` relation
+   and rejects incompatible old `pmg-api`.
+
+Do not assume pve5 itself adds `-B`: its changelog explicitly lists socket
+mode and Breaks; validate `-b`/`-B` and the actual final unit files from the
+complete Proxmox source tree. Keep RRDtool unresolved and blocked until
+pve1–pve5 and final package outputs are reconciled.
