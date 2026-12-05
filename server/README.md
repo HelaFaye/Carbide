@@ -19,6 +19,25 @@ carbide-studio : 127.0.0.1:7870
 carbide-gateway
 ```
 
+## Deployment profiles
+
+Standalone is the default installation. Studio/workbench, control plane,
+worker, gateway and local engine runtimes run on one machine; the local browser
+can use loopback without a second server. Remote clients are optional and must
+use authenticated TLS or a trusted VPN.
+
+Proxmox is optional for mixed-device hosts. Its PVE host retains the kernel
+drivers; minimal worker guests receive only assigned device nodes, runtime
+libraries, model access and worker/engine processes. The management plane runs
+in a separate management guest on the same physical server or on a different
+machine. Do not install Studio in every worker guest.
+
+The current Studio unit is restricted (`--no-jit --no-jobs`, one worker) and
+is not the final full-featured standalone profile. Preserve the workbench's
+supported model, trace, evaluation and job features through separate
+least-privilege workers. Job execution requires explicit owner authorization
+and sandboxing; it must not run inside Studio as root.
+
 ## Service identities and access boundaries
 
 | Service | User / primary group | Additional groups | Device access | Writable data |
@@ -166,3 +185,20 @@ These tests validate gateway logic, linked-host credential handling, service
 identity creation, and target-rootfs directory modes. They do not build the
 mx engine, verify HIP execution, boot an Orange Pi, or qualify the physical
 MI50/RK3588 DMA/coherency path, performance, thermals, or full security model.
+
+
+## Heterogeneous workers
+
+Treat AMD MI50, RK3588 Mali and RK3588 NPU as separate device classes. MI50
+uses its own ROCm/HIP-compatible engine. The NPU needs an RKNPU driver/runtime
+and either converted RKLLM artifacts or a reviewed RKNPU2-compatible engine;
+those are separate model formats and deployment paths. Mali is useful for
+graphics/display, but LLM compute must be measured independently. CPU remains
+a distinct fallback.
+
+Do not give all device nodes to one generic engine process. Use separate
+engine identities and exact device permissions per backend. Report backend,
+runtime/driver versions, model artifact identity, actual operator/layer
+offload, CPU fallback and device utilization. Keep the authenticated gateway
+as the OpenAI-compatible front door; backend administration and PVE lifecycle
+operations use separately scoped management APIs.

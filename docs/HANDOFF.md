@@ -974,23 +974,15 @@ sourceparts paths. Do not treat either cancelled run as validation.
 
 ## 2026-12-05 — combined runtime and dashboard source plan
 
-`scripts/plan-proxmox-dashboard-sources.py` converts every source target in the classic dashboard, console backend and mobile UI manifest into an exact-source-plan fragment by checking each version/repository/commit/subdirectory against the signed Proxmox source map. All dashboard binary outputs are mapped to their producing source package, including non-image outputs that must still be built and retained.
+`scripts/merge-proxmox-source-build-plans.py` now combines the authenticated PVE no-Recommends runtime source plan with the separately authenticated dashboard build-tool source fragment. It verifies the Trixie ARM64 targets and source-only policy, deduplicates identical package/version source records, rejects conflicting commit/origin/changelog metadata, merges binary outputs, and preserves unresolved source entries as blockers.
 
-`scripts/merge-proxmox-source-build-plans.py` combines three inputs: the authenticated PVE no-Recommends runtime plan, the dashboard source fragment, and the separately authenticated dashboard build-tool source fragment. It verifies the Trixie ARM64/source-only policies, deduplicates package/version entries and binary outputs, rejects conflicting commits/origins/changelog metadata, and preserves unresolved origins or dashboard-pin mismatches as blockers.
+The Proxmox snapshot workflow runs this merger after it generates the 52-source runtime plan and the dashboard build-tool inventory, then retains `proxmox-complete-source-build-plan.json` as an artifact. Use this combined plan for exact-version detached worktree preparation and the full Build-Depends inventory; the runtime-only plan alone does not contain `proxmox-biome` or `rust-proxmox-wasm-builder`.
 
-The snapshot workflow retains `proxmox-complete-source-build-plan.json`. Use that combined plan—not the runtime-only 52-source plan—to prepare exact detached worktrees and inventory the complete Build-Depends set for PVE runtime packages, classic/mobile dashboard sources and Proxmox-owned build tools.
-
-Local usage with extracted snapshot files:
+Local usage with the extracted snapshot files:
 
 ```bash
-python3 scripts/plan-proxmox-dashboard-sources.py \
-  --dashboard-plan config/proxmox-dashboard-build-plan.json \
-  --source-map config/proxmox-source-repository-map.json \
-  --output /path/to/proxmox-dashboard-source-build-plan.json
-
 python3 scripts/merge-proxmox-source-build-plans.py \
   --runtime-source-plan /path/to/proxmox-source-build-plan.json \
-  --dashboard-source-plan /path/to/proxmox-dashboard-source-build-plan.json \
   --dashboard-tool-inventory /path/to/proxmox-dashboard-build-tool-sources.json \
   --output /path/to/proxmox-complete-source-build-plan.json
 
@@ -1002,3 +994,70 @@ python3 scripts/prepare-proxmox-build-worktrees.py \
 ```
 
 The merge step does not mark an unresolved build tool as ready. The two devel tool sources remain blocked unless their signed binary `Source` fields and exact upstream changelog/control checks pass. No source package is built by this step.
+
+
+## 2026-12-05 — standalone-first deployment and RK3588 NPU
+
+Branch: `feat/arm64-platform-image-build`.
+Parent head for this docs update: `e129a47b6ffda88b73a540ff25f8f680090dfe9d`.
+PR #1 remains open/draft; do not merge without explicit instruction.
+
+### Product contract
+
+Standalone is default: complete Studio/workbench, control plane, worker,
+gateway and selected engines on one machine. The local browser works on that
+machine; remote clients and a separate controller host are optional.
+
+Proxmox is an optional execution topology for mixed accelerator hosts. Keep
+the full Studio/control plane outside worker guests, but allow a management
+guest on the same physical PVE server or another machine. Do not install the
+full workbench in each LXC or put it into the privileged PVE host OS. The PVE
+dashboard build is a Proxmox-profile artifact, distinct from Carbide Studio.
+Carbide may later integrate PVE lifecycle management through a separate
+least-privilege PVE API identity. Keep the inference gateway inference-only.
+
+The current Studio systemd unit disables JIT/jobs and caps workers; treat it
+as a restricted integration template, not the complete standalone default.
+Preserve supported product features through isolated, authorized workers.
+
+### NPU/Mali research
+
+- Rockchip RKLLM source: `airockchip/rknn-llm` v1.3.1 at
+  `f7390530443bf84f0394255a449d7cbe81e69d1c`. Convert models on a build
+  workstation into target-specific `.rkllm` files; board runs C/C++ runtime.
+  Vendor RK3588 benchmarks are published but are not our measurements.
+- RKNPU2 llama.cpp candidate:
+  `Mojo24x7/rk-llama.cpp` `rknpu2-current` at
+  `712f4de2de8e75f0ce2193779144bee1a4e35447`. Fork, not upstream. Audit
+  full delta/runtime/license/operator support before an immutable pin.
+- Candidate's earlier Mali OpenCL LLM path measured 22-32x slower than CPU
+  on its ROCK 5B+ test setup and was not carried forward. Keep Mali graphics
+  useful; do not assume its compute path helps LLMs.
+- The external candidate's `AGENTS.md` prohibits autonomous contributions;
+  no external repo changes/PRs were made.
+
+### Ordered next actions
+
+1. Review this docs commit and run exact-head CI.
+2. Verify the latest successful signed PVE package snapshot and preserve its
+   artifact/hash; do not conflate source inventory with actual source .deb
+   builds or dashboard artifacts.
+3. Design a full standalone Studio/service profile, replacing the restricted
+   template only after job isolation/authorization exists.
+4. Implement per-device capability discovery for MI50, RKNPU/RKLLM, Mali and
+   CPU. Discover actual RKNPU nodes/permissions/ABI on target.
+5. Build/test RKLLM first or review/pin RKNPU2 if GGUF compatibility is
+   required. Verify nonzero NPU utilization, output correctness, offloaded
+   operators, memory/context, fallback reporting and stable restart.
+6. Benchmark CPU, RKLLM and RKNPU2 under matched conditions. Record model and
+   tokenizer hashes, conversion/calibration provenance, runtime/driver,
+   prompt/context, output quality, TTFT/decode, utilization, power and thermals.
+7. Evaluate Mali graphics/display and any compute path separately.
+8. Implement optional Proxmox workers with host-owned drivers, minimal guest
+   packages, exact device mapping, gateway near the private engine socket and
+   management in a same-host management guest or another machine. Prove safe
+   device sharing; default to exclusive assignment/broker until then.
+9. Finish source-only PVE build DAG, source-build packages, dashboard artifact
+   audit and optional Proxmox host image work.
+
+No NPU/Mali/MI50 physical qualification or Proxmox/dashboard build is claimed.

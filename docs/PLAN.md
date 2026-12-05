@@ -5,6 +5,91 @@ Updated: 2026-12-05
 This plan is the single ordering for the Carbide monorepo. Detailed source-
 component plans remain in their submodules and are not copied here.
 
+## Deployment profiles
+
+### Default: standalone all-in-one
+
+Standalone is the default Carbide product. The complete Studio/workbench,
+control plane, local worker, authenticated inference gateway and selected
+engine runtimes run on one machine. The browser can run on that same machine;
+a different client or separate management machine is optional.
+
+Keep trust boundaries separate despite co-location. Studio is not the engine,
+the worker is not a privileged shell, and the inference gateway is not the
+management API. Preserve separate users, tokens, model/cache paths, runtime
+directories and device permissions. Keep local listeners on loopback by
+default; optional remote clients use authenticated TLS or a trusted VPN.
+
+The current `carbide-studio.service` template disables JIT and jobs and limits
+workers. It is a restricted integration template, not the full standalone
+product profile. The complete standalone profile must retain supported model
+management, tracing, evaluation, orchestration and job features. High-risk
+operations must be delegated to least-privilege workers with owner
+authorization, path/resource limits, cancellation and audit records.
+
+### Optional: Proxmox execution host
+
+Proxmox VE is optional, especially useful when several GPU/NPU devices share a
+physical server and should be isolated into separate LXC worker guests. Keep
+the PVE host focused on virtualization, networking/storage and kernel drivers.
+Do not install the full Carbide workbench or general orchestration stack into
+every worker or the privileged PVE host OS.
+
+Each execution guest should contain only its worker agent, selected backend
+runtime(s), Carbide gateway, read-only model access, private cache and the
+device nodes/libraries needed by its assigned hardware. Keep Studio/control
+outside worker guests. A separate management guest may run on the same
+physical Proxmox machine, or the control plane may live on another machine.
+Neither requires a dedicated remote controller.
+
+The source-built PVE manager/dashboard and console/mobile UI packages belong
+only to this optional Proxmox host profile. They are not Carbide Studio and
+not dependencies of the standalone default. Carbide may integrate PVE
+lifecycle management through a separate least-privilege PVE API credential
+and link to/use the official PVE UI. Never add PVE administration to the
+OpenAI-compatible inference gateway.
+
+## Heterogeneous accelerator backends
+
+Model hardware by actual backend capability, not by a generic GPU flag.
+The AMD MI50, RK3588 Mali GPU, RK3588 NPU and RK3588 CPU are distinct
+resources; do not combine their memory into one pool.
+
+| Resource | Backend family | Intended use |
+| --- | --- | --- |
+| AMD MI50 / gfx906 | ROCm/HIP with a reviewed gfx906 engine; Vulkan/RADV separately qualified | Main high-memory inference and suitable GPU compute |
+| RK3588 NPU | Rockchip RKNPU driver with RKLLM, or reviewed RKNPU2 llama.cpp backend | Small/medium converted LLMs and operations proven on NPU |
+| RK3588 Mali GPU | Mesa graphics/Vulkan/OpenCL as provided by the actual stack | Display/graphics; compute only after workload-specific measurement |
+| RK3588 CPU | Native CPU backend | Control services, orchestration, fallback and suitable CPU workloads |
+
+Rockchip RKLLM converts supported Hugging Face models on a suitable build
+workstation into target-specific `.rkllm` artifacts, then runs them on the
+board through the RKLLM C/C++ runtime. It does not directly load ordinary
+GGUFs. The inspected Rockchip source reference is
+`airockchip/rknn-llm@f7390530443bf84f0394255a449d7cbe81e69d1c` (v1.3.1);
+it is not yet an approved Carbide production pin.
+
+The community `Mojo24x7/rk-llama.cpp` RKNPU2 branch was inspected at
+`712f4de2de8e75f0ce2193779144bee1a4e35447`. It rebases an RKNPU2 backend
+onto a current llama.cpp snapshot and is a promising GGUF route, but remains a
+fork requiring full diff, build, model/operator coverage, runtime provenance
+and licensing review. Do not float its branch. Its own `AGENTS.md` prohibits
+autonomous agent contributions; Carbide's current work is read-only
+evaluation only.
+
+That project's older Mali OpenCL path measured 22-32x slower than CPU on its
+tested ROCK 5B+ setup and was not carried to its current RKNPU2 branch. This
+does not make the Mali GPU useless for graphics/display, nor establish a
+universal result for every Mali workload; it does mean LLM compute should not
+be assumed beneficial without local evidence.
+
+Every backend requires independent device/driver/runtime discovery, supported
+model formats and operators, model artifact hashes, actual device-use
+telemetry, output correctness and measured performance. Report full
+acceleration, partial offload and CPU fallback distinctly. Never silently
+convert model formats or quantization. Discover actual device nodes on the
+target; do not assume an RKNPU node name from documentation alone.
+
 ## Phase 0 — establish the integration repository
 
 **Status: foundation committed.**
@@ -39,9 +124,10 @@ component plans remain in their submodules and are not copied here.
 
 ## Phase 2 — define and implement Carbide serving
 
-**Status: partial — gateway, engine and Studio service templates, linked-host
-credential handling, and service provisioning are implemented; the pinned
-engine binary, ARM64 workbench environment and hardware qualification remain open.**
+**Status: partial — gateway, engine and restricted Studio integration templates,
+linked-host credential handling and service provisioning exist. The complete
+standalone default profile, worker capability service, locked target runtimes,
+engine binary and hardware qualification remain open.**
 
 Implemented in `server/`:
 - Go standard-library gateway, loopback-only default, client bearer-token
@@ -55,6 +141,10 @@ Implemented in `server/`:
   templates; only the engine is granted the configured DRM/KFD device access.
 - Studio uses an independent token and a generated linked-host configuration
   to access the gateway at loopback; it does not launch its own engine.
+- The current Studio unit is explicitly a restricted integration template
+  (`--no-jit`, `--no-jobs`, one worker), not the complete standalone product
+  profile. The default product must preserve supported workbench features
+  with separate worker/job authorization and sandboxing.
 - Add sysusers.d/tmpfiles.d provisioning and regression coverage to ensure
   the gateway and Studio cannot access model files or the engine cache.
 - Main CI run [47023158723](https://github.com/HelaFaye/Carbide/actions/runs/47023158723)
@@ -74,9 +164,11 @@ Remaining:
 
 ## Phase 3 — integrate OmniCortex into the image
 
-**Status: partial.** The source is pinned as a submodule and a separate
-loopback-only Studio service plus linked-host credential adapter are committed;
-the ARM64 Python environment and image packaging are not assembled.
+**Status: partial.** OmniCortex is a pinned submodule and the restricted
+loopback-only Studio service plus linked-host credential adapter are committed.
+The hash-locked ARM64 Python environment and full standalone service profile
+are not assembled. This phase packages Studio for the standalone default;
+the optional Proxmox worker profile intentionally omits Studio.
 
 1. Start with the core/no-PyTorch dependency set from
    `workbench/omnicortex/requirements-core.txt`.
@@ -183,7 +275,14 @@ external-checkout adapter tests and static ARM64 gateway build. The actual
 ROCm prefix and image build still require the maintainer's local x86-64 host.
 
 
-## Phase 6 — Proxmox VE ARM64 source-built host stack
+## Phase 6 — optional Proxmox VE ARM64 source-built host stack
+
+This is an optional deployment profile, not the default Carbide installation.
+The standalone product must remain usable without installing Proxmox VE. The
+PVE host/dashboard packages belong only to the Proxmox host profile; keep
+Studio/control services in a separate management placement and GPU/NPU worker
+guests minimal.
+
 
 **Status: source inventory, safe clone tooling, signed binary-package inventory
 and conservative dependency closure are implemented and passed exact-head CI
@@ -527,23 +626,15 @@ policy.
 
 ## 2026-12-05 — combined runtime and dashboard source plan
 
-`scripts/plan-proxmox-dashboard-sources.py` converts every source target in the classic dashboard, console backend and mobile UI manifest into an exact-source-plan fragment by checking each version/repository/commit/subdirectory against the signed Proxmox source map. All dashboard binary outputs are mapped to their producing source package, including non-image outputs that must still be built and retained.
+`scripts/merge-proxmox-source-build-plans.py` now combines the authenticated PVE no-Recommends runtime source plan with the separately authenticated dashboard build-tool source fragment. It verifies the Trixie ARM64 targets and source-only policy, deduplicates identical package/version source records, rejects conflicting commit/origin/changelog metadata, merges binary outputs, and preserves unresolved source entries as blockers.
 
-`scripts/merge-proxmox-source-build-plans.py` combines three inputs: the authenticated PVE no-Recommends runtime plan, the dashboard source fragment, and the separately authenticated dashboard build-tool source fragment. It verifies the Trixie ARM64/source-only policies, deduplicates package/version entries and binary outputs, rejects conflicting commits/origins/changelog metadata, and preserves unresolved origins or dashboard-pin mismatches as blockers.
+The Proxmox snapshot workflow runs this merger after it generates the 52-source runtime plan and the dashboard build-tool inventory, then retains `proxmox-complete-source-build-plan.json` as an artifact. Use this combined plan for exact-version detached worktree preparation and the full Build-Depends inventory; the runtime-only plan alone does not contain `proxmox-biome` or `rust-proxmox-wasm-builder`.
 
-The snapshot workflow retains `proxmox-complete-source-build-plan.json`. Use that combined plan—not the runtime-only 52-source plan—to prepare exact detached worktrees and inventory the complete Build-Depends set for PVE runtime packages, classic/mobile dashboard sources and Proxmox-owned build tools.
-
-Local usage with extracted snapshot files:
+Local usage with the extracted snapshot files:
 
 ```bash
-python3 scripts/plan-proxmox-dashboard-sources.py \
-  --dashboard-plan config/proxmox-dashboard-build-plan.json \
-  --source-map config/proxmox-source-repository-map.json \
-  --output /path/to/proxmox-dashboard-source-build-plan.json
-
 python3 scripts/merge-proxmox-source-build-plans.py \
   --runtime-source-plan /path/to/proxmox-source-build-plan.json \
-  --dashboard-source-plan /path/to/proxmox-dashboard-source-build-plan.json \
   --dashboard-tool-inventory /path/to/proxmox-dashboard-build-tool-sources.json \
   --output /path/to/proxmox-complete-source-build-plan.json
 
@@ -555,3 +646,102 @@ python3 scripts/prepare-proxmox-build-worktrees.py \
 ```
 
 The merge step does not mark an unresolved build tool as ready. The two devel tool sources remain blocked unless their signed binary `Source` fields and exact upstream changelog/control checks pass. No source package is built by this step.
+
+
+## Phase 7 — standalone default and heterogeneous accelerator workers
+
+**Status: architecture decision recorded; implementation and physical hardware
+qualification not yet started.**
+
+### 7.1 Complete the standalone product profile
+
+1. Keep the current `carbide-studio.service` as a restricted integration
+   template. Design a full-featured standalone profile retaining model
+   management, JIT/model loading where supported, tracing, evaluation, job
+   dispatch and other supported workbench capabilities.
+2. Add a least-privilege local worker/agent contract for discovery, engine
+   lifecycle, telemetry, job execution and capability reporting.
+3. Run jobs through isolated worker processes with owner authorization, path
+   confinement, resource limits, cancellation and audit records. Never run
+   project/model code inside Studio or as root.
+4. Make same-machine local UI access work by default. Keep listeners loopback;
+   support remote browsers/clients through authenticated TLS or VPN without
+   requiring a separate controller host.
+5. Produce distinct manifests for standalone and optional Proxmox
+   host/worker/management profiles.
+
+### 7.2 Accelerator discovery and backend contracts
+
+1. List MI50, RK3588 Mali, RK3588 NPU and CPU as distinct resources with
+   driver/runtime/backend versions, memory, supported formats, operator
+   coverage and health/thermal data where exposed.
+2. Discover actual device nodes and permissions at runtime. Do not assume
+   DRM render-node visibility proves NPU access or hard-code an unverified
+   `/dev/rknpu*` path.
+3. Do not aggregate MI50 VRAM, SoC memory or NPU allocations. If a device is
+   shared by multiple guests, prove safe runtime concurrency first; otherwise
+   use exclusive assignment or a serialized broker.
+4. Add mocked tests for absent/inaccessible devices, runtime mismatch,
+   unsupported quantization, partial offload, CPU fallback and worker restart.
+5. Report fully accelerated, partially offloaded and CPU execution distinctly.
+
+### 7.3 RK3588 NPU LLM evaluation
+
+Two read-only research candidates were verified; neither is approved as a
+Carbide production source pin:
+
+- Rockchip `airockchip/rknn-llm@f7390530443bf84f0394255a449d7cbe81e69d1c`
+  (v1.3.1). The conversion toolkit runs on a build workstation; the board
+  executes target-specific `.rkllm` artifacts through the C/C++ runtime.
+  Vendor-published RK3588 benchmarks include Qwen3 0.6B W8A8 at 32.91 tok/s
+  and Qwen2.5 1.5B W8A8 at 16.69 tok/s (sequence 128/new tokens 64, maximum
+  CPU/NPU frequencies, conversion optimization level 0). These are vendor
+  measurements, not Carbide results.
+- Community `Mojo24x7/rk-llama.cpp`, branch `rknpu2-current`, inspected at
+  `712f4de2de8e75f0ce2193779144bee1a4e35447`. It is a current-upstream
+  llama.cpp fork with an RKNPU2 backend. Its ROCK 5B+ benchmark document
+  reports selected matrix operations on the NPU with other work on CPU.
+  Complete fork-delta, build, operator/model, runtime and license review is
+  required before adoption. Respect its `AGENTS.md`: no autonomous
+  contributions/PRs to that project.
+- The same community project measured its older Mali OpenCL LLM path at
+  22-32x slower than CPU on its test SoC; it was not carried into its current
+  branch. This does not diminish Mali graphics/display use, but LLM compute
+  must show local workload benefit before becoming a backend target.
+
+Next:
+1. Verify target kernel RKNPU driver, firmware and runtime ABI.
+2. Build a selected backend from immutable sources and retain conversion
+   inputs, model/tokenizer hashes, calibration data, quantization, toolchain
+   and binary hashes.
+3. On the physical RK3588, prove nonzero NPU use, correct output, real
+   operator offload, supported context/quantization, memory headroom,
+   cancellation and stable restart.
+4. Compare CPU-only, RKLLM and RKNPU2 under matched prompt/context/output
+   conditions; record TTFT, prompt processing, decode, memory, utilization,
+   power/thermals and output quality.
+5. Evaluate Mali graphics/display separately; test compute only where a real
+   workload outperforms CPU.
+
+### 7.4 Optional Proxmox mixed-accelerator profile
+
+1. Keep kernel drivers on the PVE host and map only verified device nodes and
+   matching runtime access into unprivileged execution guests. VFIO is not
+   assumed on non-coherent RK3588 PCIe.
+2. Use minimal worker guests with no Studio; preserve the gateway/private
+   engine socket boundary.
+3. Support a management guest on the same PVE host or a controller on another
+   machine. Neither location is mandatory.
+4. Use separate least-privilege PVE credentials for lifecycle management.
+   Future Carbide PVE integration can use/link the official source-built
+   dashboard/API without expanding the inference gateway.
+5. Build and audit PVE manager, widget toolkit/themes, translations/help,
+   xterm/noVNC console, terminal proxy and mobile PWA from reviewed sources
+   for the Proxmox profile only.
+6. Qualify device mapping, guest restart, concurrent-access policy, mixed
+   MI50+NPU workload, thermals and sustained operation.
+
+**Evidence boundary:** source inspection proves that RKLLM and a community
+RKNPU2 llama.cpp backend exist and publish RK3588 measurements. It does not
+prove either runtime works on the maintainer's exact board/kernel/LXC or mixed
+MI50/NPU setup. No hardware qualification is claimed by this plan update.

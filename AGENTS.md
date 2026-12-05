@@ -37,6 +37,17 @@ security policy, and qualification.
 - OmniCortex Studio is not the inference engine. The serving backend is a
   separately pinned llama.cpp-compatible implementation; Carbide owns the
   policy around its process and API.
+- Standalone is the default Carbide product profile. The local control plane,
+  Studio/workbench and execution workers can run on the same machine; a
+  separate management server is optional.
+- Proxmox VE is an optional execution-host profile for mixed/pooled devices.
+  Keep the management plane outside GPU worker guests; it may run on the same
+  physical PVE host in a separate management guest or on another machine.
+  Do not install the complete workbench into every worker or the PVE host OS.
+- Treat RK3588 Mali, RK3588 RKNPU and AMD MI50 as distinct accelerator
+  backends. Do not infer NPU support from Mali/DRM/Vulkan detection or assume
+  unified memory, interchangeable model formats, or transparent cross-device
+  placement. Schedule only on verified backend/model capabilities.
 
 ## 3. Security invariants
 
@@ -72,6 +83,12 @@ security policy, and qualification.
 - Vulkan/RADV is a bring-up/fallback path. HIP on gfx906 requires an explicitly
   compatible ROCm build and an MI50 runtime qualification. Do not infer HIP
   support from an x86 CPU build, ARM64 compile, or image assembly.
+- RK3588 Mali graphics/compute and Rockchip RKNPU/RKLLM are independent
+  drivers/runtimes. RKLLM converted artifacts and RKNPU2 GGUF artifacts need
+  separate provenance and capability checks. NPU inference remains
+  experimental until a physical board test proves actual NPU use and correct
+  output. Mali LLM offload must be justified by measured benefit, not device
+  enumeration.
 - Check BAR sizing, firmware, PCIe link, driver probe, KFD, render nodes, and
   device permissions separately. A 32 GiB GPU does not imply that its BAR fits
   the RK3588 PCIe aperture.
@@ -97,6 +114,10 @@ security policy, and qualification.
   device rules, model/cache paths, API bind/auth defaults, and absence of
   secrets.
 - A reproducible image build is not a physical boot or runtime qualification.
+- Maintain a complete default standalone product profile and a separate
+  optional Proxmox profile. The source-built Proxmox VE dashboard belongs to
+  the Proxmox profile; it is not a dependency of the standalone image or each
+  worker guest.
 
 ## 6. Engineering and CI discipline
 

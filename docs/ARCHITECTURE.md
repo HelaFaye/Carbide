@@ -25,6 +25,91 @@ maintainer instructions, tests, and release processes remain authoritative for
 changes inside those source projects. Carbide owns the cross-component
 contracts and the final assembled product.
 
+## Deployment profiles
+
+### Default: standalone all-in-one
+
+Standalone is the default Carbide product. The complete Studio/workbench,
+control plane, local worker, authenticated inference gateway and selected
+engine runtimes run on one machine. The browser can run on that same machine;
+a different client or separate management machine is optional.
+
+Keep trust boundaries separate despite co-location. Studio is not the engine,
+the worker is not a privileged shell, and the inference gateway is not the
+management API. Preserve separate users, tokens, model/cache paths, runtime
+directories and device permissions. Keep local listeners on loopback by
+default; optional remote clients use authenticated TLS or a trusted VPN.
+
+The current `carbide-studio.service` template disables JIT and jobs and limits
+workers. It is a restricted integration template, not the full standalone
+product profile. The complete standalone profile must retain supported model
+management, tracing, evaluation, orchestration and job features. High-risk
+operations must be delegated to least-privilege workers with owner
+authorization, path/resource limits, cancellation and audit records.
+
+### Optional: Proxmox execution host
+
+Proxmox VE is optional, especially useful when several GPU/NPU devices share a
+physical server and should be isolated into separate LXC worker guests. Keep
+the PVE host focused on virtualization, networking/storage and kernel drivers.
+Do not install the full Carbide workbench or general orchestration stack into
+every worker or the privileged PVE host OS.
+
+Each execution guest should contain only its worker agent, selected backend
+runtime(s), Carbide gateway, read-only model access, private cache and the
+device nodes/libraries needed by its assigned hardware. Keep Studio/control
+outside worker guests. A separate management guest may run on the same
+physical Proxmox machine, or the control plane may live on another machine.
+Neither requires a dedicated remote controller.
+
+The source-built PVE manager/dashboard and console/mobile UI packages belong
+only to this optional Proxmox host profile. They are not Carbide Studio and
+not dependencies of the standalone default. Carbide may integrate PVE
+lifecycle management through a separate least-privilege PVE API credential
+and link to/use the official PVE UI. Never add PVE administration to the
+OpenAI-compatible inference gateway.
+
+## Heterogeneous accelerator backends
+
+Model hardware by actual backend capability, not by a generic GPU flag.
+The AMD MI50, RK3588 Mali GPU, RK3588 NPU and RK3588 CPU are distinct
+resources; do not combine their memory into one pool.
+
+| Resource | Backend family | Intended use |
+| --- | --- | --- |
+| AMD MI50 / gfx906 | ROCm/HIP with a reviewed gfx906 engine; Vulkan/RADV separately qualified | Main high-memory inference and suitable GPU compute |
+| RK3588 NPU | Rockchip RKNPU driver with RKLLM, or reviewed RKNPU2 llama.cpp backend | Small/medium converted LLMs and operations proven on NPU |
+| RK3588 Mali GPU | Mesa graphics/Vulkan/OpenCL as provided by the actual stack | Display/graphics; compute only after workload-specific measurement |
+| RK3588 CPU | Native CPU backend | Control services, orchestration, fallback and suitable CPU workloads |
+
+Rockchip RKLLM converts supported Hugging Face models on a suitable build
+workstation into target-specific `.rkllm` artifacts, then runs them on the
+board through the RKLLM C/C++ runtime. It does not directly load ordinary
+GGUFs. The inspected Rockchip source reference is
+`airockchip/rknn-llm@f7390530443bf84f0394255a449d7cbe81e69d1c` (v1.3.1);
+it is not yet an approved Carbide production pin.
+
+The community `Mojo24x7/rk-llama.cpp` RKNPU2 branch was inspected at
+`712f4de2de8e75f0ce2193779144bee1a4e35447`. It rebases an RKNPU2 backend
+onto a current llama.cpp snapshot and is a promising GGUF route, but remains a
+fork requiring full diff, build, model/operator coverage, runtime provenance
+and licensing review. Do not float its branch. Its own `AGENTS.md` prohibits
+autonomous agent contributions; Carbide's current work is read-only
+evaluation only.
+
+That project's older Mali OpenCL path measured 22-32x slower than CPU on its
+tested ROCK 5B+ setup and was not carried to its current RKNPU2 branch. This
+does not make the Mali GPU useless for graphics/display, nor establish a
+universal result for every Mali workload; it does mean LLM compute should not
+be assumed beneficial without local evidence.
+
+Every backend requires independent device/driver/runtime discovery, supported
+model formats and operators, model artifact hashes, actual device-use
+telemetry, output correctness and measured performance. Report full
+acceleration, partial offload and CPU fallback distinctly. Never silently
+convert model formats or quantization. Discover actual device nodes on the
+target; do not assume an RKNPU node name from documentation alone.
+
 ## Runtime layers
 
 ### 1. Board and operating system
@@ -92,24 +177,35 @@ compatible endpoint. Its own Studio API and model-management features must
 remain behind their own authentication/TLS policy and must not be conflated
 with the Carbide inference API.
 
-The image integration should begin with the no-PyTorch/core workbench path.
-The Studio process must remain a third, distinct security principal: it does
-not join the API socket group or model-read group, and it does not receive
-GPU device access.
-GPU inference is provided by the dedicated engine process; this does not
-justify installing PyTorch, bitsandbytes, training stacks, or optional research
-dependencies into the base serving image. Add those only as a separately
-sized, explicitly selected image feature.
+The default standalone image includes the complete no-PyTorch/core Studio
+workbench, local control plane and worker integration. Studio remains a third,
+distinct security principal: it does not join the API socket group or model-read
+group, and it does not receive GPU device access. The worker and per-backend
+engine processes receive only the device permissions they need. The current
+Studio unit's `--no-jit --no-jobs` restrictions are a constrained integration
+template, not the final default standalone feature set. Preserve supported
+model, trace, evaluation and job workflows behind authorization and isolation.
+PyTorch, bitsandbytes, training and optional research dependencies remain
+separately selected features rather than automatic inference dependencies.
 
 ### 5. Image composition
 
-Carbide's image layer will combine:
-- a pinned Armbian framework and board configuration;
-- the platform's kernel, U-Boot, firmware, and device-access inputs;
-- the pinned Carbide server and engine;
-- the pinned OmniCortex workbench and its locked runtime dependencies;
-- systemd units, tmpfiles/sysctl/udev rules, and default configuration;
-- a release manifest and checksums.
+Carbide's image layer will combine profile-specific inputs:
+- **Standalone default:** pinned OS/platform base, required board drivers,
+  Carbide gateway, selected engine backends, full local Studio/workbench,
+  worker integration and locked dependencies.
+- **Optional Proxmox host:** Armbian/kernel/firmware plus reviewed source-built
+  PVE runtime and dashboard packages; retain the platform kernel and do not
+  fall back to prebuilt Proxmox packages.
+- **Optional Proxmox worker guest:** only worker agent, assigned backend
+  runtimes, gateway, model access and exact devices/libraries; no Studio.
+- **Optional management guest/client:** Studio/control plane without GPU
+  device access or privileged PVE-host authority.
+- profile-specific systemd units, tmpfiles/sysctl/udev policy, release
+  manifests and checksums.
+
+The standalone and Proxmox profiles must be independently installable and
+validated. The default standalone product must not depend on PVE packages.
 
 Build-time installation must not rely on a user's home directory or on
 untracked files in the build host. The root filesystem must be audited after

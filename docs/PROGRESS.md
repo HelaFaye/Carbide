@@ -953,23 +953,15 @@ exact-head CI result yet. No Proxmox/dashboard package has been built.
 
 ## 2026-12-05 — combined runtime and dashboard source plan
 
-`scripts/plan-proxmox-dashboard-sources.py` converts every source target in the classic dashboard, console backend and mobile UI manifest into an exact-source-plan fragment by checking each version/repository/commit/subdirectory against the signed Proxmox source map. All dashboard binary outputs are mapped to their producing source package, including non-image outputs that must still be built and retained.
+`scripts/merge-proxmox-source-build-plans.py` now combines the authenticated PVE no-Recommends runtime source plan with the separately authenticated dashboard build-tool source fragment. It verifies the Trixie ARM64 targets and source-only policy, deduplicates identical package/version source records, rejects conflicting commit/origin/changelog metadata, merges binary outputs, and preserves unresolved source entries as blockers.
 
-`scripts/merge-proxmox-source-build-plans.py` combines three inputs: the authenticated PVE no-Recommends runtime plan, the dashboard source fragment, and the separately authenticated dashboard build-tool source fragment. It verifies the Trixie ARM64/source-only policies, deduplicates package/version entries and binary outputs, rejects conflicting commits/origins/changelog metadata, and preserves unresolved origins or dashboard-pin mismatches as blockers.
+The Proxmox snapshot workflow runs this merger after it generates the 52-source runtime plan and the dashboard build-tool inventory, then retains `proxmox-complete-source-build-plan.json` as an artifact. Use this combined plan for exact-version detached worktree preparation and the full Build-Depends inventory; the runtime-only plan alone does not contain `proxmox-biome` or `rust-proxmox-wasm-builder`.
 
-The snapshot workflow retains `proxmox-complete-source-build-plan.json`. Use that combined plan—not the runtime-only 52-source plan—to prepare exact detached worktrees and inventory the complete Build-Depends set for PVE runtime packages, classic/mobile dashboard sources and Proxmox-owned build tools.
-
-Local usage with extracted snapshot files:
+Local usage with the extracted snapshot files:
 
 ```bash
-python3 scripts/plan-proxmox-dashboard-sources.py \
-  --dashboard-plan config/proxmox-dashboard-build-plan.json \
-  --source-map config/proxmox-source-repository-map.json \
-  --output /path/to/proxmox-dashboard-source-build-plan.json
-
 python3 scripts/merge-proxmox-source-build-plans.py \
   --runtime-source-plan /path/to/proxmox-source-build-plan.json \
-  --dashboard-source-plan /path/to/proxmox-dashboard-source-build-plan.json \
   --dashboard-tool-inventory /path/to/proxmox-dashboard-build-tool-sources.json \
   --output /path/to/proxmox-complete-source-build-plan.json
 
@@ -981,3 +973,60 @@ python3 scripts/prepare-proxmox-build-worktrees.py \
 ```
 
 The merge step does not mark an unresolved build tool as ready. The two devel tool sources remain blocked unless their signed binary `Source` fields and exact upstream changelog/control checks pass. No source package is built by this step.
+
+
+## 2026-12-05 — standalone-first deployment and RK3588 accelerator research
+
+Feature branch: `feat/arm64-platform-image-build`.
+Parent head before this documentation commit: `e129a47b6ffda88b73a540ff25f8f680090dfe9d`.
+
+Pinned gitlinks unchanged:
+- MI50 platform: `5e3a328d34dfed43a975381967cc2d2a59d57e16`.
+- OmniCortex: `c310dbcb5194d4208024ae04e85b53da75ee555b`.
+
+**Deployment decision:** standalone is the default complete product. Studio,
+control plane, local worker, gateway and selected engines run on one machine;
+the browser may be on that same machine. Another client/controller machine is
+optional. Proxmox is an optional topology for mixing/isolation of multiple
+GPU/NPU devices on one physical host. Control/Studio stays outside execution
+guests but may run in a separate management guest on the same PVE host or on
+another machine. PVE host/dashboard packages are not standalone dependencies.
+
+The current `carbide-studio.service` is restricted
+(`--no-jit --no-jobs --max-workers=1`) and is not the final full-featured
+standalone service profile. Preserve model management, evaluation, tracing,
+orchestration and job capabilities with isolated workers, authorization and
+sandboxing.
+
+### RK3588 NPU/Mali source findings
+
+- Rockchip `airockchip/rknn-llm` commit
+  `f7390530443bf84f0394255a449d7cbe81e69d1c`, release v1.3.1: model
+  conversion on a build workstation into target `.rkllm` files; board runtime
+  uses Rockchip's C/C++ API. Vendor docs list RK3588 support and publish small
+  model results. Example vendor data: Qwen3 0.6B W8A8 32.91 tok/s and Qwen2.5
+  1.5B W8A8 16.69 tok/s under maximum CPU/NPU frequencies, sequence 128,
+  64 new tokens. Not our measurements.
+- `Mojo24x7/rk-llama.cpp` branch `rknpu2-current` inspected at
+  `712f4de2de8e75f0ce2193779144bee1a4e35447`: community current-upstream
+  llama.cpp fork with RKNPU2 backend and vendored runtime. Its ROCK 5B+ bench
+  says selected matmul ops execute on NPU, with other operations on CPU.
+  Candidate only; complete diff, build, runtime, operator coverage, source
+  provenance and license audit required before pinning.
+- Its root `AGENTS.md` prohibits autonomous contributions/PRs. No code,
+  commit or PR was made to that upstream.
+- The community branch's earlier Mali OpenCL LLM enablement measured 22-32x
+  slower than CPU on its test board and was not carried forward. This is not
+  evidence against Mali graphics/display use; it is a reason not to schedule
+  LLM compute there without our own measured benefit.
+
+Architecture target: MI50 HIP, RK3588 RKNPU/RKLLM, Mali graphics/optional
+benchmarked compute and CPU are separate backends. No unified memory or
+transparent model-format conversion/offload is assumed. Routing must report
+full acceleration, partial offload or CPU fallback.
+
+No RKLLM/RKNPU2 runtime was built or tested; no NPU device node/ABI has been
+validated on our target; no Mali compute experiment, Orange Pi boot, MI50 HIP
+run or physical mixed-device qualification is claimed. No Proxmox source
+package/dashboard artifact has yet been produced.
+

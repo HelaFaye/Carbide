@@ -5,6 +5,31 @@ base into a Carbide image. The platform builder remains in the
 `platform/mi50-arm` submodule; this repository intentionally uses a small
 adapter rather than copying its Armbian/ROCm build scripts.
 
+## Product image profiles
+
+The finished **standalone Carbide image is the default product**. It must
+include the full local Studio/workbench and control plane, worker integration,
+authenticated gateway and selected hardware-specific engine/runtime set.
+The current MI50 platform builder emits only a platform base; it is not yet a
+complete standalone Carbide image.
+
+The optional **Proxmox host profile** adds reviewed source-built PVE runtime
+and Proxmox web dashboard packages for an Armbian-based PVE host. Keep kernel,
+firmware and driver ownership with the platform integration. Do not replace
+the Armbian kernel with Proxmox's kernel or install prebuilt Proxmox .debs as
+a fallback. Classic dashboard, widget toolkit, translations/help, noVNC/xterm
+console and mobile PWA remain explicit source-build/artifact-audit targets.
+
+The optional **Proxmox worker guest profile** is smaller: worker agent,
+assigned inference backends, gateway, model access and exact runtime
+libraries/device nodes only. It does not install Studio. A separate management
+guest may run on the same physical PVE host, or Studio may live on another
+machine; neither requires a dedicated separate server.
+
+The standalone image must not depend on PVE packages, PVE API credentials or
+a Proxmox host. Conversely, a Proxmox worker guest must not carry the full
+workbench dependency tree merely to keep management features available.
+
 ## Build the current platform base
 
 The default source is the pinned `platform/mi50-arm` submodule:
