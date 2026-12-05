@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+"""Clone the reviewed Proxmox GitHub source candidates into a separate workspace.
+
+This intentionally does not fork, push, fetch, reset, or modify existing
+checkouts. The generated manifest records the exact source commits cloned.
+"""
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+from typing import Any
+
+SOURCE_REPOSITORIES = (
+    "pve-manager",
+    "pve-cluster",
+    "pve-common",
+    "pve-access-control",
+    "pve-storage",
+    "pve-http-server",
+    "pve-guest-common",
+    "pve-network",
+    "pve-ha-manager",
+    "pve-apiclient",
+    "pve-container",
+    "qemu-server",
+    "pve-qemu",
+    "pve-firewall",
+    "proxmox-firewall",
+    "lxc",
+    "pve-lxc-syscalld",
+    "pve-edk2-firmware",
+    "proxmox-backup-qemu",
+    "pxar",
+    "proxmox-widget-toolkit",
+    "pve-yew-mobile-gui",
+    "pve-xtermjs",
+    "pve-docs",
+    "proxmox-i18n",
+    "proxmox-yew-widget-toolkit",
+    "proxmox-rs",
+    "proxmox-perl-rs",
+    "perlmod-rs",
+    "proxmox-websocket-tunnel",
+    "proxmox-mail-forward",
+    "spiceterm",
+    "vncterm",
+)
+
+RECURSIVE_SUBMODULE_REPOSITORIES = {"pve-qemu"}
+MANIFEST_NAME = "proxmox-source-manifest.json"
+
+
+class CloneError(RuntimeError):
+    """An unsafe or unsuccessful source checkout operation."""
+
+
+def source_url(name: str) -> str:
+    if name not in SOURCE_REPOSITORIES:
+        raise CloneError(f"Unknown Proxmox source candidate: {name}")
+    return f"https://github.com/proxmox/{name}.git"
+
+
+def canonical_git_url(url: str) -> str:
+    value = url.strip()
+    if value.startswith("git@github.com:"):
+        value = "https://github.com/" + value.removeprefix("git@github.com:")
+    if value.endswith(".git"):
+        value = value[:-4]
+    return value.rstrip("/").lower()
+
+
+def run_git(args: list[str], *, cwd: Path | None = None,
+            check: bool = True) -> subprocess.CompletedProcess[str]:
+    result = subprocess.run(
+        ["git", *args],
+        cwd=cwd,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    if check and result.returncode:
+        detail = result.stderr.strip() or result.stdout.strip()
+        raise CloneError(f"git {' '.join(args)} failed: {detail}")
+    return result
+
+
+def clone_command(name: str, destination: Path) -> list[str]:
+    args = ["clone"]
+    if name in RECURSIVE_SUBMODULE_REPOSITORIES:
+        args.append("--recurse-submodules")
+    args.extend(["--", source_url(name), str(destination)])
+    return args
+
+
+def inspect_checkout(path: Path, name: str) -> dict[str, Any]:
+    if path.is_symlink() or not path.is_dir():
+        raise CloneError(f"Checkout path is not a normal directory: {path}")
+    inside = run_git(["rev-parse", "--is-inside-work-tree"], cwd=path)
+    if inside.stdout.strip() != "true":
+        raise CloneError(f"Existing path is not a Git checkout: {path}")
+
+    origin_result = run_git(["remote", "get-url", "origin"], cwd=path)
+    origin = origin_result.stdout.strip()
+    expected = source_url(name)
+    if canonical_git_url(origin) != canonical_git_url(expected):
+        raise CloneError(
+            f"{path} has origin {origin!r}, expected upstream {expected!r}; "
+            "refusing to reuse or rewrite it"
+        )
+
+    commit = run_git(["rev-parse", "HEAD"], cwd=path).stdout.strip()
+    branch_result = run_git(
+        ["symbolic-ref", "--quiet", "--short", "HEAD"], cwd=path, check=False
+    )
+    branch = branch_result.stdout.strip() if branch_result.returncode == 0 else None
+    dirty = bool(run_git(
+        ["status", "--porcelain", "--untracked-files=all"], cwd=path
+    ).stdout.strip())
+
+    submodules: list[dict[str, str]] = []
+    if name in RECURSIVE_SUBMODULE_REPOSITORIES:
+        status = run_git(["submodule", "status", "--recursive"], cwd=path)
+        lines = [line for line in status.stdout.splitlines() if line.strip()]
+        if not lines or any(line[0] in "-+U" for line in lines):
+            raise CloneError(
+                f"{name} has an uninitialized, mismatched, or conflicted submodule; "
+                "inspect it manually rather than changing an existing checkout"
+            )
+        qemu_path = path / "qemu"
+        qemu_commit = run_git(["rev-parse", "HEAD"], cwd=qemu_path).stdout.strip()
+        qemu_origin = run_git(
+            ["remote", "get-url", "origin"], cwd=qemu_path
+        ).stdout.strip()
+        expected_qemu = "https://github.com/proxmox/mirror_qemu.git"
+        if canonical_git_url(qemu_origin) != canonical_git_url(expected_qemu):
+            raise CloneError(
+                f"pve-qemu/qemu origin is {qemu_origin!r}, expected "
+                f"{expected_qemu!r}; refusing to rewrite the nested remote"
+            )
+        submodules.append({
+            "path": "qemu",
+            "origin": qemu_origin,
+            "commit": qemu_commit,
+        })
+
+    return {
+        "repository": f"proxmox/{name}",
+        "path": str(path),
+        "origin": origin,
+        "commit": commit,
+        "branch": branch,
+        "dirty": dirty,
+        "submodules": submodules,
+    }
+
+
+def clone_source(name: str, workspace: Path) -> dict[str, Any]:
+    target = workspace / name
+    if target.exists() or target.is_symlink():
+        print(f"  reuse existing checkout (no fetch/update): {target}")
+        return inspect_checkout(target, name)
+
+    staging_root = Path(tempfile.mkdtemp(prefix=f".{name}.clone-", dir=workspace))
+    staged_checkout = staging_root / name
+    try:
+        command = clone_command(name, staged_checkout)
+        result = subprocess.run(
+            ["git", *command],
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+        if result.returncode:
+            detail = result.stderr.strip() or result.stdout.strip()
+            raise CloneError(f"clone failed for proxmox/{name}: {detail}")
+        record = inspect_checkout(staged_checkout, name)
+        os.replace(staged_checkout, target)
+        record["path"] = str(target)
+        return record
+    finally:
+        shutil.rmtree(staging_root, ignore_errors=True)
+
+
+def write_manifest(workspace: Path, records: dict[str, Any],
+                   errors: dict[str, str]) -> Path:
+    destination = workspace / MANIFEST_NAME
+    payload = {
+        "schema_version": 1,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "upstream_organization": "https://github.com/proxmox",
+        "workspace": str(workspace),
+        "selection_note": (
+            "The 33 initial GitHub source candidates from Carbide's inventory. "
+            "This is not yet a closed or mutually compatible PVE 9.2 source set."
+        ),
+        "sources": records,
+        "errors": errors,
+        "not_cloned_pending_source_resolution": [
+            "proxmox-backup",
+            "proxmox-termproxy",
+            "proxmox-mini-journalreader",
+            "novnc-pve",
+        ],
+    }
+    temporary = destination.with_suffix(destination.suffix + ".tmp")
+    temporary.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n",
+                         encoding="utf-8")
+    os.replace(temporary, destination)
+    return destination
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--destination",
+        required=True,
+        type=Path,
+        help="directory on a large local volume; clones are created beneath it",
+    )
+    parser.add_argument(
+        "--repos",
+        nargs="+",
+        choices=SOURCE_REPOSITORIES,
+        help="optional subset; defaults to all 33 inventory candidates",
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true",
+        help="show clone destinations without creating or modifying anything",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    workspace = args.destination.expanduser().resolve()
+    selected = args.repos or list(SOURCE_REPOSITORIES)
+
+    if args.dry_run:
+        print(f"Workspace: {workspace}")
+        for index, name in enumerate(selected, start=1):
+            suffix = " (recursive submodules)" if name in RECURSIVE_SUBMODULE_REPOSITORIES else ""
+            print(f"{index:02d}/{len(selected):02d} {source_url(name)} -> {workspace / name}{suffix}")
+        return 0
+
+    workspace.mkdir(parents=True, exist_ok=True)
+    free_bytes = shutil.disk_usage(workspace).free
+    print(f"Workspace: {workspace}")
+    print(f"Free space before cloning: {free_bytes:,} bytes")
+
+    records: dict[str, Any] = {}
+    errors: dict[str, str] = {}
+    for index, name in enumerate(selected, start=1):
+        print(f"[{index}/{len(selected)}] proxmox/{name}")
+        try:
+            record = clone_source(name, workspace)
+            records[name] = record
+            print(f"  HEAD {record['commit']}")
+            if record["dirty"]:
+                print("  WARNING: checkout contains local modifications")
+            for submodule in record["submodules"]:
+                print(f"  submodule {submodule['path']} {submodule['commit']}")
+        except (CloneError, OSError) as exc:
+            errors[name] = str(exc)
+            print(f"  ERROR: {exc}", file=sys.stderr)
+
+    manifest = write_manifest(workspace, records, errors)
+    print(f"Manifest: {manifest}")
+    print(f"Successful checkouts: {len(records)}/{len(selected)}")
+    if errors:
+        print("Failed repositories: " + ", ".join(errors), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
