@@ -166,6 +166,8 @@ def fetch_https(url: str) -> bytes:
         with urlopen(request, timeout=60) as response:
             if response.status != 200:
                 raise InventoryError(f"HTTP {response.status}: {url}")
+            if not response.geturl().startswith("https://"):
+                raise InventoryError(f"metadata request was redirected away from HTTPS: {url}")
             return response.read()
     except (URLError, TimeoutError, OSError) as exc:
         raise InventoryError(f"fetch failed for {url}: {exc}") from exc
@@ -218,8 +220,13 @@ def build_inventory(*, keyring: Path, output_dir: Path,
     output_dir.mkdir(parents=True, exist_ok=True)
     inrelease_bytes = fetch_https(inrelease_url)
     inrelease_path = output_dir / "InRelease"
+    verification_path = output_dir / ".InRelease.verify.tmp"
+    write_atomic(verification_path, inrelease_bytes)
+    try:
+        verify_inrelease(verification_path, keyring)
+    finally:
+        verification_path.unlink(missing_ok=True)
     write_atomic(inrelease_path, inrelease_bytes)
-    verify_inrelease(inrelease_path, keyring)
 
     try:
         signed_text = inrelease_bytes.decode("utf-8")
