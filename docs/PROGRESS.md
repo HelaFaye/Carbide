@@ -1306,3 +1306,45 @@ check without requiring hardware.
 The helper has not been run on the physical board. No kernel driver, runtime,
 model or accelerator backend was added to the image. No NPU inference,
 correctness, throughput, power or thermal qualification is claimed.
+
+
+## 2026-12-05 — expanded TPM source patch map
+
+The upstream history review now identifies an expanded candidate patch set for
+the two TPM sources. Details and full SHAs are in
+`docs/PROXMOX-SOURCES.md`.
+
+For `libtpms 0.10.2+pve1`, exact candidates now include:
+- `29165b530070de264d9659c87111812c4f994663`: remove incomplete NVRAM
+  restoration in `TPM2_ValidateState`;
+- `06b700260103747e1d593581d69327ff2848b498`: bounds checks against
+  illegal buffer access;
+- `07fdef62f6fc1721f863f257138a329fc4057ee3`: 32 KiB runtime profile
+  cap;
+- `083321663c04180f3860c25a6501ad75c0bf2189`: bound unmarshalled array
+  sizes;
+- `4f590ef9cc7b711636eb8726d4e474ec42bd9576`: reject zero-sized
+  unmarshalled arrays;
+- `9fe2092424f3a9ab672afe9a13ebb0f5b646f99a`: clear partially restored
+  objects after unmarshal failure;
+- `115e82df31b06e6ffbd72994f7270e0fd65a5801`: validate hash-context
+  fields;
+- `95b0f1d946a7779ad2cb86693ce1a1e0617c3db1`: validate orderly RAM-entry
+  sizes;
+- previously recorded exact candidates for CBC input, hierarchy clear,
+  negotiated response limits and both CVEs.
+
+The upstream `903b831f13510d4a9a3a1b635decfd30f657eea3` committer
+timestamp is 2026-10-21, after the PVE pve1 changelog timestamp on
+2026-10-20. Do not attribute it to pve1; check a later PVE revision.
+
+For `swtpm 0.10.2+pve1`, five upstream header-validation commits are
+identified and all predate the PVE 2026-10-20 pve1 changelog. The handover
+fix `ae67c413023bd0e1ce427eed6d741df0d36f702f` and test
+`2c0800e847b58d1f9b00618f9c456089b1bb6652` were committed upstream later
+on 2026-11-12 than the PVE pve2 changelog time that day. They are strong
+pve3 candidates because pve3 (2026-11-18) explicitly follows the revised
+upstream fix; they are not treated as exact pve2 commits.
+
+These are upstream patch candidates, not verified inclusion in PVE source.
+No source map status changed and both packages remain blocked.
