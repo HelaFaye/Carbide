@@ -78,9 +78,9 @@ main() {
   )
 
   if [[ "$MODE" == "dry-run" ]]; then
-    printf 'Dry run: %d initial source forks would be checked/created under HelaFaye.\n' "\${#REPOS[@]}"
+    printf 'Dry run: %d initial source forks would be checked/created under HelaFaye.\n' "${#REPOS[@]}"
     printf '%s\n' "No GitHub changes will be made. Run with --apply after reviewing docs/PROXMOX-SOURCE-FORKS.md."
-    for name in "\${REPOS[@]}"; do
+    for name in "${REPOS[@]}"; do
       printf '  proxmox/%s -> HelaFaye/%s\n' "$name" "$name"
     done
     return 0
@@ -98,11 +98,11 @@ main() {
 
   LOGIN="$(gh api user --jq '.login' 2>/dev/null)"
   if [[ "$LOGIN" != "HelaFaye" ]]; then
-    printf 'ERROR: authenticated GitHub user is %s, expected HelaFaye.\n' "\${LOGIN:-<unknown>}" >&2
+    printf 'ERROR: authenticated GitHub user is %s, expected HelaFaye.\n' "${LOGIN:-<unknown>}" >&2
     return 1
   fi
 
-  for name in "\${REPOS[@]}"; do
+  for name in "${REPOS[@]}"; do
     SOURCE="proxmox/$name"
     TARGET="HelaFaye/$name"
 
@@ -125,7 +125,7 @@ main() {
         printf 'CREATED: %s\n' "$TARGET"
         CREATED=$((CREATED + 1))
       else
-        printf 'ERROR: could not verify %s parent (reported: %s)\n' "$TARGET" "\${PARENT:-<none>}" >&2
+        printf 'ERROR: could not verify %s parent (reported: %s)\n' "$TARGET" "${PARENT:-<none>}" >&2
         FAILURES=$((FAILURES + 1))
       fi
     else
