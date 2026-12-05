@@ -221,5 +221,34 @@ class NPUProbeTests(unittest.TestCase):
                 hashlib.sha256(library_bytes).hexdigest(),
             )
 
+
+
+    def test_runtime_search_root_symlink_is_resolved_inside_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            library_bytes = b"symlinked Rockchip SDK fixture"
+            sdk_library = root / "vendor-sdk/rknn/runtime/aarch64/librknnrt.so"
+            write(sdk_library, library_bytes)
+
+            search_link = root / "opt/rockchip"
+            search_link.parent.mkdir(parents=True, exist_ok=True)
+            search_link.symlink_to(
+                os.path.relpath(sdk_library.parent, search_link.parent),
+                target_is_directory=True,
+            )
+
+            report = MODULE.collect(root)
+            libraries = report["userspace_runtimes"]["libraries"]
+            self.assertEqual(len(libraries), 1)
+            self.assertEqual(libraries[0]["runtime"], "rknn")
+            self.assertEqual(
+                libraries[0]["resolved_path"],
+                "vendor-sdk/rknn/runtime/aarch64/librknnrt.so",
+            )
+            self.assertEqual(
+                libraries[0]["sha256"],
+                hashlib.sha256(library_bytes).hexdigest(),
+            )
+
 if __name__ == "__main__":
     unittest.main()

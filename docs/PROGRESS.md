@@ -1414,3 +1414,23 @@ No Orange Pi 5 Plus probe output has been supplied. No runtime ABI,
 inference, numerical correctness, performance, power, thermal or NPU
 concurrency result is claimed. The new probe change requires exact-head CI
 verification; actual hardware qualification remains a separate gate.
+
+
+## 2026-12-05 — runtime inventory symlink follow-up
+
+The first runtime-inventory commit
+`7433670bd4a605905e5386db3d87e047b4aebdfd` passed
+[Carbide CI #47526429968](https://github.com/HelaFaye/Carbide/actions/runs/47526429968).
+All 34 job steps succeeded, including all eight RK3588 probe tests and the
+ARM64 Linux cross-build. The job used synthetic runtime files and did not
+access Orange Pi hardware.
+
+A final probe review tightened the inventory:
+- Resolve symlinked standard/custom SDK search roots while constraining all
+  resolved paths to the inspected `--root`.
+- Add an offline test for a symlinked SDK root.
+- Correct the module docstring to describe both kernel enumeration and
+  runtime-file inventory.
+
+The new commit's exact-head CI must be checked separately. These changes do
+not query SDK versions or prove the runtime ABI.

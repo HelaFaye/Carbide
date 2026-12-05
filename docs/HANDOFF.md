@@ -1534,3 +1534,26 @@ build. Keep one NPU-owning process; no multi-process NPU concurrency. The
 gateway remains device-free. Actual inference must compare deterministic
 outputs with CPU and record operator placement, TTFT, prompt/decode speed,
 peak RSS/shared-memory headroom, utilization, power and temperature.
+
+
+## 2026-12-05 — probe symlink handling and validation follow-up
+
+The first runtime-inventory commit
+`7433670bd4a605905e5386db3d87e047b4aebdfd` passed
+[Carbide CI #47526429968](https://github.com/HelaFaye/Carbide/actions/runs/47526429968):
+all 34 steps succeeded, including eight NPU probe tests and the ARM64 Linux
+cross-build. The tests use synthetic fixtures only.
+
+A follow-up resolves standard and explicit SDK search roots inside the
+probed filesystem root, rejects any resolution outside that root, adds a
+regression fixture for a symlinked SDK path, and corrects the probe's module
+description. Verify the new exact branch head's CI before continuing.
+
+The Orange Pi still needs to run:
+```sh
+python3 scripts/probe-rk3588-npu.py
+```
+The result includes runtime library aliases, resolved file paths, sizes and
+SHA-256 values. For SDK locations not covered by the default scan, repeat
+`--runtime-search-dir /target/path`. The probe does not load runtime binaries
+or report their SDK version.

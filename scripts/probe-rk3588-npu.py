@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Read-only RK3588 NPU driver and device-node discovery.
+"""Read-only RK3588 NPU and userspace runtime-file discovery.
 
-This reports kernel enumeration only. It does not open device nodes, load
-modules, change permissions/governors, invoke an inference runtime, or prove
-that an NPU can execute a model.
+This reports kernel enumeration and runtime-library file metadata only. It
+does not open device nodes, load modules or libraries, change permissions or
+governors, invoke an inference runtime, or prove NPU model execution.
 """
 from __future__ import annotations
 
@@ -287,8 +287,8 @@ def runtime_library_inventory(
 ) -> dict[str, Any]:
     search_dirs: list[Path] = []
     for search_dir in DEFAULT_RUNTIME_SEARCH_DIRS:
-        candidate = root / search_dir
-        if candidate.is_dir() and not candidate.is_symlink():
+        candidate = resolve_sysfs(root / search_dir, root)
+        if is_same_or_child(candidate, root) and candidate.is_dir():
             search_dirs.append(candidate)
 
     for search_dir in extra_search_dirs or []:
@@ -296,7 +296,8 @@ def runtime_library_inventory(
             candidate = root / str(search_dir).lstrip(os.sep)
         else:
             candidate = root / search_dir
-        if candidate.is_dir() and not candidate.is_symlink():
+        candidate = resolve_sysfs(candidate, root)
+        if is_same_or_child(candidate, root) and candidate.is_dir():
             search_dirs.append(candidate)
 
     unique_search_dirs = sorted(set(search_dirs), key=lambda item: str(item))
