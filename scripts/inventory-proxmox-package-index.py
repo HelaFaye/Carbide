@@ -101,7 +101,9 @@ def load_source_repository_map(path: Path) -> tuple[dict[str, dict[str, str]], s
         payload = json.loads(raw)
     except (OSError, json.JSONDecodeError) as exc:
         raise InventoryError(f"cannot read source repository map {path}: {exc}") from exc
-    if not isinstance(payload, dict) or payload.get("schema_version") != 1:
+    if (not isinstance(payload, dict)
+            or type(payload.get("schema_version")) is not int
+            or payload.get("schema_version") != 1):
         raise InventoryError("source repository map must use schema_version 1")
     mappings = payload.get("mappings")
     if not isinstance(mappings, dict):
@@ -134,7 +136,9 @@ def load_source_repository_map(path: Path) -> tuple[dict[str, dict[str, str]], s
                 raise InventoryError(f"unsafe subdirectory for {source_name!r}")
         for hash_field in ("upstream_discovery_commit", "debian_control_blob"):
             digest = mapping.get(hash_field)
-            if digest is not None and not re.fullmatch(r"[0-9a-f]{40}", digest):
+            if digest is not None and (
+                    not isinstance(digest, str)
+                    or not re.fullmatch(r"[0-9a-f]{40}", digest)):
                 raise InventoryError(
                     f"invalid {hash_field} for source map entry {source_name!r}"
                 )
@@ -259,13 +263,15 @@ def render_markdown(report: dict[str, object]) -> str:
         f"- Signature verified: {report['signature_verified']}",
         f"- InRelease SHA-256: {report['inrelease_sha256']}",
         f"- Packages.gz SHA-256: {report['packages_gzip_sha256']}",
+        f"- Source map: {report['source_repository_map']}",
+        f"- Source map SHA-256: {report['source_repository_map_sha256']}",
         f"- Binary records: {report['binary_package_count']}",
         f"- Source package/version pairs: {report['source_package_version_count']}",
         "",
         "This inventory is derived from the signed binary Packages index. It does",
-        "not include source archives or authoritative VCS locations. Each Source",
-        "field identifies a source package name/version; matching that version to",
-        "a canonical upstream Git URL, tag and commit remains a separate review.",
+        "not include source archives or an approved source-code pin. Candidate",
+        "Git URLs are attached from the checked-in source map; each Source package",
+        "version must still be matched to an exact upstream tag and commit.",
         "",
         "| Debian source package | Source version | Candidate Git source | Binary packages |",
         "| --- | --- | --- | --- |",
