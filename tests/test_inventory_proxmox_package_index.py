@@ -225,7 +225,7 @@ Provides: pve-api
             }],
         }
         markdown = MODULE.render_markdown(report)
-        self.assertIn("does not include source", markdown)
+        self.assertIn("does not include source archives", markdown)
         self.assertIn("pve-manager", markdown)
 
 
