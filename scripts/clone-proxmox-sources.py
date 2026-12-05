@@ -17,6 +17,9 @@ import sys
 from typing import Any
 
 GITHUB_SOURCE_REPOSITORIES = (
+    "ceph",
+    "corosync-pve",
+    "kronosnet",
     "pve-manager",
     "pve-cluster",
     "pve-common",
@@ -73,6 +76,20 @@ SOURCE_URLS = {
 }
 SOURCE_REPOSITORIES = tuple(SOURCE_URLS)
 SOURCE_PACKAGE_LAYOUTS = {
+    "libpve-rs-perl": {
+        "repository": "proxmox-perl-rs",
+        "subdirectory": "pve-rs",
+        "discovered_debian_source_version": "0.16.8",
+        "version_changelog_commit": "34cfa65acf5176fb54d6042acb1f732bc7e48c0f",
+        "status": "matches signed 2026-12-04 Trixie source version; nested source package",
+    },
+    "proxmox-firewall-data": {
+        "repository": "proxmox-firewall",
+        "subdirectory": "proxmox-firewall-data",
+        "discovered_debian_source_version": "0.1",
+        "version_changelog_commit": "91cee4aab0af64212408b35522e73fd8f6082edb",
+        "status": "matches signed 2026-12-04 Trixie source version; nested source package",
+    },
     "pve-xtermjs": {
         "repository": "pve-xtermjs",
         "subdirectory": "xterm.js",
