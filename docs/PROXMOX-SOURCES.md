@@ -862,3 +862,43 @@ independent proof that the Proxmox package contains exactly the same patch:
 
 The source-provenance snapshot remains a discovery artifact; no source package
 from these six has been built.
+
+
+### Follow-up: libtpms profile-object fixes and swtpm header-validation commits
+
+Further upstream issue/PR inspection narrowed additional Proxmox changelog items:
+
+- libtpms issue [#626](https://github.com/stefanberger/libtpms/issues/626)
+  reproduces `TPM2_Clear` retaining owner-persistent objects when a
+  non-null profile is active. Upstream PR
+  [#627](https://github.com/stefanberger/libtpms/pull/627) was merged as
+  `f0fecfdc931264354190507e9958851f91f815b1` on 2026-09-15. It changes
+  `NvFlushHierarchy` to obtain object attributes through
+  `ANY_OBJECT_Unmarshal`, rather than using an offset from the old raw
+  object layout. This is a direct upstream match for the Proxmox changelog
+  item about clearing TPM/disabling a hierarchy with profiled states.
+- libtpms commit
+  `77104fbfbdaf61ac1a8bc0c676493471baeb4a1f` (2026-03-09) uses the
+  marshalled object size to decide whether an object fits in NVRAM. It is a
+  candidate to compare against the Proxmox “many persistent objects” state
+  loading failure, but the source-level correspondence and whether this
+  exact commit is included in `0.10.2+pve1` remain unverified.
+- swtpm's file-based state-header validation has several relevant upstream
+  commits in addition to the previously recorded check:
+  - `15b6e592647b9b688d4caa74c789506b220af15a`: reject file/store sizes
+    greater than `UINT32_MAX`.
+  - `c559659eb940bc608d4fd2ba8a458feb9a96fa9f`: detect integer overflow
+    caused by a user-provided size.
+  - `8a91320d422d00c2a5cea639173f1d7bc57dd9cc`: validate very large blob
+    lengths.
+  - `9d9a3ca26e079294399b0655c8fb8b67362291c5`: handle zero length for
+    the ancient v1 state header.
+  - `dc5f5ee3d8261a4d9814ad5da69164a118822401`: correct the
+    `SWTPM_NVRAM_CheckHeader()` length check.
+  These are individually verified upstream commits; compare the complete
+  code diff and patch ancestry against the PVE pve1 source before recording
+  them as the exact PVE patch series.
+
+These findings improve patch-level traceability, but do not change the
+six source-map states: the complete Proxmox source trees/patch series are
+still not reproduced, so all six remain blocked.
