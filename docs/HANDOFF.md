@@ -721,3 +721,41 @@ python3 scripts/audit-proxmox-dashboard-debs.py \
 It validates package name, version and architecture, checks mandatory generated JS/WASM/CSS/help assets and records hashes. It does not establish source provenance; also retain .dsc, source archives, .buildinfo, .changes, source commit/submodule manifest, toolchain inputs and logs.
 
 **Not done:** no classic dashboard .deb or mobile PWA .deb has been compiled, no browser smoke test has run, and no PVE package build has been performed. The next milestone is to clone the 48 root source candidates (including recursive i18n inputs), run the exact Build-Depends inventory, close the extra mobile Rust/wasm source dependency graph, and then build the dashboard packages in the documented order in isolated ARM64 Trixie roots.
+
+
+## 2026-12-05 — exact-version Proxmox source worktrees
+
+New tool: `scripts/prepare-proxmox-build-worktrees.py`.
+
+The source clone helper creates full-history inspection clones on the current advertised branch tip. Those inspection clones are not valid build inputs by themselves. The new helper creates detached linked worktrees per source package/version at the exact commit selected by the authenticated APT/source map, then initializes and verifies recursive submodules at that exact commit.
+
+The tool checks:
+- canonical inspection clone origin and clean working tree;
+- presence of exact 40-character source commit;
+- exact selected changelog header and Debian `Source` field at that commit;
+- safe package subdirectory (including monorepos such as `pve-xtermjs`);
+- destination is a detached linked worktree of the expected inspection clone;
+- exact SHA and clean state of every recursive submodule.
+
+It does not checkout/reset or modify inspection clones. It leaves failed/partial worktrees in place for diagnosis. A standalone clone already at the right SHA is not accepted as a build worktree because it is not linked to the verified inspection clone.
+
+Run it after the 48 root inspection clones and retained source-build plan are available:
+
+```bash
+python3 scripts/prepare-proxmox-build-worktrees.py \
+  --source-build-plan /path/to/proxmox-source-build-plan.json \
+  --source-workspace /path/to/proxmox-source-workspace \
+  --build-workspace /path/to/proxmox-build-worktrees \
+  --output /path/to/proxmox-build-worktrees/proxmox-build-worktree-manifest.json
+```
+
+The `proxmox-i18n` selected source commit must initialize its own nine `.gitmodules` gitlinks; the mobile frontend's Yew/i18n inputs must not silently use the default branch versions. Likewise `pve-qemu` must use its selected source commit's QEMU gitlink. The worktree manifest records these exact nested revisions and remote origins.
+
+Next steps remain:
+1. Clone the root repositories in the external full-history workspace.
+2. Prepare exact source worktrees with the new tool; review the manifest and all failed submodule fetches.
+3. Run `scripts/inventory-proxmox-build-depends.py` against the exact source map/commits and solve complete Build-Depends / Build-Conflicts in isolated ARM64 Trixie roots.
+4. Build packages with each source's own recipe, including the dashboard build DAG and mobile Rust/WASM dependency closure.
+5. Audit .deb metadata, payloads, ELF architecture and generated frontend assets; retain .dsc, orig/debian archives, .buildinfo, .changes, hashes, logs and toolchain manifests.
+
+No Proxmox source or dashboard package has yet been compiled.
