@@ -1359,3 +1359,28 @@ Proxmox-hosted keyring repository is inaccessible at the exact SOURCE SHA,
 so an authoritative source export/permissions from Proxmox would be useful.
 Keep all six source map entries unresolved until the final trees are
 reproducible and their changelogs, packaging and patch hashes reconcile.
+
+
+## 2026-12-05 — LVM2/RRDtool package-rebuilds anchors
+
+Additional references in `docs/PROXMOX-SOURCES.md`:
+
+- LVM2 PVE source fix: Proxmox package-rebuilds commit
+  `2605288fbbbc78a4511996f10bd840bdf86b2fe0`, linked from
+  [Debian bug #1110994](https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1110994).
+  Debian Salsa [MR !22](https://salsa.debian.org/lvm-team/lvm2/-/merge_requests/22)
+  supplies the exact one-line `Build-Depends-Arch: thin-provisioning-tools`
+  change. Fetch the Proxmox commit and prove its package tree/diff matches
+  before treating a reconstruction as source-complete.
+- RRDtool pve2: `2b3eaa79e7b51fc71910c806e25384a5503454cf`.
+- RRDtool pve4: `879a230da9c2451ecaec76421529eb3dd5147c5e`.
+  Both are applied `package-rebuilds` commits with their patch bodies
+  documented in the linked Proxmox mailing-list messages. pve1 is referenced
+  only by short hash `7bf2117`; pve3 and pve5 need exact commit identities.
+
+Do not promote LVM2 or RRDtool to mapped-source status yet. The exact
+Proxmox package-rebuilds repo and final pve5 tree are still unavailable for
+full content reconciliation. Reproduce the documented LVM feature probe
+and RRDtool packaging outputs after source retrieval. Also reproduce the
+RRDtool test issues in an isolated sbuild so host-installed librados cannot
+contaminate package contents.
