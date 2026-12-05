@@ -335,11 +335,19 @@ jobs:
           Acquire::AllowInsecureRepositories "false";
           EOF
           export APT_CONFIG="$tools_root/apt.conf"
-          apt-get update 2>&1 | tee "$tools_root/update.log"
-          python3 scripts/clone-proxmox-sources.py \
+          if apt-get update 2>&1 | tee "$tools_root/update.log"; then
+            echo "Signed Proxmox devel source index update succeeded."
+          else
+            echo "WARNING: signed Proxmox devel source index update failed; tool-source inventory will report blockers."
+          fi
+          if python3 scripts/clone-proxmox-sources.py \
             --destination "$RUNNER_TEMP/proxmox-build-tool-sources" \
             --only proxmox-biome proxmox-wasm-builder \
-            | tee "$tools_root/clone.log"
+            2>&1 | tee "$tools_root/clone.log"; then
+            echo "Dashboard build-tool source checkouts completed."
+          else
+            echo "WARNING: one or more dashboard build-tool source checkouts failed; tool-source inventory will report blockers."
+          fi
           python3 scripts/inventory-proxmox-build-tool-sources.py \
             --apt-config "$tools_root/apt.conf" \
             --source-workspace "$RUNNER_TEMP/proxmox-build-tool-sources" \
