@@ -13,6 +13,22 @@ SPEC.loader.exec_module(MODULE)
 
 
 class ProxmoxPackageIndexTests(unittest.TestCase):
+    def test_accepts_stable_suite_alias_for_explicit_trixie_codename(self):
+        MODULE.validate_release_codename({
+            "Suite": "stable",
+            "Codename": "trixie",
+        }, "trixie")
+
+    def test_rejects_release_with_wrong_or_missing_codename(self):
+        for release in (
+            {"Suite": "stable", "Codename": "bookworm"},
+            {"Suite": "stable"},
+            {"Suite": "testing", "Codename": "trixie"},
+        ):
+            with self.subTest(release=release):
+                with self.assertRaises(MODULE.InventoryError):
+                    MODULE.validate_release_codename(release, "trixie")
+
     def test_extracts_clear_signed_payload_and_unescapes_dash_lines(self):
         signed = (
             "-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA512\n\n"
