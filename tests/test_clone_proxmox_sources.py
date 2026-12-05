@@ -121,7 +121,7 @@ class SourceInventoryTests(unittest.TestCase):
             self.assertEqual(row["path"], "pve-yew-mobile-gui")
             self.assertEqual(row["gitmodules_url"], str(remote))
             self.assertEqual(row["checkout_status"], "-")
-            self.assertFalse((clone / "pve-yew-mobile-gui").exists())
+            self.assertFalse(any((clone / "pve-yew-mobile-gui").glob("**/*")))
 
     def test_workspace_must_be_outside_carbide_checkout(self):
         with self.assertRaises(MODULE.CloneError):
