@@ -136,10 +136,16 @@
       "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
     },
     "proxmox-termproxy": {
-      "repository": "proxmox",
-      "url": "https://git.proxmox.com/git/proxmox.git",
+      "repository": "pve-xtermjs",
+      "url": "https://git.proxmox.com/git/pve-xtermjs.git",
       "subdirectory": "termproxy",
-      "mapping_status": "Git-service monorepo/subdirectory candidate; exact source version and commit pending"
+      "github_mirror_url": "https://github.com/proxmox/pve-xtermjs.git",
+      "upstream_discovery_commit": "57c1ad7c6937b7a6e42733c4938330866c36ba5c",
+      "debian_control_blob": "1a26f1c17615d0acb3c6d967dff1457fe04bd540",
+      "debian_changelog_blob": "e689da5c0429056b81dfb80a061d6d42bc007131",
+      "cargo_manifest_blob": "0b696bff8db6b7f1f57d8f6f7a7b0cdbe19c2f40",
+      "discovered_debian_source_version": "2.1.0",
+      "mapping_status": "official Vcs-Git and package subdirectory verified; signed repository version/commit match pending"
     },
     "proxmox-mini-journalreader": {
       "repository": "proxmox-mini-journalreader",
@@ -199,6 +205,17 @@
       "upstream_discovery_commit": "111d6efc5268100a7c8a2a44871c5158849b6826",
       "debian_control_blob": "0deaed9992174017aa4fa5f4338125b17eaec6c9",
       "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "pve-xtermjs": {
+      "repository": "pve-xtermjs",
+      "url": "https://git.proxmox.com/git/pve-xtermjs.git",
+      "subdirectory": "xterm.js",
+      "github_mirror_url": "https://github.com/proxmox/pve-xtermjs.git",
+      "upstream_discovery_commit": "57c1ad7c6937b7a6e42733c4938330866c36ba5c",
+      "debian_control_blob": "71cf01f64790841cb396831d0d58c0fc97d96324",
+      "debian_changelog_blob": "747f9d2c56503eab6736ae71c5d8fad033143f76",
+      "discovered_debian_source_version": "6.0.0-4",
+      "mapping_status": "official Vcs-Git and package subdirectory verified; signed repository version/commit match pending"
     }
   }
 }
