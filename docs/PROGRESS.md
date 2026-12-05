@@ -848,3 +848,28 @@ No Proxmox or dashboard .deb was built. The latest exact-head Carbide CI
 workflow was running when this update was made; verify its final result before
 claiming the new assertions passed. The authenticated snapshot/source audit
 and source-build readiness remain distinct from an actual ARM64 package build.
+
+
+### Dashboard artifact gate refinement — PVE documentation API viewer
+
+A second exact-source inspection refined the build/runtime boundary. The
+pinned `pve-docs` Makefile lists
+`/usr/share/javascript/proxmox-widget-toolkit-dev/APIViewer.js` as an input to
+the generated `api-viewer/apidoc.js`, then installs only the generated
+`api-viewer/index.html` and `api-viewer/apidoc.js` into the docs package.
+Thus `proxmox-widget-toolkit-dev` is correctly a build-only input: its needed
+JavaScript is bundled into `pve-docs`, and the development package itself is
+not needed at runtime.
+
+The dashboard artifact plan now requires both
+`usr/share/pve-docs/api-viewer/index.html` and
+`usr/share/pve-docs/api-viewer/apidoc.js` in the built `pve-docs` package.
+The dashboard plan tests enforce these payload checks in addition to keeping
+`proxmox-widget-toolkit-dev` and `pve-doc-generator` out of the runtime image.
+This prevents the runtime package list from being reduced at the cost of
+silently omitting the API viewer.
+
+The prior exact-head CI run `47517054814` was cancelled after subsequent
+branch updates; it does not validate the corrected artifact checks. No local
+test execution was possible because the execution container could not resolve
+`github.com`. A fresh exact-head CI run is still required.
