@@ -296,7 +296,6 @@ def write_manifest(workspace: Path, records: dict[str, Any],
         "errors": errors,
         "source_package_layouts": SOURCE_PACKAGE_LAYOUTS,
         "not_cloned_pending_source_resolution": [
-            "proxmox-backup",
             "proxmox-yew-widget-toolkit-assets",
         ],
     }
