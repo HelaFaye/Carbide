@@ -901,3 +901,28 @@ This is build-only: build the Proxmox-owned Biome source package from the
 verified revision in the isolated build root. Do not install its Proxmox devel
 binary package in the target image or use it as a build input. Ordinary Debian
 build tools remain eligible for authenticated Debian binary dependencies.
+
+
+### Exact-head CI finding and test correction — 2026-12-05
+
+Carbide CI run [47517281101](https://github.com/HelaFaye/Carbide/actions/runs/47517281101)
+ran on code head `71ae062db87a7c6b0182e8b1c403f772e19aa6c2`. The Go race
+suite, static analysis, OmniCortex linked-host tests, systemd provisioning
+tests, source-pin tests and dashboard build-tool source inventory tests passed.
+The dashboard plan/auditor test step then failed with a `KeyError:
+'pve-yew-mobile-gui'`: the recipe test constructed its source lookup from the
+classic dashboard target, then incorrectly attempted to read the mobile
+frontend source from that classic-only dictionary. The plan correctly keeps
+the mobile PWA in its own `mobile_web_ui` target.
+
+Fixed `tests/test_proxmox_dashboard_build_plan.py` to build a separate source
+lookup from `targets.mobile_web_ui.source_packages` before asserting the
+mobile Makefile recipe. This is a test-target selection correction; no package
+plan pin, build recipe or runtime package was changed. Fix commit:
+`04653c600816a20b01712b19e00daafbca7ba07b`.
+
+The failed run skipped the later CLI smoke, source-worktree, Build-Depends,
+source provenance, clone and ARM64 cross-build steps because the dashboard
+unit test failed under the workflow's fail-fast sequence. A fresh exact-head
+run on the fix commit is required to verify those remaining steps. No Proxmox
+package or dashboard artifact has been built.
