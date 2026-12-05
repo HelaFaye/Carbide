@@ -47,11 +47,67 @@ The full-history clone of `pve-qemu` recursively initializes its upstream
 verifies that rather than creating a separate mirror clone.
 
 The generated manifest is a local workspace record; it is not automatically
-committed to Carbide. Review it against the signed PVE 9.2/Trixie source package
-metadata before treating any recorded commit as a build pin. The source heads
+committed to Carbide. Review it against the signed PVE 9.2/Trixie binary-to-source inventory and
+each source repository's changelog/packaging metadata before treating any
+recorded commit as a build pin. The source heads
 listed below are discovery snapshots, not the revisions that the helper will
 force checkout. The helper clones each upstream's current default branch and
 records the exact commit it receives.
+
+## Signed package-index inventory and source-code provenance
+
+The public Proxmox Trixie no-subscription repository is a **binary package
+repository**, not a matching source-package archive. Proxmox's own repository
+guide configures it with `Types: deb`; the Debian base sources are configured
+with `Types: deb deb-src`. The live Trixie distribution index inspected on
+2026-12-04 exposed `pve-no-subscription/binary-amd64` and
+`pve-no-subscription/binary-arm64`, with no `source/` directory. Do not
+expect a Proxmox `Sources.gz` from this component.
+
+The binary `Packages` records still contain source-package identity through
+the optional `Source` field (or the binary package name/version when that
+field is absent), as well as binary versions and dependency metadata. These
+records are sufficient to build a **binary-to-source version inventory**, not
+to locate source archives or prove a Git commit.
+
+Carbide now has
+`scripts/inventory-proxmox-package-index.py`. It downloads the signed
+`InRelease`, verifies it with `gpgv` and the Proxmox archive keyring, extracts
+the ARM64 Packages.gz path from the signed SHA256 section, checks the
+compressed index's exact size and SHA-256, then groups binary package records
+by source package/version. It saves the original signed InRelease, verified
+Packages.gz, JSON, and Markdown report outside the Carbide checkout.
+
+Example on a Trixie workstation with the official keyring installed:
+
+```bash
+python3 scripts/inventory-proxmox-package-index.py \
+  --keyring /usr/share/keyrings/proxmox-archive-keyring.gpg \
+  --output-dir /path/on/large-volume/proxmox-index
+```
+
+The output files are
+`proxmox-pve-trixie-arm64-package-source-inventory.json` and
+`proxmox-pve-trixie-arm64-package-source-inventory.md`. The generated report
+is an index snapshot, not a build lock. It does not infer a source Git URL
+from the Source field. Resolve each source package/version to a canonical
+Proxmox VCS URL and exact tag/commit, then compare the checkout's Debian
+changelog and packaging metadata against that version.
+
+The no-subscription repository is explicitly described by Proxmox as suitable
+for testing/non-production and as less extensively validated than the
+enterprise repository. Use it here as a publicly inspectable version-discovery
+input, not as a declaration that those binary packages are the production
+release baseline. The final source set and package versions still need
+enterprise/release alignment or an explicitly accepted source snapshot.
+
+Primary upstream references:
+- Proxmox repository configuration and SecureApt:
+  https://github.com/proxmox/pve-docs/blob/master/pve-package-repos.adoc
+- Signed Trixie repository distribution:
+  https://download.proxmox.com/debian/pve/dists/trixie/
+- Public ARM64 binary package index:
+  https://download.proxmox.com/debian/pve/dists/trixie/pve-no-subscription/binary-arm64/
 
 ## Rules for local source checkouts
 
@@ -190,9 +246,11 @@ files on 2026-12-04:
   mail-forward helper.
 
 This is an initial dependency map, not a complete generated build graph.
-Generate the final package DAG from the exact signed PVE 9.2 Trixie repository
-and the selected source commits; compare all source versions and dependency
-constraints before building.
+Generate the final package DAG from the signed binary Packages index plus the
+exact source commits selected for the build; compare every binary Source
+package/version and dependency constraint. Do not look for a Proxmox Sources
+index in the no-subscription component: its published Trixie component is
+binary-only.
 
 ## Proposed implementation sequence
 
@@ -201,30 +259,35 @@ constraints before building.
    on a large local volume. Keep the workspace outside Carbide and preserve the
    generated commit manifest. This is an inspection step, not yet a closed
    source set or package pin.
-2. **Source closure:** obtain the signed PVE 9.2 Trixie package index and
-   source metadata; enumerate every PVE-maintained source package needed by
-   the selected install profile. Resolve the three unavailable GitHub-source
-   cases above. Decide whether Proxmox Backup Client and the optional UI
-   assets are source-built or consumed from signed upstream packages.
-3. **Pinned build graph:** select one mutually compatible PVE 9.2 source
+2. **Binary-to-source inventory:** run
+   `scripts/inventory-proxmox-package-index.py` with the Proxmox archive
+   keyring and save the signed ARM64 Packages snapshot outside the checkout.
+   Use its Source fields and dependency metadata to enumerate source
+   package/version pairs; this is not a source archive index.
+3. **Source closure:** map each required source package/version to an
+   authoritative VCS URL, tag and exact commit. Compare Debian changelogs and
+   packaging metadata, and resolve the missing source cases above. Decide
+   whether Proxmox Backup Client and optional UI assets are source-built or
+   consumed from signed upstream packages.
+4. **Pinned build graph:** select one mutually compatible PVE 9.2 source
    snapshot from the local clones. Do not combine each repository's newest
    independent `master` commit. Pin Debian Trixie package sources, build
    dependencies, Rust toolchain, Node/WASM tooling and the Armbian kernel ABI.
-4. **ARM64 package factory:** build in clean Trixie chroots/container roots;
+5. **ARM64 package factory:** build in clean Trixie chroots/container roots;
    produce signed local APT metadata; retain `.dsc`, source archives,
    `.buildinfo`, `.changes`, .deb hashes, toolchain and logs. Cross-build
    only after per-package validation; use native/emulated ARM64 where needed.
-5. **Compatibility and feature profile:** preserve Armbian kernel packages;
+6. **Compatibility and feature profile:** preserve Armbian kernel packages;
    verify KVM, cgroups v2, namespaces, AppArmor, bridge/networking, nftables,
    storage, ARM64 guest firmware, LXC, pveproxy and web UI. Keep HA unconfigured
    on a single-node host unless the user later asks for clustering.
-6. **MI50 integration:** validate PCIe/amdgpu/KFD and ROCm on Trixie before
+7. **MI50 integration:** validate PCIe/amdgpu/KFD and ROCm on Trixie before
    switching the current Resolute MI50 image base. Do not weaken the existing
    non-coherent PCIe constraints to get a green build.
-7. **Image variants:** install the exact same Proxmox package repository and
+8. **Image variants:** install the exact same Proxmox package repository and
    runtime foundation into the headless SSH-enabled server image and the KDE
    Plasma desktop image. Keep desktop packages out of the server flavor.
-8. **Hardware gates:** physical Orange Pi 5 Plus boot, Proxmox UI/API,
+9. **Hardware gates:** physical Orange Pi 5 Plus boot, Proxmox UI/API,
    KVM and LXC, network/firewall, storage, reboot/persistence, MI50 visibility
    and HIP tests must be recorded separately. A successful package build or
    rootfs assembly is not hardware qualification.
@@ -234,8 +297,9 @@ constraints before building.
 - No local Proxmox source workspace has been cloned yet; the clone utility
   is committed, but was not run from this session.
 - No PVE source package has been built by Carbide.
-- The package list is not yet a closed dependency graph; several package
-  sources are unavailable or unverified on the GitHub organization.
+- The package list is not yet a closed dependency graph. The signed Proxmox
+  binary index can identify source package versions but does not supply source
+  archives or VCS URLs; those mappings still need exact review.
 - No Trixie MI50 ROCm compatibility result exists.
 - No Orange Pi KVM/LXC, Proxmox UI/API, firewall, storage or MI50 runtime
   qualification exists.
