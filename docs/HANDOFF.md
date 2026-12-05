@@ -888,12 +888,12 @@ The source clone inventory now contains 50 root repositories (32 GitHub + 18 Pro
 - `https://git.proxmox.com/git/proxmox-biome.git`
 - `https://git.proxmox.com/git/ui/proxmox-wasm-builder.git`
 
-The versions seen in the public devel directory listing (2.4.6-2 and 0.3.0-2) are **not accepted pins**. The source snapshot workflow now builds a separate APT configuration with only Proxmox devel Trixie `deb`/`deb-src` indexes, using the Proxmox Trixie archive keyring. This does not modify the runtime APT simulation and does not install or download the build-tool binaries.
+The versions seen in the public devel directory listing (2.4.6-2 and 0.3.0-2) are **not accepted pins**. The source snapshot workflow now builds a separate APT configuration with only the signed Proxmox devel Trixie binary `deb` index, using the Proxmox Trixie archive keyring. This does not modify the runtime APT simulation and does not install or download the build-tool binaries.
 
 New `scripts/inventory-proxmox-build-tool-sources.py`:
 - requires the binary candidate to come from the devel APT origin;
-- reads the binary stanza's `Source` mapping and exact source stanza;
-- checks the candidate Git origin against the source metadata/known canonical URL;
+- reads the signed binary stanza's `Source` mapping and source version;
+- checks the candidate Git origin against the pinned canonical source URL;
 - requires exactly one matching Debian changelog commit in the root inspection clone;
 - records the source Build-Depends and SHA-256 of the local APT index files;
 - emits a `source_build_plan_fragment` suitable for `prepare-proxmox-build-worktrees.py`.
