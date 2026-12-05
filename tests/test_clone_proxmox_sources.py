@@ -33,6 +33,12 @@ class SourceInventoryTests(unittest.TestCase):
         self.assertIn("--recurse-submodules", qemu)
         self.assertNotIn("--depth", qemu)
 
+    def test_workspace_must_be_outside_carbide_checkout(self):
+        with self.assertRaises(MODULE.CloneError):
+            MODULE.validate_workspace(SCRIPT.parents[1] / "local-proxmox-sources")
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(MODULE.validate_workspace(Path(tmp)), Path(tmp).resolve())
+
     def test_source_url_is_fixed_to_the_proxmox_upstream(self):
         self.assertEqual(
             MODULE.source_url("pve-manager"),
