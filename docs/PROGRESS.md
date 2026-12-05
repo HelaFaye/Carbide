@@ -781,3 +781,18 @@ No Proxmox package has been built from source yet. No source checkout workspace 
 - Updated `docs/PROXMOX-SOURCES.md`, `docs/PLAN.md` and `docs/HANDOFF.md` with the latest provenance result, unresolved keyring blocker, exact-revision Build-Depends inventory procedure and ordered next steps.
 
 **Build status is unchanged: no Proxmox package has been built from source.** The external workspace has not been cloned in this environment, only 22 of 52 package controls have been manually inspected so far, the machine-generated full Build-Depends inventory has not been run against the 48 clones, no source-build DAG exists, no ARM64 .deb has been emitted, and no Trixie image or physical hardware test has been completed.
+
+
+## 2026-12-05 — Proxmox dashboard build scope and artifact gates
+
+- Inspected the exact selected source commits for `pve-manager 9.3.1`, `proxmox-widget-toolkit 5.2.23`, `pve-docs 9.3.1`, `proxmox-i18n 3.12.1`, `pve-yew-mobile-gui 0.8.0`, `pve-xtermjs 6.0.0-3`, and their static frontend/console packages.
+- Confirmed the classic UI build chain from exact upstream Makefiles: widget toolkit builds `proxmoxlib.js`/minified JS and theme/style assets; pve-docs produces `pve-doc-generator` and `/usr/bin/asciidoc-pve`; pve-manager uses both to generate `OnlineHelpInfo.js` and `pvemanagerlib.js` in `www/manager6` during `make install`.
+- Confirmed `pve-manager/www/Makefile all` is empty, so a no-op `make -C www all` is not evidence of compilation. The packaged `pve-manager` .deb must contain `/usr/share/pve-manager/js/pvemanagerlib.js`.
+- Confirmed the mobile web UI is separate: its exact Makefile invokes `proxmox-wasm-builder`, esbuild and rust-grass to produce the JS bundle, WASM binary and CSS files. Its Rust/wasm Build-Depends graph extends beyond the runtime-selected 52 source packages.
+- Added `config/proxmox-dashboard-build-plan.json`: classic dashboard, browser-console backend and mobile PWA targets; exact source revisions/versions; dependency order; nine pinned `proxmox-i18n` submodule gitlinks; expected output .deb names/versions/architectures; and required generated assets.
+- Added `scripts/audit-proxmox-dashboard-debs.py` to check built artifact package metadata, required assets, file sizes and SHA-256 without installing or trusting upstream prebuilt Proxmox binaries.
+- Added `tests/test_proxmox_dashboard_build_plan.py` for source-map pin consistency, dashboard dependency ordering, mobile WASM outputs, console backend separation, fallback prohibition and artifact auditor logic.
+- Added the dashboard tests and CLI help smoke check to Carbide CI.
+- Updated `scripts/clone-proxmox-sources.py` so `proxmox-i18n` is cloned with all recursive submodules, and the manifest records each submodule's resolved origin and exact commit. The clone helper rejects missing/mismatched/conflicted/dirty submodules; tests cover the nine direct i18n gitlinks.
+
+**No Proxmox dashboard or mobile UI package has been compiled yet.** The package-content auditor has not been run against source-built artifacts because none exist. The actual 52-source clone/build graph, full source review, extra mobile Rust/wasm crate closure, source-built ARM64 .deb set, local APT repo, and image assembly remain open.
