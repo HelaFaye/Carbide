@@ -197,10 +197,11 @@ documented Proxmox VE 9 integration targets Trixie. This is not yet an approved
 base-image change: the current MI50 image is Ubuntu Resolute and ROCm/HIP
 compatibility with Trixie must be tested first.
 
-See [PROXMOX-SOURCES.md](PROXMOX-SOURCES.md) for the 35 candidate upstream
-checkouts (32 GitHub candidates plus three official Proxmox Git-service
-repositories), Debian Source-to-Git mappings, discovery SHAs, exclusions,
-and unresolved source version matches.
+See [PROXMOX-SOURCES.md](PROXMOX-SOURCES.md) and
+[config/proxmox-source-repository-map.json](../config/proxmox-source-repository-map.json)
+for the 35 candidate upstream checkouts (32 GitHub candidates plus three
+official Proxmox Git-service repositories), 30 Debian Source-to-Git candidate
+mappings, discovery SHAs, exclusions and unresolved version matches.
 
 Ordered work:
 1. Run `scripts/inventory-proxmox-package-index.py` with the installed Proxmox
