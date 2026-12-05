@@ -201,8 +201,9 @@ compatibility with Trixie must be tested first.
 See [PROXMOX-SOURCES.md](PROXMOX-SOURCES.md) and
 [config/proxmox-source-repository-map.json](../config/proxmox-source-repository-map.json)
 for the 35 candidate upstream checkouts (32 GitHub candidates plus three
-official Proxmox Git-service repositories), 30 Debian Source-to-Git candidate
-mappings, discovery SHAs, exclusions and unresolved version matches.
+official Proxmox Git-service repositories), 33 Debian Source-to-Git mappings,
+31 exact signed-version/changelog-commit matches, two unresolved Git-service
+commit matches, discovery SHAs, exclusions and remaining source gaps.
 
 Ordered work:
 1. Run `scripts/inventory-proxmox-package-index.py` with the installed Proxmox
@@ -224,8 +225,10 @@ Ordered work:
    package/version to its authoritative VCS URL, matching changelog version,
    tag and exact commit. Resolve source packages not mirrored in the public
    Proxmox GitHub organization.
-4. Select a mutually compatible PVE 9.2 source snapshot; do not combine
-   independent latest branch heads as though they were a release. Convert the
+4. Select a mutually compatible source snapshot from the authenticated Trixie
+   package set. The 2026-12-04 index contains `pve-manager 9.3.1` and
+   `proxmox-ve 9.3.0`; the earlier PVE 9.2-only target description is stale.
+   Do not combine independent latest branch heads as though they were a release. Convert the
    reviewed source set and Debian build dependencies into immutable pins.
 5. Build .deb packages in isolated Trixie build roots, using cross-compilation
    only when the package's Debian rules support it; generate a local signed
@@ -247,3 +250,46 @@ contains both the `xterm.js/` frontend package and the `termproxy/`
 subdirectory. The remaining unverified package-source inputs are
 `novnc-pve` and `proxmox-mini-journalreader`; their exact changelog/tag
 versions must be matched to the signed binary inventory.
+
+
+## 2026-12-04 — live Proxmox Trixie source-version reconciliation
+
+The separate live snapshot workflow
+[47487470891](https://github.com/HelaFaye/Carbide/actions/runs/47487470891)
+passed keyring authentication, InRelease signature verification, Packages.gz
+digest/size verification and artifact retention. It captured the official
+Trixie `pve-no-subscription` ARM64 component at Release date
+`Fri, 04 Dec 2026 01:29:30 +0000`. Its metadata is
+`Suite: stable`, `Codename: trixie`; the suite alias is not a different
+distribution. The retained artifact (ID `15918946856`) contains 799
+ARM64/architecture-independent binary records, 290 source-package/version
+pairs and 80 distinct source package names.
+
+Verified index hashes:
+- InRelease: `435359365fb8eb22d94226c1d30157ab93a0ddc5b546554994eb35aed561e3a9`
+- Packages.gz: `152d478ad657dbef9eb9b61bc6764c513800681768f5eec09fe57747e9bbf667`
+
+The source map now covers 33 package names; 31 entries carry the highest
+source version from this index, the exact immutable Git commit whose Debian
+changelog begins with that source/version, and the matching changelog path
+and line. Three previously absent package mappings were added for
+`qemu-server`, `spiceterm` and `vncterm`. The other two mapped but
+unreconciled sources are `novnc-pve 1.7.0-3` and
+`proxmox-mini-journalreader 1.7`; both use official Proxmox Git-service
+repositories and still need exact commit verification. The snapshot's highest
+versions include `pve-manager 9.3.1` and `proxmox-ve 9.3.0`, invalidating
+the old 9.2-only target assumption.
+
+The index generator now accepts the moving `stable` suite when
+`Codename: trixie` is explicit. Regression tests cover that alias and
+incomplete/mismatched version evidence. The clone helper now records the
+signed-index-aligned xterm.js version `6.0.0-3` and its exact version commit;
+the mirror head has already advanced to `6.0.0-4`, so a default-branch clone
+must not be mistaken for the signed package revision.
+
+Current closure remains conservative (324 binary package/version nodes), not
+an APT solver result. No local 35-repository source workspace, PVE .deb build,
+Trixie image, or Orange Pi/MI50 hardware qualification has been completed.
+The 31 changelog commits are candidates for source-version reconciliation,
+not approved immutable build pins: full source diff review, Git-tag review,
+build-system guidance, dependency solving and source build tests remain gates.
