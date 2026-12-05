@@ -254,57 +254,66 @@
       "additional_pinned_submodule_inputs": [
         {
           "path": "proxmox-yew-comp",
-          "url": "git://git.proxmox.com/git/ui/proxmox-yew-comp.git",
           "commit": "c818dcdeef83bcee75498cdacc90dbfe52003b46",
-          "purpose": "PVE Yew component translation source pinned by proxmox-i18n 3.12.1."
+          "purpose": "PVE Yew component translation source pinned by proxmox-i18n 3.12.1.",
+          "gitmodules_url": "git://git.proxmox.com/git/ui/proxmox-yew-comp.git",
+          "origin_resolution": "absolute upstream URL from the pinned proxmox-i18n .gitmodules"
         },
         {
           "path": "proxmox-yew-widget-toolkit",
-          "url": "git://git.proxmox.com/git/ui/proxmox-yew-widget-toolkit.git",
           "commit": "3277b6a174c6a17147d29e4a40d9b06c74bedfe6",
-          "purpose": "PWT Yew translation source pinned by proxmox-i18n 3.12.1."
+          "purpose": "PWT Yew translation source pinned by proxmox-i18n 3.12.1.",
+          "gitmodules_url": "git://git.proxmox.com/git/ui/proxmox-yew-widget-toolkit.git",
+          "origin_resolution": "absolute upstream URL from the pinned proxmox-i18n .gitmodules"
         },
         {
           "path": "pve-yew-mobile-gui",
-          "url": "git://git.proxmox.com/git/ui/pve-yew-mobile-gui.git",
           "commit": "0889b25b46b2a9a5d883f7550dfb9748767a58f0",
-          "purpose": "Translation-source gitlink in proxmox-i18n; not a replacement for the separately version-matched pve-yew-mobile-gui 0.8.0 source commit."
+          "purpose": "Translation-source gitlink in proxmox-i18n; not a replacement for the separately version-matched pve-yew-mobile-gui 0.8.0 source commit.",
+          "gitmodules_url": "git://git.proxmox.com/git/ui/pve-yew-mobile-gui.git",
+          "origin_resolution": "absolute upstream URL from the pinned proxmox-i18n .gitmodules"
         },
         {
           "path": "pmg-gui",
-          "url": "https://git.proxmox.com/git/pmg-gui.git",
           "commit": "579014c0ea150c47f769c635f200550f05f73bb2",
-          "purpose": "Other product translation input required by the proxmox-i18n source package submodule layout."
+          "purpose": "Other product translation input required by the proxmox-i18n source package submodule layout.",
+          "gitmodules_url": "../pmg-gui/",
+          "origin_resolution": "relative to the proxmox-i18n clone origin; verify the resolved remote in the checkout"
         },
         {
           "path": "pmg-yew-quarantine-gui",
-          "url": "git://git.proxmox.com/git/ui/pmg-yew-quarantine-gui.git",
           "commit": "7a80c377063bb2907d2ed82c8a07bc80c678dd80",
-          "purpose": "Other product translation input required by the proxmox-i18n source package submodule layout."
+          "purpose": "Other product translation input required by the proxmox-i18n source package submodule layout.",
+          "gitmodules_url": "git://git.proxmox.com/git/ui/pmg-yew-quarantine-gui.git",
+          "origin_resolution": "absolute upstream URL from the pinned proxmox-i18n .gitmodules"
         },
         {
           "path": "proxmox-backup",
-          "url": "https://git.proxmox.com/git/proxmox-backup.git",
           "commit": "b6aa2aa4f45c9bc5aa25b5239604e258bf0ab4cb",
-          "purpose": "Other product translation input pinned by proxmox-i18n."
+          "purpose": "Other product translation input pinned by proxmox-i18n.",
+          "gitmodules_url": "../proxmox-backup",
+          "origin_resolution": "relative to the proxmox-i18n clone origin; verify the resolved remote in the checkout"
         },
         {
           "path": "proxmox-datacenter-manager",
-          "url": "https://git.proxmox.com/git/proxmox-datacenter-manager.git",
           "commit": "e5347a49a85f1fad8417e9b470cc8517eada207c",
-          "purpose": "Other product translation input required by the proxmox-i18n source package submodule layout."
+          "purpose": "Other product translation input required by the proxmox-i18n source package submodule layout.",
+          "gitmodules_url": "../proxmox-datacenter-manager",
+          "origin_resolution": "relative to the proxmox-i18n clone origin; verify the resolved remote in the checkout"
         },
         {
           "path": "pve-manager",
-          "url": "https://github.com/proxmox/pve-manager.git",
           "commit": "3224f37a269a736642fd4b1bf683c7fee8132dfe",
-          "purpose": "Translation-source gitlink; the binary pve-manager 9.3.1 build still uses its separately version-matched source commit."
+          "purpose": "Translation-source gitlink; the binary pve-manager 9.3.1 build still uses its separately version-matched source commit.",
+          "gitmodules_url": "../pve-manager/",
+          "origin_resolution": "relative to the proxmox-i18n clone origin; verify the resolved remote in the checkout"
         },
         {
           "path": "proxmox-widget-toolkit",
-          "url": "https://github.com/proxmox/proxmox-widget-toolkit.git",
           "commit": "6707b345aedf8c4987342a99b5a80145978ff962",
-          "purpose": "Translation-source gitlink; the toolkit binary build still uses its separately version-matched 5.2.23 source commit."
+          "purpose": "Translation-source gitlink; the toolkit binary build still uses its separately version-matched 5.2.23 source commit.",
+          "gitmodules_url": "../proxmox-widget-toolkit/",
+          "origin_resolution": "relative to the proxmox-i18n clone origin; verify the resolved remote in the checkout"
         }
       ],
       "build_dependencies_from_exact_control": [
