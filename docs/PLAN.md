@@ -527,15 +527,23 @@ policy.
 
 ## 2026-12-05 — combined runtime and dashboard source plan
 
-`scripts/merge-proxmox-source-build-plans.py` now combines the authenticated PVE no-Recommends runtime source plan with the separately authenticated dashboard build-tool source fragment. It verifies the Trixie ARM64 targets and source-only policy, deduplicates identical package/version source records, rejects conflicting commit/origin/changelog metadata, merges binary outputs, and preserves unresolved source entries as blockers.
+`scripts/plan-proxmox-dashboard-sources.py` converts every source target in the classic dashboard, console backend and mobile UI manifest into an exact-source-plan fragment by checking each version/repository/commit/subdirectory against the signed Proxmox source map. All dashboard binary outputs are mapped to their producing source package, including non-image outputs that must still be built and retained.
 
-The Proxmox snapshot workflow runs this merger after it generates the 52-source runtime plan and the dashboard build-tool inventory, then retains `proxmox-complete-source-build-plan.json` as an artifact. Use this combined plan for exact-version detached worktree preparation and the full Build-Depends inventory; the runtime-only plan alone does not contain `proxmox-biome` or `rust-proxmox-wasm-builder`.
+`scripts/merge-proxmox-source-build-plans.py` combines three inputs: the authenticated PVE no-Recommends runtime plan, the dashboard source fragment, and the separately authenticated dashboard build-tool source fragment. It verifies the Trixie ARM64/source-only policies, deduplicates package/version entries and binary outputs, rejects conflicting commits/origins/changelog metadata, and preserves unresolved origins or dashboard-pin mismatches as blockers.
 
-Local usage with the extracted snapshot files:
+The snapshot workflow retains `proxmox-complete-source-build-plan.json`. Use that combined plan—not the runtime-only 52-source plan—to prepare exact detached worktrees and inventory the complete Build-Depends set for PVE runtime packages, classic/mobile dashboard sources and Proxmox-owned build tools.
+
+Local usage with extracted snapshot files:
 
 ```bash
+python3 scripts/plan-proxmox-dashboard-sources.py \
+  --dashboard-plan config/proxmox-dashboard-build-plan.json \
+  --source-map config/proxmox-source-repository-map.json \
+  --output /path/to/proxmox-dashboard-source-build-plan.json
+
 python3 scripts/merge-proxmox-source-build-plans.py \
   --runtime-source-plan /path/to/proxmox-source-build-plan.json \
+  --dashboard-source-plan /path/to/proxmox-dashboard-source-build-plan.json \
   --dashboard-tool-inventory /path/to/proxmox-dashboard-build-tool-sources.json \
   --output /path/to/proxmox-complete-source-build-plan.json
 
