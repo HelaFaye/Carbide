@@ -126,6 +126,22 @@ class SourceInventoryTests(unittest.TestCase):
                 manifest["source_package_layouts"]["pve-xtermjs"]["subdirectory"],
                 "xterm.js",
             )
+            self.assertEqual(
+                manifest["source_package_layouts"]["pve-xtermjs"]["discovered_debian_source_version"],
+                "6.0.0-3",
+            )
+            self.assertEqual(
+                manifest["source_package_layouts"]["pve-xtermjs"]["version_changelog_commit"],
+                "83a17e9c32aa2e6a795b26f5412ca7256e115e1c",
+            )
+            self.assertEqual(
+                manifest["source_package_layouts"]["proxmox-termproxy"]["discovered_debian_source_version"],
+                "2.1.0",
+            )
+            self.assertEqual(
+                manifest["source_package_layouts"]["proxmox-termproxy"]["version_changelog_commit"],
+                "e1ab45d3d60239e4ee3ba5058258ccdc34d6e43b",
+            )
 
 
 if __name__ == "__main__":
