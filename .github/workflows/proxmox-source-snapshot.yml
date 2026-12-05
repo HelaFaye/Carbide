@@ -107,7 +107,7 @@ jobs:
           EOF
           cat > "$apt_root/apt.conf" <<EOF
           Dir::Etc::sourcelist "$apt_root/sources.list";
-          Dir::Etc::sourceparts "-";
+          Dir::Etc::sourceparts "$tools_root/sourceparts";
           Dir::Etc::main "/dev/null";
           Dir::Etc::parts "-";
           Dir::Etc::trusted "/dev/null";
@@ -310,7 +310,7 @@ jobs:
         continue-on-error: true
         run: |
           tools_root="$RUNNER_TEMP/proxmox-dashboard-build-tools"
-          mkdir -p "$tools_root/lists/partial" "$tools_root/cache/archives/partial"
+          mkdir -p "$tools_root/lists/partial" "$tools_root/cache/archives/partial" "$tools_root/sourceparts"
           : > "$tools_root/status"
           cat > "$tools_root/sources.list" <<EOF
           deb [arch=arm64 signed-by=$RUNNER_TEMP/proxmox-archive-keyring-trixie.gpg] https://download.proxmox.com/debian/devel trixie main
