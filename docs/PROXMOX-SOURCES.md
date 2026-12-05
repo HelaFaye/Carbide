@@ -26,7 +26,7 @@ Carbide Git working tree on a large local volume. Each clone keeps
 
 ## Clone the upstream sources locally
 
-The 33 initial GitHub candidates plus three additional official Proxmox Git-service repositories are cloned into a separate workspace.
+The 32 initial GitHub candidates plus three official Proxmox Git-service repositories are cloned into a separate workspace.
 The helper preserves full Git history and records each resulting HEAD SHA,
 branch, origin, dirty state, and nested submodule revision in
 `proxmox-source-manifest.json`. It does not fetch, reset, checkout, or overwrite
@@ -111,37 +111,41 @@ Primary upstream references:
 
 ### Additional official Proxmox Git-service sources
 
-The current pve-manager package metadata on the GitHub default branch
+The current pve-manager package metadata at commit
 `e14bdc9a7d367b9e73dbec9456b4cd46f4f90753` (2026-12-03) declares runtime
 minimums of `novnc-pve >= 1.6.0-4~`,
 `proxmox-mini-journalreader >= 1.7`, and
-`proxmox-termproxy >= 2.1.0~`. These dependencies therefore belong in the
-source-closure review; a list limited to GitHub organization repositories was
-incomplete.
+`proxmox-termproxy >= 2.1.0~`. The `pve-xtermjs` source repository contains
+the terminal frontend and the separate `proxmox-termproxy` Debian source
+package in different subdirectories.
 
-| Git checkout | Official Git URL candidate | Package/source mapping | State |
+| Git checkout | Official Git URL | Debian source package(s) | Evidence and status |
 | --- | --- | --- | --- |
-| `novnc-pve` | `https://git.proxmox.com/git/novnc-pve.git` | Produces the `novnc-pve` package | Proxmox Git-service URL identified; exact package-version tag/commit must be verified |
-| `proxmox-mini-journalreader` | `https://git.proxmox.com/git/proxmox-mini-journalreader.git` | Produces `proxmox-mini-journalreader` | Proxmox Git-service URL identified; exact package-version tag/commit must be verified |
-| `proxmox` | `https://git.proxmox.com/git/proxmox.git` | Contains the `termproxy/` source directory used for `proxmox-termproxy` | Monorepo/subdirectory mapping candidate; exact package-version tag/commit must be verified |
+| `pve-xtermjs` | `https://git.proxmox.com/git/pve-xtermjs.git` | `pve-xtermjs` in `xterm.js/`; `proxmox-termproxy` in `termproxy/` | Both nested control files identify the same Vcs-Git repository. The current mirror head is `57c1ad7c6937b7a6e42733c4938330866c36ba5c` (2026-11-30); changelogs show `pve-xtermjs 6.0.0-4` and `proxmox-termproxy 2.1.0`. The signed Trixie package version match remains pending. |
+| `novnc-pve` | `https://git.proxmox.com/git/novnc-pve.git` | `novnc-pve` | Proxmox Git-service URL identified; exact package-version tag/commit must be verified |
+| `proxmox-mini-journalreader` | `https://git.proxmox.com/git/proxmox-mini-journalreader.git` | `proxmox-mini-journalreader` | Proxmox Git-service URL identified; exact package-version tag/commit must be verified |
 
-The package minimums above come from the current pve-manager
-default-branch control file:
-https://github.com/proxmox/pve-manager/blob/e14bdc9a7d367b9e73dbec9456b4cd46f4f90753/debian/control
-That is a dependency discovery snapshot, not a PVE 9.2 source-version lock.
-The upstream GitHub repository `proxmox/novnc` is empty; do not use it as the
-source for `novnc-pve`. The repository's `debian/control` evidence is from
-the GitHub pve-manager mirror at the commit recorded above. The Git URLs and
-the termproxy monorepo path are discovery candidates identified from existing
-Proxmox build/submodule integration references; the authoritative check is
-still to clone each URL, inspect its source package changelog/build metadata,
-and match it to the signed Trixie binary Source version. They are not yet
-approved immutable source pins.
+The nested packaging evidence for `pve-xtermjs` is at
+[`xterm.js/debian/control`](https://github.com/proxmox/pve-xtermjs/blob/57c1ad7c6937b7a6e42733c4938330866c36ba5c/xterm.js/debian/control)
+and
+[`termproxy/debian/control`](https://github.com/proxmox/pve-xtermjs/blob/57c1ad7c6937b7a6e42733c4938330866c36ba5c/termproxy/debian/control).
+The two entries both declare
+`Vcs-Git: git://git.proxmox.com/git/pve-xtermjs.git`. Their changelog blobs
+and control-file blob SHAs are retained in
+`config/proxmox-source-repository-map.json`. The GitHub repository is a
+read-only mirror; the clone tool now uses the canonical Proxmox Git-service
+URL for `pve-xtermjs`.
 
-The clone helper now includes these three Git-service inputs in addition to
-the 33 GitHub candidates, for **36 source checkouts** total. Its manifest
-records the termproxy source layout as repository `proxmox`, subdirectory
-`termproxy`.
+The upstream GitHub repository `proxmox/novnc` is empty; it is not the source
+for `novnc-pve`. The official Git-service source URLs for `novnc-pve` and
+`proxmox-mini-journalreader` are clone candidates, but their source package
+changelogs and exact source commit/tag matches still require inspection after
+cloning. Do not mark them as approved immutable build pins.
+
+The clone helper now includes **32 GitHub repositories plus three official
+Proxmox Git-service repositories, 35 checkouts total**. The `pve-xtermjs`
+checkout exposes both source package layouts in its manifest:
+`xterm.js/` and `termproxy/`.
 
 ## Rules for local source checkouts
 
@@ -196,7 +200,7 @@ GitHub mirror is current.
 | [pve-http-server](https://github.com/proxmox/pve-http-server) | `c6685e4b195ea4ea8ebefee0cd9f03472770636d` | API/web server base |
 | [pve-guest-common](https://github.com/proxmox/pve-guest-common) | `17c2695a747051d10641392c3608046046197d13` | Shared VM/container functionality |
 | [pve-network](https://github.com/proxmox/pve-network) | `024540f0a61c90d4a39045c1ebbb3e5883a30e84` | Network and SDN integration |
-| [pve-ha-manager](https://github.com/proxmox/pve-ha-manager) | `c86bca477f4e10763c470526ca33f8e2d656593b` | Current pve-manager package has a hard dependency; a single-node profile may leave HA unconfigured but cannot omit the package without a deliberate dependency patch |
+| [pve-ha-manager](https://github.com/proxmox/pve-ha-manager) | `c86bca477f4e10763c470526ca33f8e2d656593b` | Transitive runtime dependency: current `pve-container` and `qemu-server` packaging depend on it; verify against the chosen source/package versions |
 | [pve-apiclient](https://github.com/proxmox/pve-apiclient) | `c202fe1b9dcdd68b7f1701118d1294f8db69c010` | Perl API client library |
 
 ### Guest execution, container and firewall components
@@ -251,8 +255,8 @@ GitHub mirror is current.
 - `proxmox-acme-rs`: its repository says it moved into `proxmox-rs`; use that workspace.
 - `pve-doc-generator`: produced by `pve-docs`; do not clone as a separate repository.
 - `proxmox/novnc`: its GitHub repository is empty. The source candidate is the Proxmox Git-service repository `novnc-pve.git` listed above, pending exact version/tag matching.
-- `proxmox-termproxy`: current pve-manager packaging requires it; a candidate source location is the `termproxy/` subdirectory of the Proxmox `proxmox.git` monorepo. Exact source version/commit mapping remains unverified.
-- `proxmox-mini-journalreader`: its Proxmox Git-service repository URL is now in the clone set; exact source version/tag matching remains pending.
+- `pve-xtermjs`: the canonical Git-service repository contains `xterm.js/` and `termproxy/` package subdirectories; both are now mapped. Their current changelog versions are discovery evidence, not proof of the signed repository package versions.
+- `proxmox-mini-journalreader`: its Proxmox Git-service repository URL is in the clone set; exact source version/tag matching remains pending.
 - `proxmox-yew-widget-toolkit-assets`: repository exists but no root `debian/control` was found; determine whether it is build-time asset input or a packaged dependency before cloning.
 - `mirror_qemu`: nested QEMU source mirror; use as a read-only upstream submodule unless Carbide has a specific QEMU core patch to carry.
 - Debian/Armbian dependencies such as systemd, corosync, Ceph, LVM2, Open vSwitch, nftables, Perl, Rust toolchain and ordinary libraries are not Proxmox source checkouts. Pin and consume their signed Trixie packages unless a separate hardware or security requirement calls for a source build.
@@ -290,7 +294,7 @@ binary-only.
 ## Proposed implementation sequence
 
 1. **Clone the candidate workspace:** run
-   `scripts/clone-proxmox-sources.py` for the 36 listed upstream repositories
+   `scripts/clone-proxmox-sources.py` for the 35 listed upstream repositories
    on a large local volume. Keep the workspace outside Carbide and preserve the
    generated commit manifest. This is an inspection step, not yet a closed
    source set or package pin.
@@ -334,8 +338,9 @@ binary-only.
 - No PVE source package has been built by Carbide.
 - The package list is not yet a closed dependency graph. The signed Proxmox
   binary index can identify source package versions but does not supply source
-  archives or VCS URLs; the three additional Git-service source mappings still
-  need exact tag/commit and package-version verification.
+  archives or VCS URLs. The xterm.js/termproxy mappings are established from
+  nested packaging metadata; novnc-pve and mini-journalreader still need exact
+  tag/commit and package-version verification.
 - No Trixie MI50 ROCm compatibility result exists.
 - No Orange Pi KVM/LXC, Proxmox UI/API, firewall, storage or MI50 runtime
   qualification exists.
