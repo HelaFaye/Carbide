@@ -123,6 +123,11 @@ class ProxmoxDashboardPlanTests(unittest.TestCase):
             for row in rows
         ))
         self.assertTrue(self.plan["build_only_source_dependencies_policy"]["no_devel_binary_fallback_for_proxmox_owned_build_tools"])
+        classic_tools = self.plan["targets"]["classic_web_dashboard"]["build_tool_source_dependencies"]
+        self.assertEqual(len(classic_tools), 1)
+        self.assertEqual(classic_tools[0]["binary_package"], "proxmox-biome")
+        self.assertEqual(set(classic_tools[0]["required_by"]), {"proxmox-widget-toolkit", "pve-manager"})
+        self.assertEqual(classic_tools[0]["status"], "build-only-source-pin-unresolved")
 
     def test_console_backends_are_not_mislabelled_as_frontend_assets(self):
         target = self.plan["targets"]["browser_console_backends"]
