@@ -12,6 +12,9 @@ on:
       - scripts/plan-proxmox-source-builds.py
       - scripts/probe-proxmox-source-binaries.py
       - scripts/verify-proxmox-source-hints.py
+      - scripts/inventory-proxmox-build-tool-sources.py
+      - scripts/clone-proxmox-sources.py
+      - config/proxmox-dashboard-build-plan.json
   workflow_dispatch:
 
 permissions:
@@ -302,6 +305,48 @@ jobs:
               json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8"
           )
           PY
+      - name: Resolve dashboard build tools from the signed Proxmox devel index
+        shell: bash
+        continue-on-error: true
+        run: |
+          tools_root="$RUNNER_TEMP/proxmox-dashboard-build-tools"
+          mkdir -p "$tools_root/lists/partial" "$tools_root/cache/archives/partial"
+          : > "$tools_root/status"
+          cat > "$tools_root/sources.list" <<EOF
+          deb [arch=arm64 signed-by=$RUNNER_TEMP/proxmox-archive-keyring-trixie.gpg] https://download.proxmox.com/debian/devel trixie main
+          deb-src [signed-by=$RUNNER_TEMP/proxmox-archive-keyring-trixie.gpg] https://download.proxmox.com/debian/devel trixie main
+          EOF
+          cat > "$tools_root/apt.conf" <<EOF
+          Dir::Etc::sourcelist "$tools_root/sources.list";
+          Dir::Etc::sourceparts "-";
+          Dir::Etc::main "/dev/null";
+          Dir::Etc::parts "-";
+          Dir::Etc::trusted "/dev/null";
+          Dir::Etc::trustedparts "-";
+          Dir::State::status "$tools_root/status";
+          Dir::State::lists "$tools_root/lists";
+          Dir::Cache::archives "$tools_root/cache/archives";
+          Dir::Cache::pkgcache "$tools_root/cache/pkgcache.bin";
+          Dir::Cache::srcpkgcache "$tools_root/cache/srcpkgcache.bin";
+          APT::Architecture "arm64";
+          APT::Architectures { "arm64"; };
+          Acquire::Languages "none";
+          APT::Get::AllowUnauthenticated "false";
+          Acquire::AllowInsecureRepositories "false";
+          EOF
+          export APT_CONFIG="$tools_root/apt.conf"
+          apt-get update 2>&1 | tee "$tools_root/update.log"
+          python3 scripts/clone-proxmox-sources.py \
+            --destination "$RUNNER_TEMP/proxmox-build-tool-sources" \
+            --only proxmox-biome proxmox-wasm-builder \
+            | tee "$tools_root/clone.log"
+          python3 scripts/inventory-proxmox-build-tool-sources.py \
+            --apt-config "$tools_root/apt.conf" \
+            --source-workspace "$RUNNER_TEMP/proxmox-build-tool-sources" \
+            --output "$tools_root/proxmox-dashboard-build-tool-sources.json" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Only signed devel source metadata and exact upstream changelog commits are accepted. Proxmox build-tool binaries are not downloaded, installed, or used as build inputs." >> "$GITHUB_STEP_SUMMARY"
       - name: Extract provenance from signed Proxmox source-package binaries
         shell: bash
         run: |
@@ -676,5 +721,9 @@ jobs:
             ${{ runner.temp }}/proxmox-source-build-plan.json
             ${{ runner.temp }}/proxmox-unmapped-source-evidence.json
             ${{ runner.temp }}/proxmox-verified-source-hints.json
+            ${{ runner.temp }}/proxmox-dashboard-build-tools/update.log
+            ${{ runner.temp }}/proxmox-dashboard-build-tools/clone.log
+            ${{ runner.temp }}/proxmox-dashboard-build-tools/proxmox-dashboard-build-tool-sources.json
+            ${{ runner.temp }}/proxmox-build-tool-sources/proxmox-source-manifest.json
           if-no-files-found: error
           retention-days: 30
