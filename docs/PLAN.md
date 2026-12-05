@@ -185,8 +185,9 @@ ROCm prefix and image build still require the maintainer's local x86-64 host.
 
 ## Phase 6 — Proxmox VE ARM64 source-built host stack
 
-**Status: source inventory, safe clone tooling, and signed binary-package
-inventory tooling committed; local source clones and package builds not yet
+**Status: source inventory, safe clone tooling, signed binary-package inventory
+and conservative dependency closure are implemented and passed exact-head CI
+(run 47486792519); local upstream clones and package builds are not yet
 performed.** Armbian remains the image builder,
 board integration and host-kernel owner. The selected Proxmox package set is
 to be built as ARM64 Debian packages and installed into the Armbian rootfs; do
