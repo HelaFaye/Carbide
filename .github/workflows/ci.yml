@@ -86,4 +86,9 @@ jobs:
             ./cmd/carbide-gateway
           file "$RUNNER_TEMP/carbide-arm64/carbide-gateway"
           readelf -h "$RUNNER_TEMP/carbide-arm64/carbide-gateway" | grep -q 'AArch64'
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 \
+            go build -trimpath -ldflags='-s -w' \
+            -o "$RUNNER_TEMP/carbide-arm64/carbide-proxmox-inventory" \
+            ./cmd/carbide-proxmox-inventory
+          readelf -h "$RUNNER_TEMP/carbide-arm64/carbide-proxmox-inventory" | grep -q 'AArch64'
           GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build ./...

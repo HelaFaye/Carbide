@@ -96,3 +96,36 @@ func TestGuestNameValidation(t *testing.T) {
 	}
 	if !validNode("pve-01.example"){t.Fatal("rejected valid node name")}
 }
+
+
+func TestInventoryAggregatesOnlineNodesAndRetainsOfflineNodes(t *testing.T) {
+	client, _ := testClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/api2/json/version":
+			_, _ = w.Write([]byte(`{"data":{"version":"9.3","release":"9.3.1","repoid":"test"}}`))
+		case "/api2/json/nodes":
+			_, _ = w.Write([]byte(`{"data":[{"node":"pve1","status":"online"},{"node":"pve2","status":"offline"}]}`))
+		case "/api2/json/nodes/pve1/qemu", "/api2/json/nodes/pve1/lxc", "/api2/json/nodes/pve1/storage":
+			_, _ = w.Write([]byte(`{"data":[]}`))
+		default:
+			http.Error(w, "unexpected request", http.StatusNotFound)
+		}
+	}))
+	inventory, err := client.Inventory(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if inventory.Version.Version != "9.3" || len(inventory.Nodes) != 2 {
+		t.Fatalf("unexpected inventory: %+v", inventory)
+	}
+	if !inventory.HasErrors() {
+		t.Fatal("offline node was not reported as a partial inventory error")
+	}
+	if len(inventory.Nodes[0].Errors) != 0 {
+		t.Fatalf("online node had errors: %+v", inventory.Nodes[0].Errors)
+	}
+	if len(inventory.Nodes[1].Errors) != 1 || inventory.Nodes[1].Errors[0] != "node is not online" {
+		t.Fatalf("offline node was not retained safely: %+v", inventory.Nodes[1])
+	}
+}

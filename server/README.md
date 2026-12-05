@@ -217,3 +217,22 @@ No guest lifecycle, arbitrary API proxy, shell, file, console or package
 management operation is exposed. Validate the exact read-only ACLs against a
 disposable PVE 9.x host before deploying. See
 ../docs/PROXMOX-CONTROL-PLANE.md.
+
+
+## Read-only Proxmox inventory command
+
+The optional management-side inventory command queries a PVE API endpoint
+without installing a Carbide service on the PVE host:
+
+```bash
+server/cmd/carbide-proxmox-inventory --api-url https://pve.example:8006 \
+  --token-id carbide@pve!inventory \
+  --token-file /run/credentials/carbide-proxmox-inventory.service/pve-api-token \
+  --ca-file /etc/carbide/pve-ca.pem
+```
+
+The token ID is not secret; the token secret is read only from the protected
+file or systemd credential directory. The command refuses to run as root,
+emits a JSON inventory, and exits with status 2 if any node inventory is
+partial. It performs no guest or storage mutations. The command can run in a
+management guest on the same physical PVE machine or on a separate machine.

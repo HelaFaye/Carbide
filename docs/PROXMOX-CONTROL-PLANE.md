@@ -75,3 +75,15 @@ credential is used in CI.
 A successful unit test proves the client contract against fixtures. It does
 not prove PVE ACL sufficiency, guest provisioning, accelerator passthrough,
 worker correctness or physical hardware qualification.
+
+
+## Inventory command
+
+The one-shot server/cmd/carbide-proxmox-inventory command runs in the external
+management environment and writes a JSON snapshot of PVE version, nodes,
+QEMU guests, LXC guests and storage. It refuses to run as root. A token ID is
+passed as non-secret configuration; the token secret is read only from a
+protected file or systemd CREDENTIALS_DIRECTORY. The command reports offline
+or partially unavailable nodes in the JSON and returns status 2 for a partial
+snapshot. It has no guest lifecycle operations and does not install anything
+on the PVE host.

@@ -271,3 +271,63 @@ func (c *Client) Storage(ctx context.Context, node string) ([]Storage, error) {
 	err := c.get(ctx, "nodes/"+url.PathEscape(node)+"/storage", &result)
 	return result, err
 }
+
+
+type NodeInventory struct {
+	Node    Node      `json:"node"`
+	QEMU    []Guest   `json:"qemu"`
+	LXC     []Guest   `json:"lxc"`
+	Storage []Storage `json:"storage"`
+	Errors  []string  `json:"errors"`
+}
+
+type Inventory struct {
+	Version Version         `json:"version"`
+	Nodes   []NodeInventory `json:"nodes"`
+}
+
+func (i Inventory) HasErrors() bool {
+	for _, node := range i.Nodes {
+		if len(node.Errors) != 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// Inventory returns a read-only snapshot. Offline nodes are retained in the
+// result with an error instead of causing the rest of the cluster inventory
+// to be discarded. Per-node endpoint failures are likewise reported locally.
+func (c *Client) Inventory(ctx context.Context) (Inventory, error) {
+	version, err := c.Version(ctx)
+	if err != nil {
+		return Inventory{}, err
+	}
+	nodes, err := c.Nodes(ctx)
+	if err != nil {
+		return Inventory{}, err
+	}
+	result := Inventory{Version: version, Nodes: make([]NodeInventory, 0, len(nodes))}
+	for _, node := range nodes {
+		item := NodeInventory{
+			Node: node, QEMU: []Guest{}, LXC: []Guest{},
+			Storage: []Storage{}, Errors: []string{},
+		}
+		if node.Status != "online" {
+			item.Errors = append(item.Errors, "node is not online")
+			result.Nodes = append(result.Nodes, item)
+			continue
+		}
+		if item.QEMU, err = c.Guests(ctx, node.Node, "qemu"); err != nil {
+			item.Errors = append(item.Errors, "qemu inventory: "+err.Error())
+		}
+		if item.LXC, err = c.Guests(ctx, node.Node, "lxc"); err != nil {
+			item.Errors = append(item.Errors, "lxc inventory: "+err.Error())
+		}
+		if item.Storage, err = c.Storage(ctx, node.Node); err != nil {
+			item.Errors = append(item.Errors, "storage inventory: "+err.Error())
+		}
+		result.Nodes = append(result.Nodes, item)
+	}
+	return result, nil
+}
