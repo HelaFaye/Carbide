@@ -66,6 +66,7 @@ ADDITIONAL_SOURCE_URLS = {
     "corosync-pve": "https://git.proxmox.com/git/corosync-pve.git",
     "kronosnet": "https://git.proxmox.com/git/kronosnet.git",
     "proxmox-perl-rs": "https://git.proxmox.com/git/proxmox-perl-rs.git",
+    "proxmox-backup": "https://git.proxmox.com/git/proxmox-backup.git",
 }
 SOURCE_URLS = {
     **{
