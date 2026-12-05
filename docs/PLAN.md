@@ -804,3 +804,30 @@ Next:
    dependency and privilege boundaries.
 5. Keep RKLLM, RKNPU2, Mali and MI50 runtime/correctness/performance tests as
    independent physical-hardware gates.
+
+## Phase 8 — optional Proxmox management adapter
+
+**Status: initial read-only API client implemented; live PVE and worker lifecycle
+integration not yet qualified.**
+
+The management adapter lives in server/proxmox, outside the inference gateway.
+It is intended to run in a separate unprivileged management guest on the same
+PVE host or on another machine. The first client supports only PVE version,
+node, QEMU guest, LXC guest and node-storage inventory over HTTPS. It uses a
+dedicated protected API-token secret, verifies TLS, rejects redirects and
+bounds request time and response size.
+
+Next:
+1. Validate read-only endpoints and minimum ACLs against a disposable PVE 9.x
+   host, retaining sanitized response fixtures.
+2. Convert returned data into a typed inventory/capability model; never infer
+   device assignment or backend readiness from guest inventory alone.
+3. Define minimal CPU, MI50 and RK3588 NPU worker profiles, including host-owned
+   drivers, explicit device mapping, runtime libraries, model access and
+   gateway/engine socket placement.
+4. Add fixed, owner-authorized lifecycle operations only after ACL, idempotency,
+   task polling, cancellation, audit and reconciliation design is tested.
+5. Keep management API, inference API and worker control credentials separate.
+
+The client unit tests do not prove PVE ACL sufficiency, live API compatibility,
+guest provisioning, device passthrough or hardware execution.
