@@ -70,6 +70,14 @@ def canonical_git_url(url: str) -> str:
     return value.rstrip("/").lower()
 
 
+def common_git_dir(root: Path) -> Path:
+    value = require_git(root, "rev-parse", "--git-common-dir")
+    path = Path(value)
+    if not path.is_absolute():
+        path = root / path
+    return path.resolve()
+
+
 def validate_external_paths(source_workspace: Path, build_workspace: Path) -> None:
     repo_root = REPO_ROOT.resolve()
     if source_workspace == repo_root or repo_root in source_workspace.parents:
@@ -261,6 +269,10 @@ def prepare_one(
             raise WorktreeError(f"{name}: cannot create exact detached worktree: {detail}")
         worktree_status = "created-exact-detached-worktree"
 
+    if common_git_dir(destination) != common_git_dir(root):
+        raise WorktreeError(
+            f"{name}: destination is not a linked worktree of the verified inspection clone"
+        )
     worktree_top = require_git(destination, "rev-parse", "--show-toplevel")
     if Path(worktree_top).resolve() != destination.resolve():
         raise WorktreeError(f"{name}: Git returned unexpected worktree root")
