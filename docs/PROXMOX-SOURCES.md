@@ -902,3 +902,78 @@ Further upstream issue/PR inspection narrowed additional Proxmox changelog items
 These findings improve patch-level traceability, but do not change the
 six source-map states: the complete Proxmox source trees/patch series are
 still not reproduced, so all six remain blocked.
+
+
+### Further exact downstream patch references: LVM2 and RRDtool
+
+A Proxmox-authored Debian bug report and the Proxmox development mailing list
+now expose additional exact patch provenance. These are stronger than
+changelog-only leads, but the complete `package-rebuilds` source checkout
+and final package trees still need to be retrieved and compared.
+
+#### LVM2 2.03.31-2+pmx1
+
+- Debian bug [#1110994](https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1110994)
+  was filed by Proxmox developer Fiona Ebner against Debian `lvm2/2.03.31-2`.
+  It documents that the Debian build lacks `THIN_CHECK_NEEDS_CHECK` because
+  `thin-provisioning-tools` was absent at configure time, leaving
+  `lvmconfig --typeconfig full global/thin_check_options` at
+  `["-q"]` rather than including `--clear-needs-check-flag`.
+- The bug report explicitly links Proxmox `package-rebuilds` commit
+  `2605288fbbbc78a4511996f10bd840bdf86b2fe0` as the fix.
+- Fiona's Debian Salsa [MR !22](https://salsa.debian.org/lvm-team/lvm2/-/merge_requests/22)
+  exposes the precise one-line packaging change in its plain diff:
+  add `thin-provisioning-tools` to `Build-Depends-Arch`. The MR description
+  says this permits the configure-time feature probe to resolve the flag.
+- The PVE changelog for `2.03.31-2+pmx1` describes the same rebuild and
+  behavior. That establishes a very strong match between the selected PVE
+  package and the exact build-dependency delta, but the Proxmox
+  `package-rebuilds` commit object/tree has not yet been fetched to compare
+  byte-for-byte with the Debian MR.
+- Reproducible validation for a Carbide reconstruction must build with the
+  exact Trixie `thin-provisioning-tools` package present, then assert:
+  `lvmconfig --typeconfig full global/thin_check_options` contains
+  `--clear-needs-check-flag`. Keep the LVM source entry blocked until the
+  final Debian packaging tree, exact delta, and resulting binary outputs are
+  reconciled.
+
+References:
+- [Debian bug #1110994](https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1110994)
+- [Debian Salsa lvm2 MR !22](https://salsa.debian.org/lvm-team/lvm2/-/merge_requests/22)
+- [Proxmox package-rebuilds commit 2605288f](https://git.proxmox.com/?p=package-rebuilds.git;a=commitdiff;h=2605288fbbbc78a4511996f10bd840bdf86b2fe0)
+
+#### RRDtool 1.7.2-4.2+pve5
+
+The Proxmox changelog entries now have two matching exact commit IDs from
+the public Proxmox development list:
+
+- pve2 directory creation:
+  `2b3eaa79e7b51fc71910c806e25384a5503454cf` adds
+  `pkgs/rrdtool/rrdtool-1.7.2/debian/rrdcached.dirs` containing
+  `/var/lib/rrdcached/db` and `/var/lib/rrdcached/journal`.
+  The [patch email](https://lore.proxmox.com/pve-devel/20250723141619.613947-1-s.ivanov%40proxmox.com/)
+  explains that these directories had previously been created by
+  `validate_prestart()` in the SysV init script.
+- pve4 socket-path cleanup:
+  `879a230da9c2451ecaec76421529eb3dd5147c5e` updates the existing socket
+  patch from `/var/run/rrdcached.sock` to `/run/rrdcached.sock`, avoiding
+  a systemd warning. See the
+  [patch submission](https://lore.proxmox.com/pve-devel/20251110151607.1067136-1-f.ebner%40proxmox.com/)
+  and [applied reply](https://www.mail-archive.com/pve-devel%40lists.proxmox.com/msg32373.html).
+- pve1's systemd-unit conversion is referenced by the pve4 patch as
+  `7bf2117` ("rrdtools: replace rrdcached sysv init script with systemd
+  units"); only the abbreviated hash is currently available.
+- pve3's return to `/var/run/rrdcached.sock` and pve5's socket permission
+  mode `0644` plus Breaks relation against older `pmg-api` are still
+  lacking matching exact full commit IDs.
+- The pve4 patch mail also records source-build complications: `list1`
+  fails in its sbuild environment due to rrdcached/socket startup, `rpn2`
+  differs outside sbuild, and an unrelated installed librados caused
+  `dh_missing` to see `rrdrados.1`. This is a warning to keep the build
+  environment minimal and hermetic; do not simply disable tests without
+  reproducing and documenting the failures.
+
+These exact commit references improve the downstream patch ledger but do not
+yet provide an immutable complete `rrdtool` source package tree at pve5.
+RRDtool remains unresolved until the Debian base source, all five PVE deltas,
+and final packaging outputs have been reconciled.
