@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Offline tests for the Proxmox upstream clone workspace tool."""
+import importlib.util
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts/clone-proxmox-sources.py"
+SPEC = importlib.util.spec_from_file_location("clone_proxmox_sources", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+def git(*args, cwd=None):
+    return subprocess.run(
+        ["git", *args], cwd=cwd, check=True, text=True,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    )
+
+
+class SourceInventoryTests(unittest.TestCase):
+    def test_contains_the_33_initial_inventory_candidates(self):
+        self.assertEqual(len(MODULE.SOURCE_REPOSITORIES), 33)
+        self.assertEqual(len(set(MODULE.SOURCE_REPOSITORIES)), 33)
+        self.assertNotIn("proxmox-backup", MODULE.SOURCE_REPOSITORIES)
+        self.assertIn("pve-qemu", MODULE.SOURCE_REPOSITORIES)
+
+    def test_only_pve_qemu_recursively_clones_its_nested_qemu_source(self):
+        normal = MODULE.clone_command("pve-manager", Path("/tmp/pve-manager"))
+        qemu = MODULE.clone_command("pve-qemu", Path("/tmp/pve-qemu"))
+        self.assertNotIn("--recurse-submodules", normal)
+        self.assertIn("--recurse-submodules", qemu)
+        self.assertNotIn("--depth", qemu)
+
+    def test_source_url_is_fixed_to_the_proxmox_upstream(self):
+        self.assertEqual(
+            MODULE.source_url("pve-manager"),
+            "https://github.com/proxmox/pve-manager.git",
+        )
+        with self.assertRaises(MODULE.CloneError):
+            MODULE.source_url("not-a-source")
+
+    def test_existing_checkout_is_reused_without_advancing_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            checkout = root / "pve-manager"
+            checkout.mkdir()
+            git("init", "-q", "--initial-branch=main", cwd=checkout)
+            git("config", "user.name", "Test", cwd=checkout)
+            git("config", "user.email", "test@example.invalid", cwd=checkout)
+            (checkout / "README").write_text("fixture\n")
+            git("add", "README", cwd=checkout)
+            git("commit", "-qm", "fixture", cwd=checkout)
+            git("remote", "add", "origin",
+                "https://github.com/proxmox/pve-manager.git", cwd=checkout)
+            before = git("rev-parse", "HEAD", cwd=checkout).stdout.strip()
+
+            record = MODULE.inspect_checkout(checkout, "pve-manager")
+            after = git("rev-parse", "HEAD", cwd=checkout).stdout.strip()
+            self.assertEqual(record["commit"], before)
+            self.assertEqual(after, before)
+            self.assertFalse(record["dirty"])
+            self.assertEqual(record["origin"],
+                             "https://github.com/proxmox/pve-manager.git")
+
+    def test_existing_checkout_with_wrong_origin_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout = Path(tmp) / "pve-manager"
+            checkout.mkdir()
+            git("init", "-q", cwd=checkout)
+            git("remote", "add", "origin",
+                "https://github.com/someone-else/pve-manager.git", cwd=checkout)
+            with self.assertRaises(MODULE.CloneError):
+                MODULE.inspect_checkout(checkout, "pve-manager")
+
+    def test_manifest_captures_exact_commits_and_unresolved_sources(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp)
+            manifest_path = MODULE.write_manifest(
+                workspace,
+                {"pve-manager": {"commit": "a" * 40}},
+                {},
+            )
+            manifest = __import__("json").loads(manifest_path.read_text())
+            self.assertEqual(manifest["sources"]["pve-manager"]["commit"], "a" * 40)
+            self.assertIn("novnc-pve",
+                          manifest["not_cloned_pending_source_resolution"])
+            self.assertIn("proxmox-backup",
+                          manifest["not_cloned_pending_source_resolution"])
+
+
+if __name__ == "__main__":
+    unittest.main()
