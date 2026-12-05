@@ -96,6 +96,41 @@ Unmapped names stay labelled `UNMAPPED`. For every mapped source package,
 resolve the signed-index version to an exact upstream tag/commit and compare
 the checkout's Debian changelog and packaging metadata before approving a pin.
 
+
+### Conservative package dependency closure
+
+The same inventory generator now creates a machine-readable dependency closure
+from the selected ARM64/all binary package records. Its default seed packages
+are `pve-manager`, `pve-container`, and `qemu-server`; override or extend the
+seed set by repeating `--seed-package`:
+
+```bash
+python3 scripts/inventory-proxmox-package-index.py \
+  --keyring /usr/share/keyrings/proxmox-archive-keyring.gpg \
+  --output-dir /path/on/large-volume/proxmox-index \
+  --seed-package pve-manager \
+  --seed-package pve-container \
+  --seed-package qemu-server
+```
+
+The closure retains every dependency clause and OR alternative, expands all
+alternatives whose package or virtual `Provides` record exists in this one
+PVE component, and follows their transitive dependencies. Each selected
+binary node carries its Debian Source package/version and the candidate VCS
+mapping/status. Clauses with no candidate in this component are recorded as
+`not-present-in-this-component`; many of these may be provided by Debian base
+repositories or a different signed Proxmox component, so they are not treated
+as proof of missing source code.
+
+**This is a conservative over-approximation, not an APT solver.** It does not
+evaluate version constraints, architecture restrictions, Multi-Arch rules,
+versioned Provides or build profiles, and it does not decide which OR branch
+APT would select. It is useful for source-closure review and spotting packages
+whose VCS mappings are absent. It is not a final install plan, a source build
+DAG, or proof that the selected versions are mutually compatible. The JSON
+report contains the full clause-level graph; the Markdown includes the seed
+set, closure package list and source mapping.
+
 The no-subscription repository is explicitly described by Proxmox as suitable
 for testing/non-production and as less extensively validated than the
 enterprise repository. Use it here as a publicly inspectable version-discovery
