@@ -134,7 +134,10 @@ def load_source_repository_map(path: Path) -> tuple[dict[str, dict[str, str]], s
                     or Path(subdirectory).is_absolute()
                     or ".." in Path(subdirectory).parts):
                 raise InventoryError(f"unsafe subdirectory for {source_name!r}")
-        for hash_field in ("upstream_discovery_commit", "debian_control_blob"):
+        for hash_field in (
+                "upstream_discovery_commit", "debian_control_blob",
+                "debian_changelog_blob", "cargo_manifest_blob",
+        ):
             digest = mapping.get(hash_field)
             if digest is not None and (
                     not isinstance(digest, str)
