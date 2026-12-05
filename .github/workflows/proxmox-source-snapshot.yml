@@ -7,6 +7,8 @@ on:
     branches: [feat/arm64-platform-image-build]
     paths:
       - .github/workflows/proxmox-source-snapshot.yml
+      - config/proxmox-source-repository-map.json
+      - scripts/inventory-proxmox-package-index.py
   workflow_dispatch:
 
 permissions:
