@@ -926,3 +926,26 @@ source provenance, clone and ARM64 cross-build steps because the dashboard
 unit test failed under the workflow's fail-fast sequence. A fresh exact-head
 run on the fix commit is required to verify those remaining steps. No Proxmox
 package or dashboard artifact has been built.
+
+
+### Snapshot APT isolation correction — 2026-12-05
+
+The dashboard-test repair was followed by two branch updates while CI was
+running. Run `47517410270` on the test-fix head was cancelled after a newer
+workflow change arrived; the subsequent run `47517436664` on
+`afb54c4fdd628da6824b63e1e42a298c346d78d2` was also cancelled when the
+snapshot workflow was corrected.
+
+Reviewed the new workflow commit and found its APT sourceparts isolation was
+wired to the wrong step variable: the runtime package-index step referenced
+`tools_root`, which is local to the later dashboard-tool step. This could
+expand to `/sourceparts` and fail or use the wrong APT config. Corrected
+`.github/workflows/proxmox-source-snapshot.yml` so the runtime package index
+uses a created `$apt_root/sourceparts` directory and the dashboard devel
+index uses its own created `$tools_root/sourceparts` directory. Each APT
+configuration is now isolated within its own step-specific workspace.
+
+The dashboard recipe test fix remains in commit
+`04653c600816a20b01712b19e00daafbca7ba07b`; the APT workflow isolation fix
+is `59a2d4aafa4d60a65dd8a96256de0d6ea8699948`. Neither has a completed
+exact-head CI result yet. No Proxmox/dashboard package has been built.
