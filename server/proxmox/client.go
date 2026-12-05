@@ -29,69 +29,9 @@ const (
 	maxResponse    = 4 << 20
 )
 
-var nodeNamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,62}// Package proxmox provides a read-only, least-privilege client for the
-// Proxmox VE management API. It is deliberately separate from the inference
-// gateway and exposes no guest mutation or shell operations.
-package proxmox
-
-import (
-	"bytes"
-	"context"
-	"crypto/tls"
-	"crypto/x509"
-	"encoding/json"
-	"encoding/pem"
-	"errors"
-	"fmt"
-	"io"
-	"net"
-	"net/http"
-	"net/url"
-	"os"
-	"path"
-	"regexp"
-	"strings"
-	"strconv"
-	"time"
-)
-
-const (
-	defaultTimeout = 10 * time.Second
-	maxResponse    = 4 << 20
-)
-
-)
-var tokenIDPattern = regexp.MustCompile(`^[A-Za-z0-9._-]+@[A-Za-z0-9._-]+![A-Za-z0-9._-]+// Package proxmox provides a read-only, least-privilege client for the
-// Proxmox VE management API. It is deliberately separate from the inference
-// gateway and exposes no guest mutation or shell operations.
-package proxmox
-
-import (
-	"bytes"
-	"context"
-	"crypto/tls"
-	"crypto/x509"
-	"encoding/json"
-	"encoding/pem"
-	"errors"
-	"fmt"
-	"io"
-	"net"
-	"net/http"
-	"net/url"
-	"os"
-	"path"
-	"regexp"
-	"strings"
-	"strconv"
-	"time"
-)
-
-const (
-	defaultTimeout = 10 * time.Second
-	maxResponse    = 4 << 20
-)
-
+var (
+	nodeNamePattern = regexp.MustCompile("^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$")
+	tokenIDPattern  = regexp.MustCompile("^[A-Za-z0-9._-]+@[A-Za-z0-9._-]+![A-Za-z0-9._-]+$")
 )
 
 type Config struct {
@@ -103,9 +43,9 @@ type Config struct {
 }
 
 type Client struct {
-	base   *url.URL
-	token  string
-	http   *http.Client
+	base  *url.URL
+	token string
+	http  *http.Client
 }
 
 type Version struct {
@@ -115,24 +55,24 @@ type Version struct {
 }
 
 type Node struct {
-	Node     string `json:"node"`
-	Status   string `json:"status"`
-	CPU      float64 `json:"cpu"`
-	MaxCPU   int     `json:"maxcpu"`
-	Mem      int64   `json:"mem"`
-	MaxMem   int64   `json:"maxmem"`
-	Disk     int64   `json:"disk"`
-	MaxDisk  int64   `json:"maxdisk"`
+	Node    string  `json:"node"`
+	Status  string  `json:"status"`
+	CPU     float64 `json:"cpu"`
+	MaxCPU  int     `json:"maxcpu"`
+	Mem     int64   `json:"mem"`
+	MaxMem  int64   `json:"maxmem"`
+	Disk    int64   `json:"disk"`
+	MaxDisk int64   `json:"maxdisk"`
 }
 
 type Guest struct {
-	VMID     int    `json:"vmid"`
-	Name     string `json:"name"`
-	Status   string `json:"status"`
-	Template int    `json:"template"`
+	VMID     int     `json:"vmid"`
+	Name     string  `json:"name"`
+	Status   string  `json:"status"`
+	Template int     `json:"template"`
 	CPU      float64 `json:"cpu"`
-	Mem      int64  `json:"mem"`
-	MaxMem   int64  `json:"maxmem"`
+	Mem      int64   `json:"mem"`
+	MaxMem   int64   `json:"maxmem"`
 }
 
 type Storage struct {
@@ -190,7 +130,7 @@ func readSecret(file string) (string, error) {
 
 func New(cfg Config) (*Client, error) {
 	if !tokenIDPattern.MatchString(cfg.TokenID) {
-		return nil, errors.New("PVE token ID must be a non-empty user@realm!token identifier")
+		return nil, errors.New("PVE token ID must be a user@realm!token identifier")
 	}
 	secret, err := readSecret(cfg.TokenFile)
 	if err != nil {
@@ -205,7 +145,7 @@ func New(cfg Config) (*Client, error) {
 	if host == "" || strings.ContainsAny(host, "\r\n") {
 		return nil, errors.New("invalid PVE API host")
 	}
-	if _, port, err := net.SplitHostPort(u.Host); err == nil {
+	if _, port, splitErr := net.SplitHostPort(u.Host); splitErr == nil {
 		p, parseErr := strconv.Atoi(port)
 		if parseErr != nil || p < 1 || p > 65535 {
 			return nil, errors.New("PVE API port must be between 1 and 65535")
@@ -236,18 +176,22 @@ func New(cfg Config) (*Client, error) {
 		tlsConfig.RootCAs = roots
 	}
 	transport := &http.Transport{
-		Proxy: nil,
-		TLSClientConfig: tlsConfig,
-		DialContext: (&net.Dialer{Timeout: 5 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
-		TLSHandshakeTimeout: 5 * time.Second,
+		Proxy:                 nil,
+		TLSClientConfig:       tlsConfig,
+		DialContext:           (&net.Dialer{Timeout: 5 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
+		TLSHandshakeTimeout:   5 * time.Second,
 		ResponseHeaderTimeout: timeout,
-		IdleConnTimeout: 30 * time.Second,
+		IdleConnTimeout:       30 * time.Second,
 	}
 	return &Client{
-		base: u, token: "PVEAPIToken=" + cfg.TokenID + "=" + secret,
+		base:  u,
+		token: "PVEAPIToken=" + cfg.TokenID + "=" + secret,
 		http: &http.Client{
-			Transport: transport, Timeout: timeout,
-			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+			Transport: transport,
+			Timeout:   timeout,
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
 		},
 	}, nil
 }
