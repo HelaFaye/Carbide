@@ -445,3 +445,26 @@ Sequence after the retained source-build-plan artifact is available:
 4. Use the selected detached worktrees, including their exact recursive submodules, as build inputs when solving the complete Build-Depends graph and invoking each repository's source-specific `make dsc` / `make deb` packaging targets.
 
 This is source preparation only; no PVE .deb has been built. Dashboard classic/mobile targets remain separately tracked in `config/proxmox-dashboard-build-plan.json` and must use the exact pve-manager, PWT, pve-docs, i18n, terminal/VNC and Rust/WASM source worktrees, not default branch checkouts.
+
+
+## 2026-12-05 — dashboard runtime/build boundary correction
+
+The dashboard build plan is now explicit about the distinction between build
+prerequisites and target runtime packages. The exact upstream
+`proxmox-widget-toolkit` control file describes
+`proxmox-widget-toolkit-dev` as development utilities; `pve-docs` declares
+it in Build-Depends, while `pve-manager` depends on the runtime
+`proxmox-widget-toolkit` package. Likewise, `pve-doc-generator` is a build
+helper used to generate `OnlineHelpInfo.js` during pve-manager packaging; the
+generated help index is shipped in `pve-manager`. Neither helper should be
+installed in the final PVE runtime image by default. Keep their source-built
+.deb outputs for the isolated build environment and mark them
+`image_install: false` in the dashboard artifact plan. Regression tests must
+preserve this boundary.
+
+Next dashboard gate: resolve and pin the exact source revisions for the two
+Proxmox-owned mobile build tools (`proxmox-biome` and
+`proxmox-wasm-builder`) from authenticated Proxmox devel source metadata,
+then include them and their own Build-Depends in the source build DAG. Do not
+use their devel binary packages as build inputs. The package artifact auditor
+remains a post-build check; no dashboard .deb has been built yet.
