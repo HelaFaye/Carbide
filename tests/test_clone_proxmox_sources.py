@@ -20,8 +20,8 @@ def git(*args, cwd=None):
 
 
 class SourceInventoryTests(unittest.TestCase):
-    def test_contains_33_github_candidates_and_two_proxmox_git_sources(self):
-        self.assertEqual(len(MODULE.GITHUB_SOURCE_REPOSITORIES), 33)
+    def test_contains_32_github_candidates_and_three_proxmox_git_sources(self):
+        self.assertEqual(len(MODULE.GITHUB_SOURCE_REPOSITORIES), 32)
         self.assertEqual(len(MODULE.SOURCE_REPOSITORIES), 35)
         self.assertEqual(len(set(MODULE.SOURCE_REPOSITORIES)), 35)
         self.assertNotIn("proxmox-backup", MODULE.SOURCE_REPOSITORIES)
@@ -57,7 +57,7 @@ class SourceInventoryTests(unittest.TestCase):
         )
         self.assertEqual(
             MODULE.source_url("pve-xtermjs"),
-            "https://github.com/proxmox/pve-xtermjs.git",
+            "https://git.proxmox.com/git/pve-xtermjs.git",
         )
         with self.assertRaises(MODULE.CloneError):
             MODULE.source_url("not-a-source")
