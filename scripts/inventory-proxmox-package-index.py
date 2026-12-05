@@ -530,6 +530,41 @@ def render_markdown(report: dict[str, object]) -> str:
             f"| `{source['source_package']}` | `{source['source_version']}` | "
             f"{git_source} | {binaries} |"
         )
+    closure = report["dependency_closure"]
+    lines.extend([
+        "",
+        "## Conservative dependency closure",
+        "",
+        "Seed packages: " + ", ".join(f"`{name}`" for name in closure["seed_packages"]),
+        "",
+        "Every alternative available in this component is expanded. The JSON",
+        "report records clause-level edges and packages outside this component.",
+        "This is not an APT solver: version constraints, architecture restrictions,",
+        "Multi-Arch, versioned Provides and build profiles are not evaluated.",
+        "",
+        "| Binary package | Version | Architecture | Debian source | Candidate Git source |",
+        "| --- | --- | --- | --- | --- |",
+    ])
+    for package in closure["packages"]:
+        mapping = package.get("vcs_mapping", {})
+        if mapping.get("url"):
+            source_url = f"[{mapping['repository']}]({mapping['url']})"
+            if mapping.get("subdirectory"):
+                source_url += f" / `{mapping['subdirectory']}`"
+            source_url += f" — {mapping.get('mapping_status', 'status not recorded')}"
+        else:
+            source_url = "UNMAPPED"
+        lines.append(
+            f"| `{package['package']}` | `{package['version']}` | "
+            f"{package['architecture']} | `{package['source_package']} "
+            f"({package['source_version']})` | {source_url} |"
+        )
+    if closure["missing_seed_packages"]:
+        lines.extend([
+            "",
+            "Missing seed packages in this component: "
+            + ", ".join(f"`{name}`" for name in closure["missing_seed_packages"]),
+        ])
     return "\n".join(lines) + "\n"
 
 
