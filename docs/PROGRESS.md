@@ -1076,3 +1076,24 @@ WASM bundle, signed local APT repository, complete standalone image or
 Proxmox worker/controller image exists from this work. No RK3588 NPU/Mali
 runtime, physical MI50 HIP, model correctness, performance, power or thermal
 qualification is claimed. Source pins remain unchanged.
+
+## 2026-12-05 — initial Proxmox management API client
+
+The management integration has started as a separate read-only Go package at
+server/proxmox, not as routes in the inference gateway. It supports PVE
+version, node, QEMU guest, LXC guest and node-storage inventory. The client
+requires HTTPS with certificate validation, a dedicated PVE API token ID and
+a protected token-secret file; it rejects redirects, symlinked or permissive
+credential files, non-JSON responses and oversized responses. Its API surface
+is GET-only.
+
+Added TLS-fixture tests for the inventory endpoints, token-header isolation,
+unsafe configuration rejection, redirect rejection and node-name validation.
+The existing server go test ./... and go vet ./... jobs cover this package;
+the ARM64 workflow build now also compiles all Go packages.
+
+This is an initial API client only. It has not been tested against a live PVE
+host, exact ACLs have not been verified, and it cannot create or manage guests.
+No worker provisioning, accelerator mapping, or hardware qualification is
+claimed. The full implementation and next gates are documented in
+docs/PROXMOX-CONTROL-PLANE.md.
