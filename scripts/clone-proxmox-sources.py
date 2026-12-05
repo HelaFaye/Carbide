@@ -51,7 +51,7 @@ GITHUB_SOURCE_REPOSITORIES = (
     "vncterm",
 )
 
-# These sixteen source repositories are cloned from their canonical Proxmox
+# These eighteen source repositories are cloned from their canonical Proxmox
 # Git-service URLs. pve-xtermjs and proxmox-perl-rs each contain multiple
 # Debian source-package subdirectories.
 ADDITIONAL_SOURCE_URLS = {
@@ -73,6 +73,8 @@ ADDITIONAL_SOURCE_URLS = {
     "librados2-perl": "https://git.proxmox.com/git/librados2-perl.git",
     "lxcfs": "https://git.proxmox.com/git/lxcfs.git",
     "smartmontools": "https://git.proxmox.com/git/smartmontools.git",
+    "proxmox-biome": "https://git.proxmox.com/git/proxmox-biome.git",
+    "proxmox-wasm-builder": "https://git.proxmox.com/git/ui/proxmox-wasm-builder.git",
 }
 SOURCE_URLS = {
     **{
