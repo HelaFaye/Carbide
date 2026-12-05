@@ -701,13 +701,13 @@ repository histories. It also exposed why the stale public GitHub
 `rust-proxmox-backup` is verified against
 `https://git.proxmox.com/git/proxmox-backup.git`.
 
-The successful live APT/tag-audit workflow is
-[47491481716](https://github.com/HelaFaye/Carbide/actions/runs/47491481716).
+The latest successful live APT/tag-audit workflow is
+[47491717897](https://github.com/HelaFaye/Carbide/actions/runs/47491717897).
 Its retained artifact is `proxmox-trixie-arm64-source-inventory`
-(artifact ID `15921035511`, SHA-256
-`4808992ce76cc750267d763cb612814e3e803823ce014fc4ed7ab83acfefdc82)).
+(artifact ID `15921165482`, SHA-256
+`f75f4404a3743cc319978aaee25f58a528173b715412c602175fed00cc927ee3`).
 The APT result records source-map SHA-256
-`3182f4b97e3f21cc14ad1d794542d293b5ea176a3c4e8927b9345c1ad38a86a0`.
+`12265d9242ce920b12090247fae398dd0352331fc6a170aca88d418a99e59a77`.
 
 APT simulated the ARM64 install of `pve-manager`, `pve-container` and
 `qemu-server` against Debian Trixie main/contrib/non-free-firmware,
