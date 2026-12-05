@@ -256,3 +256,52 @@ The external source-path tests cover CLI and environment-variable selection
 with the nested submodule absent, argument forwarding, and rejection of an
 external checkout whose SHA differs from the Carbide gitlink. The workstation
 image preflight and full ROCm/Armbian build remain to be run locally.
+
+
+## 2026-12-04 — Proxmox VE source-build inventory
+
+Carbide's Proxmox direction is now explicitly an **Armbian image containing
+source-built Proxmox VE ARM64 Debian packages**, not a Proxmox ISO installer.
+Armbian continues to own the Orange Pi 5 Plus board, U-Boot, device trees and
+host kernel. The Proxmox kernel and installer repositories are not in the
+initial fork scope.
+
+Created `docs/PROXMOX-SOURCE-FORKS.md` on branch
+`feat/arm64-platform-image-build`. It records source-head discovery SHAs,
+package-control dependency relationships, intended fork set, deliberate
+exclusions, unresolved source mirrors and the proposed build sequence.
+
+Verified directly from upstream package metadata:
+- `pve-manager` declares dependencies on the PVE cluster, container, QEMU,
+  firewall, HA, documentation, UI, network, access-control and common modules.
+- `pve-container` requires the Proxmox LXC package and
+  `pve-lxc-syscalld`.
+- `qemu-server` requires `pve-qemu-kvm` and declares
+  `pve-edk2-firmware-aarch64` for ARM64.
+- `pve-qemu` uses the nested `mirror_qemu` submodule and has a build
+  dependency on `proxmox-backup-qemu`.
+- `pve-docs` also produces `pve-doc-generator`; `proxmox-i18n` produces
+  both PVE and mobile-Yew localization packages.
+- The `proxmox-rs` repository is a large Rust workspace; ACME and apt crates
+  should not be forked as separate moved repositories. `pve-rs` and
+  `proxmox-acme-rs` have moved to current successor repositories.
+
+Important blockers:
+- No source forks were created. The GitHub integration in this session has no
+  Create Fork operation, and the three checked target names
+  `HelaFaye/pve-manager`, `HelaFaye/pve-qemu`, and
+  `HelaFaye/proxmox-rs` do not yet exist.
+- The GitHub `proxmox-backup` repository's observed default-branch head is
+  from 2024-06-05; it is not approved as a current PVE 9.2 client source.
+- The current package dependencies include `proxmox-termproxy`,
+  `proxmox-mini-journalreader`, and `novnc-pve`, whose authoritative
+  source mirrors still need to be located. The public `proxmox/novnc`
+  repository is empty.
+- A combined latest-`master` snapshot is not a compatible release lock.
+  Source versions must be reconciled against the signed PVE 9.2 Trixie package
+  repository before creating the package DAG.
+- No Proxmox package has been built, no Trixie image has been produced, and no
+  MI50 ROCm compatibility or Orange Pi KVM/LXC hardware test has been run.
+
+The complete repository-by-repository evidence and next actions are in
+[PROXMOX-SOURCE-FORKS.md](PROXMOX-SOURCE-FORKS.md).
