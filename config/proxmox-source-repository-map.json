@@ -250,27 +250,27 @@
     "proxmox-mini-journalreader": {
       "repository": "proxmox-mini-journalreader",
       "url": "https://git.proxmox.com/git/proxmox-mini-journalreader.git",
-      "mapping_status": "canonical Git-service origin, signed-index version and changelog line matched at exact commit; no tag points at the commit; full source diff and packaging review pending",
+      "mapping_status": "canonical Proxmox Git-service repository and exact signed-index changelog version/commit verified; no exact tag points at this commit; full source diff/build review pending",
       "observed_signed_index_version": "1.7",
       "upstream_discovery_commit": "a5dca1a3044226df598b24aaec73f3fc707f4302",
       "version_changelog_commit": "a5dca1a3044226df598b24aaec73f3fc707f4302",
       "version_changelog_path": "debian/changelog",
       "version_changelog_line": "proxmox-mini-journalreader (1.7) trixie; urgency=medium",
       "index_max_source_version": "1.7",
-      "version_match_status": "exact signed-index source name/version line verified at immutable canonical Proxmox Git-service commit; no exact tag points to this commit",
+      "version_match_status": "exact source name/version line verified at immutable canonical Proxmox Git-service commit against signed 2026-12-04 Trixie index",
       "exact_tag": ""
     },
     "novnc-pve": {
       "repository": "novnc-pve",
       "url": "https://git.proxmox.com/git/novnc-pve.git",
-      "mapping_status": "canonical Git-service origin, signed-index version and changelog line matched at exact commit; no tag points at the commit; full source diff and packaging review pending",
+      "mapping_status": "canonical Proxmox Git-service repository and exact signed-index changelog version/commit verified; no exact tag points at this commit; full source diff/build review pending",
       "observed_signed_index_version": "1.7.0-3",
       "upstream_discovery_commit": "25ef2ee4a26e6aa2c1c91e7b644c7297cc17894a",
       "version_changelog_commit": "25ef2ee4a26e6aa2c1c91e7b644c7297cc17894a",
       "version_changelog_path": "debian/changelog",
       "version_changelog_line": "novnc-pve (1.7.0-3) trixie; urgency=medium",
       "index_max_source_version": "1.7.0-3",
-      "version_match_status": "exact signed-index source name/version line verified at immutable canonical Proxmox Git-service commit; no exact tag points to this commit",
+      "version_match_status": "exact source name/version line verified at immutable canonical Proxmox Git-service commit against signed 2026-12-04 Trixie index",
       "exact_tag": ""
     },
     "pve-yew-mobile-gui": {
@@ -483,7 +483,13 @@
       "repository": "proxmox-backup",
       "url": "https://git.proxmox.com/git/proxmox-backup.git",
       "observed_signed_index_version": "4.2.14-1",
-      "mapping_status": "canonical Proxmox Git-service candidate; public GitHub mirror changelog is stale; exact Trixie version changelog/commit must be reconciled from canonical clone"
+      "mapping_status": "canonical Proxmox Git-service repository and exact signed-index changelog version/commit verified; no exact tag points at this commit; full source diff/build review pending",
+      "index_max_source_version": "4.2.14-1",
+      "version_changelog_commit": "b6aa2aa4f45c9bc5aa25b5239604e258bf0ab4cb",
+      "version_changelog_path": "debian/changelog",
+      "version_changelog_line": "rust-proxmox-backup (4.2.14-1) trixie; urgency=medium",
+      "version_match_status": "exact source name/version line verified at immutable canonical Proxmox Git-service commit against signed 2026-12-04 Trixie index",
+      "upstream_discovery_commit": "b6aa2aa4f45c9bc5aa25b5239604e258bf0ab4cb"
     }
   },
   "version_reconciliation": {
@@ -501,19 +507,15 @@
     "unique_source_package_count": 80,
     "note": "index_max_source_version is the highest version present for each Debian Source identity by dpkg version comparison; it is not an APT solver-selected build lock",
     "source_version_mapping_count": 40,
-    "source_version_verified_count": 39,
-    "git_service_version_match_pending": [
-      "rust-proxmox-backup"
-    ],
+    "source_version_verified_count": 40,
+    "git_service_version_match_pending": [],
     "unmapped_source_package_name_count": 47,
     "source_map_sha256_at_snapshot": "1014842e8427b329314f47117e8b88a943ae45e3a389f86bd14403698b01ec2a",
     "snapshot_workflow_run": 47487470891,
     "snapshot_artifact_id": 15918946856,
     "no_recommends_proxmox_source_mapping_count": 37,
-    "no_recommends_exact_changelog_match_count": 36,
-    "no_recommends_git_service_match_pending": [
-      "rust-proxmox-backup"
-    ],
+    "no_recommends_exact_changelog_match_count": 37,
+    "no_recommends_git_service_match_pending": [],
     "no_recommends_proxmox_source_name_count": 52,
     "no_recommends_unmapped_source_names": [
       "apparmor",
@@ -534,8 +536,8 @@
     ],
     "apt_no_recommends_selected_source_version_pairs": 52,
     "apt_no_recommends_proxmox_binary_package_count": 89,
-    "apt_no_recommends_mapped_source_count": 35,
-    "apt_no_recommends_version_matched_source_count": 33,
+    "apt_no_recommends_mapped_source_count": 37,
+    "apt_no_recommends_version_matched_source_count": 37,
     "apt_no_recommends_unmapped_proxmox_sources": [
       "apparmor",
       "fonts-font-logos",
@@ -544,21 +546,44 @@
       "libjs-extjs",
       "libjs-qrcodejs",
       "libproxmox-acme",
-      "libproxmox-rs-perl",
-      "libpve-rs-perl",
       "librados2-perl",
       "libtpms",
       "lvm2",
       "lxcfs",
       "proxmox-enterprise-support-keyring",
       "rrdtool",
-      "rust-proxmox-backup",
       "smartmontools",
       "swtpm"
     ],
-    "apt_resolved_artifact_id": 15919594052,
-    "apt_resolved_workflow_run": 47489445120,
-    "apt_resolved_artifact_sha256": "c6711a48124e16c608b906037b6bd66cc1fdfe587e882182f2774e2f7175ed57",
-    "apt_source_mapping_sha256": "4e9207b3c3f4dcb9d43bd8d95e494578b374614b3c60691b5512c3a48e6754be"
+    "apt_resolved_artifact_id": 15919888988,
+    "apt_resolved_workflow_run": 47491113990,
+    "apt_resolved_artifact_sha256": "784405da0048600685306f309ba19ac1cfd4ba94beaa9bac806c7882e76cfe21",
+    "apt_source_mapping_sha256": "8f70a78cb4f136902cfd0d739c172c1e9404fb6e893f1fd80827f4a3a7510cc1",
+    "git_service_version_commits": [
+      {
+        "source_package": "novnc-pve",
+        "version": "1.7.0-3",
+        "commit": "25ef2ee4a26e6aa2c1c91e7b644c7297cc17894a",
+        "changelog_path": "debian/changelog",
+        "changelog_line": "novnc-pve (1.7.0-3) trixie; urgency=medium",
+        "exact_tag_at_commit": false
+      },
+      {
+        "source_package": "proxmox-mini-journalreader",
+        "version": "1.7",
+        "commit": "a5dca1a3044226df598b24aaec73f3fc707f4302",
+        "changelog_path": "debian/changelog",
+        "changelog_line": "proxmox-mini-journalreader (1.7) trixie; urgency=medium",
+        "exact_tag_at_commit": false
+      },
+      {
+        "source_package": "rust-proxmox-backup",
+        "version": "4.2.14-1",
+        "commit": "b6aa2aa4f45c9bc5aa25b5239604e258bf0ab4cb",
+        "changelog_path": "debian/changelog",
+        "changelog_line": "rust-proxmox-backup (4.2.14-1) trixie; urgency=medium",
+        "exact_tag_at_commit": false
+      }
+    ]
   }
 }
