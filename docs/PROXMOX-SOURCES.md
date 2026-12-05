@@ -159,7 +159,7 @@ checkout exposes both source package layouts in its manifest:
 4. Do not let a helper silently advance existing working trees. The clone
    utility only reuses a valid checkout with the expected upstream origin and
    records its current SHA; it does not fetch or change it.
-5. Do not clone every repository in the Proxmox organization. The 36 listed
+5. Do not clone every repository in the Proxmox organization. The 35 listed
    repositories are a provisional inspection set, not a claim that all are
    required in the final image. Do not clone Proxmox Backup Server, Mail
    Gateway, Datacenter Manager, installers, archived projects or unrelated
