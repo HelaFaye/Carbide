@@ -125,6 +125,10 @@ incomplete.
 | `proxmox-mini-journalreader` | `https://git.proxmox.com/git/proxmox-mini-journalreader.git` | Produces `proxmox-mini-journalreader` | Proxmox Git-service URL identified; exact package-version tag/commit must be verified |
 | `proxmox` | `https://git.proxmox.com/git/proxmox.git` | Contains the `termproxy/` source directory used for `proxmox-termproxy` | Monorepo/subdirectory mapping candidate; exact package-version tag/commit must be verified |
 
+The package minimums above come from the current pve-manager
+default-branch control file:
+https://github.com/proxmox/pve-manager/blob/e14bdc9a7d367b9e73dbec9456b4cd46f4f90753/debian/control
+That is a dependency discovery snapshot, not a PVE 9.2 source-version lock.
 The upstream GitHub repository `proxmox/novnc` is empty; do not use it as the
 source for `novnc-pve`. The repository's `debian/control` evidence is from
 the GitHub pve-manager mirror at the commit recorded above. The Git URLs and
