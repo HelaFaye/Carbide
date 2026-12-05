@@ -220,7 +220,56 @@ Provides: pve-api
             mappings["rust-proxmox-websocket-tunnel"]["repository"],
             "proxmox-websocket-tunnel",
         )
-        self.assertGreaterEqual(len(mappings), 29)
+        self.assertEqual(mappings["qemu-server"]["repository"], "qemu-server")
+        self.assertEqual(mappings["spiceterm"]["repository"], "spiceterm")
+        self.assertEqual(mappings["vncterm"]["repository"], "vncterm")
+        self.assertEqual(
+            mappings["pve-manager"]["index_max_source_version"], "9.3.1"
+        )
+        self.assertEqual(
+            mappings["pve-manager"]["version_changelog_commit"],
+            "4cbab754a7da645d3da52ceb5f5276f03d38a126",
+        )
+        self.assertIn(
+            "pve-manager (9.3.1)",
+            mappings["pve-manager"]["version_changelog_line"],
+        )
+        self.assertGreaterEqual(len(mappings), 32)
+
+    def test_source_map_rejects_incomplete_or_mismatched_version_evidence(self):
+        invalid_maps = [
+            {
+                "index_max_source_version": "1.2.3",
+                "version_changelog_commit": "a" * 40,
+            },
+            {
+                "index_max_source_version": "1.2.3",
+                "version_changelog_commit": "a" * 40,
+                "version_changelog_path": "debian/changelog",
+                "version_changelog_line": "other-source (1.2.3) trixie; urgency=medium",
+            },
+            {
+                "index_max_source_version": "1.2.3",
+                "version_changelog_commit": "a" * 40,
+                "version_changelog_path": "../debian/changelog",
+                "version_changelog_line": "pve-manager (1.2.3) trixie; urgency=medium",
+            },
+        ]
+        for evidence in invalid_maps:
+            with self.subTest(evidence=evidence), tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "map.json"
+                entry = {
+                    "repository": "pve-manager",
+                    "url": "https://github.com/proxmox/pve-manager.git",
+                    "mapping_status": "candidate",
+                    **evidence,
+                }
+                path.write_text(
+                    json.dumps({"schema_version": 1, "mappings": {"pve-manager": entry}}),
+                    encoding="utf-8",
+                )
+                with self.assertRaises(MODULE.InventoryError):
+                    MODULE.load_source_repository_map(path)
 
     def test_invalid_source_map_url_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
