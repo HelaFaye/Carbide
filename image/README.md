@@ -89,15 +89,27 @@ runtime job was skipped. The adapter verifies the selected source SHA against th
 
 ## Remaining image integration
 
-1. Compile and install the static ARM64 Carbide gateway.
-2. Build and pin the ARM64 HIP inference engine; audit CLI/socket/API behaviour.
-3. Create a hash-locked ARM64 core/no-PyTorch OmniCortex environment.
-4. Install the three systemd units, sysusers/tmpfiles policy, device rules,
-   independent runtime credentials, and protected model/cache paths.
-5. Audit ELF dependencies, ownership/modes, systemd syntax, startup ordering,
-   model-path policy, API bind/auth defaults, and secret absence in the final
-   rootfs.
-6. Produce the complete component/provenance manifest and image SHA-256.
+1. **Standalone default:** compile/install the gateway and pinned engine,
+   package the complete core/no-PyTorch Studio/workbench, and retain the
+   separate service identities, credentials, state, worker and device policy.
+2. Add capability-selected backends for CPU, MI50, RK3588 NPU and Mali only
+   after each driver's userspace, model format, operator coverage and physical
+   correctness/performance gates are satisfied.
+3. **Optional Proxmox host:** install the source-built PVE runtime and dashboard
+   package set on the PVE host. The dashboard build plan explicitly targets
+   `proxmox_ve_host`; do not copy PVE UI/console packages into standalone or
+   worker images.
+4. **Optional Proxmox worker:** package only its worker agent, selected engine
+   runtime, gateway as needed, model access and exact device nodes/libraries.
+   Exclude Studio and general workbench dependencies.
+5. **Optional Proxmox controller:** package Studio separately for a
+   management LXC/VM on the same physical PVE machine or for another host.
+   It does not need GPU passthrough; use a separately scoped PVE API identity
+   for guest lifecycle operations.
+6. Audit each artifact separately for ELF/Python dependencies, package
+   destinations, ownership/modes, systemd syntax, API bind/auth defaults and
+   secret absence. Produce separate standalone, PVE-host, worker and
+   controller manifests/hashes.
 
 
 The exact-head Carbide CI run

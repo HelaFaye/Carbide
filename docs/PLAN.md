@@ -757,3 +757,50 @@ The final merger (`scripts/merge-proxmox-source-build-plans.py`) now takes **thr
 3. the separately resolved Proxmox-owned build-tool fragment for `proxmox-biome` and `proxmox-wasm-builder`.
 
 It deduplicates identical source package/version and binary package/version/architecture records, preserves all plan memberships, carries dashboard build recipes/target labels, and fails on conflicting exact source revisions or output metadata. The snapshot workflow runs this sequence and retains `proxmox-complete-source-build-plan.json`. Use this complete plan for detached package worktrees and the full Build-Depends inventory; do not prepare only the 52 runtime sources.
+
+## 2026-12-05 — source-built Proxmox dashboard deployment boundary
+
+The dashboard source-build plan now states its installation destination as
+part of the machine-readable contract:
+
+- `target.deployment_target` and every dashboard target must be
+  `proxmox_ve_host`.
+- `install_on_proxmox_ve_host` must be true.
+- `include_in_carbide_standalone_image` and
+  `include_in_proxmox_worker_image` must both be false.
+- The package artifact auditor rejects an invalid destination and includes
+  the destination in each target report.
+
+The package plan covers the PVE manager frontend, toolkit, docs/help,
+translations, JS libraries, noVNC/xterm clients, console backends and the
+separate mobile/Yew frontend. They are source-build outputs for the PVE host,
+not Carbide Studio and not dependencies of the default standalone product or
+optional worker guests.
+
+Exact-head CI run
+[47518894782](https://github.com/HelaFaye/Carbide/actions/runs/47518894782)
+passed on `d1171936e912d0b837e523e8387315677b37b4d5`, including the dashboard
+destination contract tests, source-plan generation/merge, source tooling,
+Go race tests, `go vet`, systemd provisioning checks and ARM64 gateway
+cross-build.
+
+This is a source-plan and test result only. No PVE source package, PVE
+dashboard package, mobile WASM artifact, signed local repository, Proxmox
+host image, standalone Carbide image or physical RK3588/MI50 qualification
+has been produced. The authenticated package-source snapshot
+[47518750690](https://github.com/HelaFaye/Carbide/actions/runs/47518750690)
+was still running on earlier commit `d9e642fc7aa1acd071613ddd30070081931f39ac`
+at the time of this handoff; inspect its final outcome before consuming its
+artifact.
+
+Next:
+1. Continue exact upstream source-worktree preparation and complete the
+   Build-Depends source DAG before any package build.
+2. Keep PVE host packages, standalone product and worker/controller artifacts
+   as separate installation manifests.
+3. Require a browser login, navigation, JS asset load and terminal/VNC console
+   smoke test on a built PVE host package set.
+4. Build separate standalone/worker/controller profiles and audit their
+   dependency and privilege boundaries.
+5. Keep RKLLM, RKNPU2, Mali and MI50 runtime/correctness/performance tests as
+   independent physical-hardware gates.

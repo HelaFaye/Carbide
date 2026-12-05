@@ -66,26 +66,43 @@ ROCm/HIP, or physical hardware. Those remain acceptance requirements.
   required DRM/KFD device access remains available.
 - Restrict writable paths to state/cache/log directories. Make source and
   configuration read-only to the service.
-- Grant access only to the required `/dev/kfd` and `/dev/dri/renderD*`
-  nodes, using udev/group policy and exact device ACLs. Do not grant broad
-  access to all block devices or all of `/dev`.
+- Grant access only to the exact device nodes required by the selected
+  backend. For MI50 this is the qualified `/dev/kfd` and render-node set;
+  for RK3588 Mali/NPU, identify the actual host driver and sysfs relationship
+  (vendor RKNPU/DRM or mainline `/dev/accel/accel*`) before constructing LXC
+  device rules. Do not guess node names or grant every DRM/accel node, block
+  device or all of `/dev`.
 - Keep kernel/bootloader/firmware updates outside the inference daemon's
   privileges.
 
-## Workbench boundary
+## Workbench and controller boundary
 
-OmniCortex Studio and its job/management features are a separate service.
-Use the `carbide-studio` identity, port 7870, independent Studio token,
-private state/runtime directories, and logs. Studio does not join `carbide-api`
-or `carbide-models`; its linked-host client uses the client-facing gateway
-token to communicate with `127.0.0.1:7869`. Studio must be configured as a client of Carbide's
-inference API; it must not bypass Carbide's model path and authentication
-policy by spawning an unrestricted engine process.
+The standalone default includes OmniCortex Studio as a separate
+unprivileged service with its own token and private state/runtime. Studio does
+not join `carbide-api` or `carbide-models`; it uses the authenticated gateway
+as an inference client and must not bypass model-path/authentication policy by
+spawning an unrestricted engine process. Supported model management,
+tracing, evaluation and job workflows must be preserved behind authorization
+and least-privilege worker isolation; the current restricted Studio unit is
+not proof that the full product profile is complete.
 
-Start with OmniCortex's core/no-PyTorch feature set. Optional retraining,
-PyTorch, bitsandbytes, transfer, plugins, remote workers, MCP, and project
-execution features require separate dependency, privilege, and network
-reviews before they are enabled in the image.
+For the optional Proxmox profile, Studio/control runs outside execution
+workers. It may run in a separate unprivileged management LXC/VM on the same
+physical PVE host or on another machine. Do not install the full workbench in
+every worker or into the privileged PVE host OS. A worker guest receives only
+the execution APIs and credentials it needs.
+
+Proxmox lifecycle operations are a separate management integration. Use a
+dedicated, least-privilege, revocable PVE API identity; do not put PVE root
+credentials in Studio's general session token, the worker, or the inference
+gateway. Never expose PVE administration, arbitrary shell/file access,
+package management or guest lifecycle controls through the OpenAI inference
+API. A worker-management API also remains separate and must expose only fixed,
+owner-authorised operations, not arbitrary shell or general Python execution.
+
+Start with OmniCortex's core/no-PyTorch dependency set for the controller.
+Optional retraining, PyTorch, bitsandbytes, transfer, plugins, MCP and project
+execution features require separate dependency, privilege and network review.
 
 ## Secrets and updates
 

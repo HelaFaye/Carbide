@@ -1042,3 +1042,37 @@ The final merger (`scripts/merge-proxmox-source-build-plans.py`) now takes **thr
 3. the separately resolved Proxmox-owned build-tool fragment for `proxmox-biome` and `proxmox-wasm-builder`.
 
 It deduplicates identical source package/version and binary package/version/architecture records, preserves all plan memberships, carries dashboard build recipes/target labels, and fails on conflicting exact source revisions or output metadata. The snapshot workflow runs this sequence and retains `proxmox-complete-source-build-plan.json`. Use this complete plan for detached package worktrees and the full Build-Depends inventory; do not prepare only the 52 runtime sources.
+
+## 2026-12-05 — PVE dashboard destination gate and exact-head CI
+
+The dashboard build manifest/auditor now enforces an explicit deployment
+destination. Every target is marked `proxmox_ve_host`; the plan requires
+installation on the PVE host and rejects inclusion in either the standalone
+Carbide image or Proxmox worker images. The auditor emits this destination in
+its target report. Regression tests verify the policy and reject a standalone
+image inversion.
+
+The first exact-head run on the new policy exposed a test-fixture omission:
+the synthetic artifact-auditor target did not set its destination. The
+production plan/auditor checks were valid; the fixture was corrected to
+include `deployment_target=proxmox_ve_host`.
+
+Exact-head Carbide CI
+[47518894782](https://github.com/HelaFaye/Carbide/actions/runs/47518894782)
+passed on `d1171936e912d0b837e523e8387315677b37b4d5`. It passed the Go race
+suite, `go vet`, linked-host credential tests, systemd identity/filesystem
+tests, dashboard source-plan generation and merge, dashboard plan/artifact
+audit tests, source inventory/worktree/Build-Depends/provenance tests, CLI
+smoke checks and static ARM64 gateway cross-build.
+
+The optional Proxmox source snapshot
+[47518750690](https://github.com/HelaFaye/Carbide/actions/runs/47518750690)
+was still in progress on previous code head
+`d9e642fc7aa1acd071613ddd30070081931f39ac`. Its status/artifact must be
+checked separately; it is not the same as the PR CI run.
+
+No package build has occurred: no PVE .deb, PVE dashboard package, mobile
+WASM bundle, signed local APT repository, complete standalone image or
+Proxmox worker/controller image exists from this work. No RK3588 NPU/Mali
+runtime, physical MI50 HIP, model correctness, performance, power or thermal
+qualification is claimed. Source pins remain unchanged.

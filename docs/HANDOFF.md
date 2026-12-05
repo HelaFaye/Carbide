@@ -1073,3 +1073,63 @@ The final merger (`scripts/merge-proxmox-source-build-plans.py`) now takes **thr
 3. the separately resolved Proxmox-owned build-tool fragment for `proxmox-biome` and `proxmox-wasm-builder`.
 
 It deduplicates identical source package/version and binary package/version/architecture records, preserves all plan memberships, carries dashboard build recipes/target labels, and fails on conflicting exact source revisions or output metadata. The snapshot workflow runs this sequence and retains `proxmox-complete-source-build-plan.json`. Use this complete plan for detached package worktrees and the full Build-Depends inventory; do not prepare only the 52 runtime sources.
+
+## 2026-12-05 — PVE host dashboard destination and CI correction
+
+Current branch: `feat/arm64-platform-image-build`.
+Verified code head for this record:
+`d1171936e912d0b837e523e8387315677b37b4d5`.
+PR #1 remains open and draft. Do not merge without explicit instruction.
+
+The Proxmox dashboard package plan now identifies all outputs as
+`deployment_target=proxmox_ve_host`. Its policy requires host installation
+and forbids bundling those PVE UI/console packages in either the standalone
+Carbide image or Proxmox worker images. The package auditor rejects invalid
+destinations and includes the target in its report.
+
+A test fixture initially omitted the new destination field; that caused the
+first CI run on `d9e642fc7aa1acd071613ddd30070081931f39ac` to fail only in
+`test_target_audit_accepts_exact_package_metadata_and_assets`. The fixture
+was corrected in `d1171936e912d0b837e523e8387315677b37b4d5`.
+
+Exact-head Carbide CI
+[47518894782](https://github.com/HelaFaye/Carbide/actions/runs/47518894782)
+passed: Go race tests, `go vet`, OmniCortex linked-host credential tests,
+systemd provisioning, dashboard source-plan generation/merge, dashboard
+source/tool inventory and package auditor tests, Proxmox source worktree,
+Build-Depends and provenance tests, CLI smoke tests, and the static ARM64
+gateway cross-build.
+
+The Proxmox signed package snapshot
+[47518750690](https://github.com/HelaFaye/Carbide/actions/runs/47518750690)
+was still running on previous head `d9e642fc7aa1acd071613ddd30070081931f39ac`
+when this note was written. Verify its final conclusion and inspect its
+retained artifacts separately.
+
+### Ordered next actions
+
+1. Inspect the snapshot result/artifact. Do not treat it as a PVE source build.
+2. Clone and audit the upstream Proxmox source workspace on the maintainer's
+   large-volume machine, preserve exact origins/commits, prepare detached
+   source worktrees and complete the full Build-Depends DAG.
+3. Build the PVE host package set from its exact source revisions in isolated
+   Trixie roots; audit package metadata/assets, then create a signed local APT
+   repository.
+4. Require a PVE host browser smoke test: login, dashboard navigation,
+   JS/CSS/theme/translation/help load, terminal/noVNC/xterm and SPICE/VNC
+   console flows. Source compilation alone is not runtime proof.
+5. Keep the standalone default complete. Build the optional PVE worker as a
+   minimal execution guest; put Studio/control in a separate management guest
+   on the same physical PVE node or on another host.
+6. Implement actual RK3588 device/driver discovery for CPU, Mali and NPU before
+   claiming Proxmox LXC passthrough. Select only exact driver-owned device
+   nodes; keep the NPU's RKLLM and RKNPU2 formats/runtimes distinct.
+7. Physically qualify RKLLM/RKNPU2, Mali workloads and MI50 HIP independently
+   with output correctness, actual device-use telemetry, matched benchmarks,
+   power, thermals and stability.
+8. Preserve separate PVE host, standalone product, worker guest and controller
+   manifests and hashes. No Proxmox merge/release until those build/qualification
+   gates and the user explicitly authorizes it.
+
+No PVE source package/dashboard package, signed repository, full Carbide image,
+worker/controller image or physical accelerator qualification is claimed.
