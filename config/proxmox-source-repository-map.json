@@ -391,6 +391,64 @@
       "version_changelog_path": "debian/changelog",
       "version_changelog_line": "vncterm (1.9.2) trixie; urgency=medium",
       "version_match_status": "exact source name/version line verified at immutable Git commit against signed 2026-12-04 Trixie index"
+    },
+    "corosync": {
+      "repository": "corosync-pve",
+      "url": "https://github.com/proxmox/corosync-pve.git",
+      "upstream_discovery_commit": "7c144feb3a7bdce9fb2f5a5fb87cf1bee15e60a2",
+      "version_changelog_commit": "7c144feb3a7bdce9fb2f5a5fb87cf1bee15e60a2",
+      "version_changelog_path": "debian/changelog",
+      "version_changelog_line": "corosync (3.2.0-pve1) trixie; urgency=medium",
+      "index_max_source_version": "3.2.0-pve1",
+      "version_match_status": "exact source name/version line verified at immutable Git commit against signed 2026-12-04 Trixie index",
+      "mapping_status": "repository, source subdirectory and signed-index version/changelog line verified at exact commit; full source diff and tag review pending"
+    },
+    "kronosnet": {
+      "repository": "kronosnet",
+      "url": "https://github.com/proxmox/kronosnet.git",
+      "upstream_discovery_commit": "628257e5aa3c1f7cd211536a4a458ea6658cb89d",
+      "version_changelog_commit": "628257e5aa3c1f7cd211536a4a458ea6658cb89d",
+      "version_changelog_path": "debian/changelog",
+      "version_changelog_line": "kronosnet (1.36-pve1) trixie; urgency=medium",
+      "index_max_source_version": "1.36-pve1",
+      "version_match_status": "exact source name/version line verified at immutable Git commit against signed 2026-12-04 Trixie index",
+      "mapping_status": "repository, source subdirectory and signed-index version/changelog line verified at exact commit; full source diff and tag review pending"
+    },
+    "libproxmox-rs-perl": {
+      "repository": "proxmox-perl-rs",
+      "url": "https://github.com/proxmox/proxmox-perl-rs.git",
+      "subdirectory": "common/pkg",
+      "upstream_discovery_commit": "7b0d1c06e24ca85148b7ae2dfd464b8772483a31",
+      "version_changelog_commit": "7b0d1c06e24ca85148b7ae2dfd464b8772483a31",
+      "version_changelog_path": "common/pkg/debian/changelog",
+      "version_changelog_line": "libproxmox-rs-perl (0.4.4) trixie; urgency=medium",
+      "index_max_source_version": "0.4.4",
+      "version_match_status": "exact source name/version line verified at immutable Git commit against signed 2026-12-04 Trixie index",
+      "mapping_status": "repository, source subdirectory and signed-index version/changelog line verified at exact commit; full source diff and tag review pending"
+    },
+    "libpve-rs-perl": {
+      "repository": "proxmox-perl-rs",
+      "url": "https://github.com/proxmox/proxmox-perl-rs.git",
+      "subdirectory": "pve-rs",
+      "upstream_discovery_commit": "34cfa65acf5176fb54d6042acb1f732bc7e48c0f",
+      "version_changelog_commit": "34cfa65acf5176fb54d6042acb1f732bc7e48c0f",
+      "version_changelog_path": "pve-rs/debian/changelog",
+      "version_changelog_line": "libpve-rs-perl (0.16.8) trixie; urgency=medium",
+      "index_max_source_version": "0.16.8",
+      "version_match_status": "exact source name/version line verified at immutable Git commit against signed 2026-12-04 Trixie index",
+      "mapping_status": "repository, source subdirectory and signed-index version/changelog line verified at exact commit; full source diff and tag review pending"
+    },
+    "proxmox-firewall-data": {
+      "repository": "proxmox-firewall",
+      "url": "https://github.com/proxmox/proxmox-firewall.git",
+      "subdirectory": "proxmox-firewall-data",
+      "upstream_discovery_commit": "91cee4aab0af64212408b35522e73fd8f6082edb",
+      "version_changelog_commit": "91cee4aab0af64212408b35522e73fd8f6082edb",
+      "version_changelog_path": "proxmox-firewall-data/debian/changelog",
+      "version_changelog_line": "proxmox-firewall-data (0.1) trixie; urgency=medium",
+      "index_max_source_version": "0.1",
+      "version_match_status": "exact source name/version line verified at immutable Git commit against signed 2026-12-04 Trixie index",
+      "mapping_status": "repository, source subdirectory and signed-index version/changelog line verified at exact commit; full source diff and tag review pending"
     }
   },
   "version_reconciliation": {
@@ -407,8 +465,8 @@
     "source_package_version_count": 290,
     "unique_source_package_count": 80,
     "note": "index_max_source_version is the highest version present for each Debian Source identity by dpkg version comparison; it is not an APT solver-selected build lock",
-    "source_version_mapping_count": 33,
-    "source_version_verified_count": 31,
+    "source_version_mapping_count": 38,
+    "source_version_verified_count": 36,
     "git_service_version_match_pending": [
       "novnc-pve",
       "proxmox-mini-journalreader"
