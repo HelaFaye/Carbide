@@ -351,6 +351,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--dry-run", action="store_true",
         help="show clone destinations without creating or modifying anything",
     )
+    parser.add_argument(
+        "--only",
+        nargs="+",
+        choices=sorted(SOURCE_URLS),
+        metavar="SOURCE",
+        help="clone only these named source repositories (default: all candidates)",
+    )
     return parser.parse_args(argv)
 
 
@@ -361,7 +368,10 @@ def main(argv: list[str] | None = None) -> int:
     except CloneError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
-    selected = list(SOURCE_REPOSITORIES)
+    selected = args.only or list(SOURCE_REPOSITORIES)
+    if len(selected) != len(set(selected)):
+        print("ERROR: duplicate repository names in --only", file=sys.stderr)
+        return 2
 
     if args.dry_run:
         print(f"Workspace: {workspace}")
