@@ -139,6 +139,12 @@ class MergeSourcePlansTests(unittest.TestCase):
         )
         self.assertEqual(rows["pve-manager"]["dashboard_targets"], ["classic_web_dashboard"])
         self.assertEqual(rows["pve-manager"]["build_recipe"]["command"], "make deb")
+        manager_outputs = [
+            row for row in rows["pve-manager"]["binary_packages"]
+            if row["package"] == "pve-manager"
+        ]
+        self.assertEqual(len(manager_outputs), 1)
+        self.assertTrue(manager_outputs[0]["image_install"])
         self.assertIn(
             "pve-doc-generator",
             {row["package"] for row in rows["pve-docs"]["binary_packages"]},
