@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clone the reviewed Proxmox GitHub source candidates into a separate workspace.
+"""Clone reviewed Proxmox GitHub and Git-service sources into a separate workspace.
 
 This intentionally does not fork, push, fetch, reset, or modify existing
 checkouts. The generated manifest records the exact source commits cloned.
