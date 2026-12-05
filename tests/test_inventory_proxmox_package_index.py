@@ -95,6 +95,12 @@ Provides: pve-api
         self.assertTrue(
             mappings["proxmox-termproxy"]["url"].startswith("https://git.proxmox.com/")
         )
+        self.assertEqual(mappings["rust-pxar"]["repository"], "pxar")
+        self.assertEqual(
+            mappings["rust-proxmox-websocket-tunnel"]["repository"],
+            "proxmox-websocket-tunnel",
+        )
+        self.assertGreaterEqual(len(mappings), 29)
 
     def test_invalid_source_map_url_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -102,6 +108,19 @@ Provides: pve-api
             path.write_text(
                 '{"schema_version":1,"mappings":{"pve-manager":'
                 '{"repository":"pve-manager","url":"http://bad.example/repo.git",'
+                '"mapping_status":"candidate"}}}',
+                encoding="utf-8",
+            )
+            with self.assertRaises(MODULE.InventoryError):
+                MODULE.load_source_repository_map(path)
+
+    def test_source_map_rejects_malformed_discovery_hash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "map.json"
+            path.write_text(
+                '{"schema_version":1,"mappings":{"pve-manager":'
+                '{"repository":"pve-manager","url":"https://github.com/proxmox/pve-manager.git",'
+                '"upstream_discovery_commit":"not-a-commit",'
                 '"mapping_status":"candidate"}}}',
                 encoding="utf-8",
             )
