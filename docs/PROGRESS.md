@@ -1097,3 +1097,30 @@ host, exact ACLs have not been verified, and it cannot create or manage guests.
 No worker provisioning, accelerator mapping, or hardware qualification is
 claimed. The full implementation and next gates are documented in
 docs/PROXMOX-CONTROL-PLANE.md.
+
+
+## 2026-12-05 — authenticated dashboard source plan and current-head CI repair
+
+Feature branch: `feat/arm64-platform-image-build`.
+Verified branch head for this update: `40b37c5484ba4ec15030fff5f32ea9f44ff0b8a2`.
+
+The Proxmox snapshot workflow [47519312497](https://github.com/HelaFaye/Carbide/actions/runs/47519312497) completed successfully on source-inventory head `ffe5de6c71c15cfbecd4c4e45e69c81b93ce8469`. All 15 substantive steps passed, including authenticated Trixie ARM64 index verification, signed devel-index resolution, runtime source-plan generation, dashboard source-plan generation, and combined-plan merge. Retained artifact `15932890312`, SHA-256 `25cae65138007b69e9503765db53d2d3ca8534e6b1022e9b7057dc5319253e0d`.
+
+The downloaded artifact was inspected. Its combined source plan contains:
+- 52 runtime source package/version entries;
+- 13 dashboard/console/mobile source entries, all exact-map matched;
+- two separate dashboard build-only tool sources;
+- 54 deduplicated source package/version entries and 98 binary package records;
+- 48 exact source revisions mapped and six unresolved runtime source origins.
+
+The dashboard fragment reports 21 binary outputs, 13 exact source matches and zero dashboard source blockers. The build-only source pins are:
+- `proxmox-biome 2.4.6-2`: `82dcf88a737c72a1d71fd196b6beaddbdd6834f0`;
+- `rust-proxmox-wasm-builder 0.3.0-2`: `3f9346fbf64866cd4989f131c09959d5c7081d47`.
+
+All dashboard outputs remain explicitly assigned to `proxmox_ve_host`, not the standalone Carbide image or Proxmox worker images.
+
+The new read-only Proxmox API client initially caused exact-head CI [47520147255](https://github.com/HelaFaye/Carbide/actions/runs/47520147255) to fail because production `server/proxmox/client.go` imported `encoding/pem` without using it. Removed that import in commit `8d8e39aa279b2f6bb863c9a6720497ef24e77c6b`; the PEM package remains correctly imported by the test file that creates the TLS fixture certificate.
+
+Exact-head Carbide CI [47520258691](https://github.com/HelaFaye/Carbide/actions/runs/47520258691) passed on branch head `40b37c5484ba4ec15030fff5f32ea9f44ff0b8a2` (PR merge checkout `baaaa74`). Go race tests, `go vet`, service/credential checks, dashboard source-plan and auditor tests, source worktree/Build-Depends/provenance tests, CLI smoke tests, image-adapter tests and ARM64 Linux cross-build all passed.
+
+**Build boundary:** this validates the source-plan and tooling paths only. No Proxmox source package, dashboard .deb, mobile WASM bundle, source-build DAG, signed local APT repository or PVE host image has been produced. The six runtime source origins remain blockers. No browser smoke test or physical PVE/RK3588/MI50 qualification has run.

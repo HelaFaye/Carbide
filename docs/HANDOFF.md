@@ -1170,3 +1170,44 @@ The latest PVE package snapshot is run
 on pre-adapter head ffe5de6c71c15cfbecd4c4e45e69c81b93ce8469; it is separate
 from this Go API client work. Its earlier predecessor failed in dashboard
 source-plan generation, and must not be treated as a usable artifact.
+
+
+## 2026-12-05 — verified dashboard source snapshot and CI repair
+
+**Current feature branch:** `feat/arm64-platform-image-build`  
+**Verified branch head:** `40b37c5484ba4ec15030fff5f32ea9f44ff0b8a2`  
+**PR:** Carbide #1 remains open/draft; do not merge without explicit instruction.
+
+### Authenticated source-plan artifact
+
+Proxmox snapshot workflow [47519312497](https://github.com/HelaFaye/Carbide/actions/runs/47519312497) passed all 15 substantive steps on snapshot head `ffe5de6c71c15cfbecd4c4e45e69c81b93ce8469`. Artifact `proxmox-trixie-arm64-source-inventory` is artifact ID `15932890312`, SHA-256 `25cae65138007b69e9503765db53d2d3ca8534e6b1022e9b7057dc5319253e0d`.
+
+The artifact was downloaded and its JSON plans inspected:
+- runtime plan: 52 source package/version entries, 46 exact mappings, six unresolved;
+- dashboard plan: 13 source packages, 21 binary outputs, all 13 exact source-map matches, zero dashboard blockers;
+- dashboard build-tool fragment: two exact source commits;
+- combined plan: 54 deduplicated source package/version entries, 98 binary package records, 48 mapped exact source revisions and six unresolved runtime origins.
+
+The dashboard tool pins are confirmed from the signed Proxmox devel ARM64 package metadata and matching Debian changelog lines:
+- `proxmox-biome 2.4.6-2`, source commit `82dcf88a737c72a1d71fd196b6beaddbdd6834f0`;
+- `rust-proxmox-wasm-builder 0.3.0-2`, source commit `3f9346fbf64866cd4989f131c09959d5c7081d47`.
+
+Both are build-only inputs. Dashboard packages remain a PVE-host deployment target; do not install them in the standalone Carbide image or worker guests.
+
+### Current-head CI
+
+CI [47520147255](https://github.com/HelaFaye/Carbide/actions/runs/47520147255) exposed an unused `encoding/pem` import in `server/proxmox/client.go`. It was removed in fix commit `8d8e39aa279b2f6bb863c9a6720497ef24e77c6b`. The test-only import in `client_test.go` remains required to encode the fixture CA certificate.
+
+Exact-head CI [47520258691](https://github.com/HelaFaye/Carbide/actions/runs/47520258691) passed on branch head `40b37c5484ba4ec15030fff5f32ea9f44ff0b8a2` (PR merge checkout `baaaa74`). This includes Go race tests, `go vet`, service/credential and source-pin tests, all dashboard/source-plan and package-auditor tests, exact worktree and Build-Depends inventory tests, provenance checks, CLI smoke tests, MI50 image-adapter tests and ARM64 Linux cross-build.
+
+### Next actions
+
+1. Resolve the six selected runtime Source origins using authoritative source archives, canonical VCS metadata and exact packaging revisions. Do not accept an upstream repository merely because it is reachable or has the same upstream version.
+2. Create the full-history source inspection workspace outside the Carbide checkout, including the 50 root repositories and required exact nested submodules. This environment cannot resolve `github.com` from its local container, so it has not created that workspace.
+3. Use artifact `15932890312`'s `proxmox-complete-source-build-plan.json` as the input to exact detached worktree preparation. Include all runtime, dashboard and build-only source entries.
+4. Inventory exact-revision `Build-Depends`, `Build-Depends-Arch`, `Build-Depends-Indep` and `Build-Conflicts`; solve them in isolated Trixie ARM64 roots and generate/review the real source-build DAG. The current runtime APT install plan is not a Build-Depends solve.
+5. Build the PVE runtime and dashboard source packages in dependency order. Build classic ExtJS, widget toolkit/themes, docs/help/API viewer, translations, noVNC/xterm and terminal backends, plus the separate mobile Yew/WASM frontend.
+6. Audit actual .deb payloads and provenance, then run the PVE-host browser smoke test: login, dashboard navigation, JavaScript/CSS/themes/translations/help/API viewer, terminal, noVNC, SPICE and VNC.
+7. Publish only reviewed source-built outputs into a signed/versioned local APT repository. Keep standalone, PVE-host and worker image manifests separate.
+
+**Not done:** no PVE source package or dashboard .deb has been built; no mobile WASM bundle or real Build-Depends DAG exists; no complete source workspace, signed local APT repository, PVE image or browser smoke result exists; no physical hardware qualification has been performed.
