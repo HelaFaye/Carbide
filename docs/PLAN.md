@@ -345,6 +345,13 @@ exactly to the corresponding changelog-version commit. The Proxmox Backup
 remote advertised 77 tags, none at the selected `4.2.14-1` commit. This is
 not a statement that the commits have no tagged ancestors or that the
 repositories have no other releases; inspect ancestry and full source diffs.
+ 
+The latest successful APT/tag-audit snapshot is workflow run
+[47491717897](https://github.com/HelaFaye/Carbide/actions/runs/47491717897),
+artifact `15921165482`, SHA-256
+`f75f4404a3743cc319978aaee25f58a528173b715412c602175fed00cc927ee3`.
+Its APT source-map digest is
+`12265d9242ce920b12090247fae398dd0352331fc6a170aca88d418a99e59a77`.
 
 The source map now has 40 entries with 40 exact changelog commit matches. Of
 the 52 Proxmox source names selected by the no-Recommends APT simulation, 37
