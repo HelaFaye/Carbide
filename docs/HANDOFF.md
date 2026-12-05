@@ -331,13 +331,15 @@ No HelaFaye mirrors are required.
 
 ### Local clone workspace
 
-The new tool is `scripts/clone-proxmox-sources.py`. It handles the 33
-provisional public GitHub candidates, full history, upstream `origin`
-preservation, and an exact-commit manifest. It recursively initializes the
-`pve-qemu` repository's `qemu` submodule, which should remain sourced from
-`proxmox/mirror_qemu`. The stale `proxmox-backup` mirror and unresolved
-`novnc-pve`, `proxmox-termproxy`, and `proxmox-mini-journalreader`
-sources are deliberately not in the clone list.
+The tool `scripts/clone-proxmox-sources.py` now handles 36 checkouts:
+33 provisional GitHub candidates plus three official Proxmox Git-service
+sources. It preserves full history and upstream `origin`, and records exact
+commits in a manifest. It recursively initializes `pve-qemu`'s `qemu`
+submodule from `proxmox/mirror_qemu`. The added Git-service URLs are
+`novnc-pve.git`, `proxmox-mini-journalreader.git`, and
+`proxmox.git`; the package `proxmox-termproxy` maps provisionally to
+`proxmox/termproxy/`. The stale public `proxmox-backup` mirror and
+`proxmox-yew-widget-toolkit-assets` are excluded pending source/version review.
 
 Run from the Carbide checkout on the workstation, using a directory on the
 large external volume and keeping the checkouts outside the Carbide tree:
@@ -384,14 +386,14 @@ https://github.com/proxmox/pve-docs/blob/master/pve-package-repos.adoc
 
 1. Generate and retain the signed ARM64 package-index snapshot using the new
    inventory script. Record its Release date and both SHA-256 values.
-2. Clone the 33 provisional source candidates into the external workspace
-   with `scripts/clone-proxmox-sources.py`; review the generated exact-commit
-   manifest and keep all source checkouts outside Carbide.
-3. Match each selected binary Source package/version to the correct upstream
-   Git repository, Debian changelog, tag and commit. Resolve
-   `proxmox-termproxy`, `proxmox-mini-journalreader`, and `novnc-pve`;
-   verify the current Proxmox Backup client source instead of using its stale
-   public GitHub mirror.
+2. Clone the 36 provisional source checkouts into the external workspace with
+   `scripts/clone-proxmox-sources.py`; review the exact-commit manifest and
+   keep all source checkouts outside Carbide.
+3. Match each binary Source package/version to its upstream Git repository,
+   Debian changelog, tag and commit. The three non-GitHub repository mappings
+   are now candidates in the clone tool; verify the `termproxy/` subdirectory
+   and exact source versions. Resolve Proxmox Backup client from a current
+   source rather than its stale public GitHub mirror.
 4. Generate the single-node package dependency DAG and immutable source/build
    manifest from the selected profile. Do not combine unrelated latest branch
    heads or treat binary Source fields as VCS provenance.
