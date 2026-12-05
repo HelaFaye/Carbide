@@ -296,9 +296,11 @@ selects 836 (124 from Proxmox) and pulls the Proxmox kernel family. Use the
 no-Recommends plan as the Armbian-kernel candidate; do not apply the default
 Recommends plan unchanged. No local 39-repository source workspace, PVE .deb build,
 Trixie image, or Orange Pi/MI50 hardware qualification has been completed.
-The 31 changelog commits are candidates for source-version reconciliation,
-not approved immutable build pins: full source diff review, Git-tag review,
-build-system guidance, dependency solving and source build tests remain gates.
+The 40 changelog-version commits are exact source-version evidence, not yet
+approved build pins. The exact-tag audit found no tag resolving directly to any
+of the 40 commits; ancestry and full source-diff review remain required. The
+APT install simulation does not solve source Build-Depends, and package tests,
+source build guidance and architecture review remain gates.
 
 
 ## Current source mapping and APT profile (2026-12-05)
@@ -337,10 +339,17 @@ Proxmox commits:
 - `proxmox-mini-journalreader 1.7`: `a5dca1a3044226df598b24aaec73f3fc707f4302`
 - `rust-proxmox-backup 4.2.14-1`: `b6aa2aa4f45c9bc5aa25b5239604e258bf0ab4cb`
 
-None has an exact tag pointing at its commit. The source map now has 40
-entries with 40 exact changelog commit matches. Of the 52 Proxmox source names
-selected by the no-Recommends APT simulation, 37 are mapped and all 37 have
-exact commits; the other 15 remain unmapped pending Debian Vcs/packaging
-provenance classification. This finishes source version-to-commit matching
-for the currently mapped install-profile sources, not source diff review,
-build-Depends resolution, package builds or hardware qualification.
+The exact-tag audit checked 40 source-package commits across 37 unique
+Git remotes. All tag lookups completed without error; zero tags resolved
+exactly to the corresponding changelog-version commit. The Proxmox Backup
+remote advertised 77 tags, none at the selected `4.2.14-1` commit. This is
+not a statement that the commits have no tagged ancestors or that the
+repositories have no other releases; inspect ancestry and full source diffs.
+
+The source map now has 40 entries with 40 exact changelog commit matches. Of
+the 52 Proxmox source names selected by the no-Recommends APT simulation, 37
+are mapped and all 37 have exact commits; the other 15 remain unmapped pending
+Debian Vcs/packaging and licensing classification. This closes source
+version-to-commit matching for the currently mapped install-profile sources,
+not source diff review, build-Depends resolution, package builds or hardware
+qualification.
