@@ -318,7 +318,7 @@ def write_manifest(workspace: Path, records: dict[str, Any],
         "upstream_organization": "https://github.com/proxmox",
         "workspace": str(workspace),
         "selection_note": (
-            "The 32 GitHub candidates plus 16 canonical Proxmox Git-service "
+            "The 32 GitHub candidates plus 18 canonical Proxmox Git-service "
             "repositories form the full-history source inspection set. Root "
             "clones record, but do not initialize, their observed branch-tip "
             "submodule gitlinks. Exact package-version worktrees initialize "
