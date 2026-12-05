@@ -350,3 +350,42 @@ cross-build.
 No Proxmox source package has been built, no Trixie image has been produced,
 and no MI50 ROCm compatibility or Orange Pi KVM/LXC hardware test has been
 run.
+
+
+
+## 2026-12-04 — Proxmox signed package-index source inventory
+
+A repository inspection corrected the source-closure assumption: Proxmox's
+public Trixie no-subscription component publishes binary indexes, not a
+matching APT Sources index. Its official repository guide configures the PVE
+repository with `Types: deb`, while the Debian base source uses
+`Types: deb deb-src`. The live official Trixie directory listing inspected
+on 2026-12-04 contains `binary-amd64` and `binary-arm64` beneath
+`pve-no-subscription`; it has no `source/` directory. The no-subscription
+feed is described by Proxmox as a testing/non-production repository with less
+validation than enterprise, so it is a public version-discovery source, not
+the final product release baseline.
+
+Added `scripts/inventory-proxmox-package-index.py`. It:
+- downloads the official InRelease over HTTPS and verifies its OpenPGP
+  signature with the supplied Proxmox archive keyring;
+- selects the ARM64 Packages.gz path from the signed Release SHA256 section;
+- verifies the compressed package index's exact size and SHA-256 before parsing;
+- groups ARM64 and architecture-independent binary records by the explicit
+  Source package/version (or binary package identity when Source is omitted);
+- retains dependency/provides and binary package hash/filename data in the
+  generated JSON/Markdown inventory;
+- preserves the signed InRelease and Packages.gz snapshot outside the Carbide
+  checkout, without treating a Source field as a source archive or VCS URL.
+
+Added `tests/test_inventory_proxmox_package_index.py` and wired unit tests plus
+a CLI-help smoke test into the existing CI job. The generated inventory is
+intended to be reconciled with Proxmox Git remotes, changelog versions, tags
+and exact commits before any build pin is accepted. It is not a dependency DAG
+yet, and it does not invent source URLs.
+
+No online index snapshot was downloaded from this isolated session, and no
+Proxmox source clone/package build or Trixie image build was performed. The
+workstation-side inventory command is documented in
+`docs/PROXMOX-SOURCES.md`. Source mapping for packages whose Git origin is
+not represented by the 33 candidate repositories remains open.
