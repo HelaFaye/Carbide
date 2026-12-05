@@ -1406,3 +1406,34 @@ Do not assume pve5 itself adds `-B`: its changelog explicitly lists socket
 mode and Breaks; validate `-b`/`-B` and the actual final unit files from the
 complete Proxmox source tree. Keep RRDtool unresolved and blocked until
 pve1–pve5 and final package outputs are reconciled.
+
+
+## 2026-12-05 — RK3588 NPU discovery handoff
+
+Branch: feat/arm64-platform-image-build
+Implementation commit: cc3e2cde532e1a757f832e831cdf95f6a03e9b1e
+Base: 2ad97572f3fcad9096191eac657372c2c7999c03
+PR #1 remains open and draft.
+
+Run on the Orange Pi 5 Plus:
+    python3 scripts/probe-rk3588-npu.py
+Retain its JSON, uname -a, image/kernel manifest, device-tree compatibles,
+modinfo for the bound NPU driver and the installed runtime/library versions.
+The command is read-only and does not require root for its reported checks.
+
+Read docs/NPU-REVIEW.md before choosing an engine. Mainline rocket, Rockchip
+rknpu with RKNN/RKLLM, and the out-of-tree RKNN driver are separate driver/
+runtime tuples. Device enumeration does not prove inference compatibility.
+Do not mix librknnrt with librkllmrt. Resolve redistribution rights for the
+community fork's vendored librknnrt.so before packaging it. That fork's own
+AGENTS.md requires evaluation to remain read-only for autonomous agents.
+
+Start with one NPU-owning process. Prove actual utilization/IRQ activity,
+operator placement, deterministic output, memory headroom, cancellation,
+restart, cold boot, power and thermals before implementing a worker. Keep
+the gateway device-free and grant exact device permissions only to the
+separate unprivileged engine identity.
+
+Verification boundary: CI will cover synthetic discovery fixtures only.
+No physical-board runtime, inference, performance, power or thermal result
+is claimed. Exact-head CI for this commit remains to be checked.

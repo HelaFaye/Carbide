@@ -1283,3 +1283,26 @@ CI #400 passed on prior exact head
 `0a167c626fbde89261cd97dd5dc81ec78e2f902f`; the current docs change requires
 its own exact-head CI run. RRDtool source remains unresolved until the complete
 pve1–pve5 packaging tree and final build outputs are reconciled.
+
+
+## 2026-12-05 — RK3588 NPU discovery implementation
+
+Implementation commit: cc3e2cde532e1a757f832e831cdf95f6a03e9b1e
+Base branch head: 2ad97572f3fcad9096191eac657372c2c7999c03 (feat/arm64-platform-image-build).
+
+Added a read-only scripts/probe-rk3588-npu.py inventory helper for device-tree
+NPU nodes, bound driver/module, associated accel/DRM/misc interfaces and
+device-node metadata. Added offline fixtures for vendor RKNPU, mainline
+Rocket, unbound/no NPU and unrelated device nodes. These tests validate
+discovery logic, not NPU execution.
+
+Added docs/NPU-REVIEW.md and updated docs/PLAN.md, README.md and root
+AGENTS.md. The review separates mainline Rocket, Rockchip RKLLM/RKNPU, the
+community RKNPU2 llama.cpp fork and an out-of-tree RKNN driver. It records
+runtime/license/concurrency gates and the Orange Pi 5 Plus 16 GB shared-memory
+constraint. The existing CI workflow now runs offline tests and a CLI smoke
+check without requiring hardware.
+
+The helper has not been run on the physical board. No kernel driver, runtime,
+model or accelerator backend was added to the image. No NPU inference,
+correctness, throughput, power or thermal qualification is claimed.
