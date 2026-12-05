@@ -13,6 +13,7 @@ on:
       - scripts/probe-proxmox-source-binaries.py
       - scripts/verify-proxmox-source-hints.py
       - scripts/inventory-proxmox-build-tool-sources.py
+      - scripts/merge-proxmox-source-build-plans.py
       - scripts/clone-proxmox-sources.py
       - config/proxmox-dashboard-build-plan.json
   workflow_dispatch:
@@ -709,6 +710,16 @@ jobs:
             | tee -a "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "Proxmox source packages are build-from-source requirements; this plan does not substitute prebuilt Proxmox binaries or claim that builds have run." >> "$GITHUB_STEP_SUMMARY"
+      - name: Merge runtime and dashboard tool source plans
+        shell: bash
+        run: |
+          python3 scripts/merge-proxmox-source-build-plans.py \
+            --runtime-source-plan "$RUNNER_TEMP/proxmox-source-build-plan.json" \
+            --dashboard-tool-inventory "$RUNNER_TEMP/proxmox-dashboard-build-tools/proxmox-dashboard-build-tool-sources.json" \
+            --output "$RUNNER_TEMP/proxmox-complete-source-build-plan.json" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "The combined source plan includes runtime PVE packages and Proxmox-owned dashboard build tools. Any unresolved source remains a blocker; no package build is claimed." >> "$GITHUB_STEP_SUMMARY"
       - name: Retain authenticated repository snapshot
         uses: actions/upload-artifact@v4
         with:
@@ -726,6 +737,7 @@ jobs:
             ${{ runner.temp }}/proxmox-source-tags.json
             ${{ runner.temp }}/proxmox-source-probes.json
             ${{ runner.temp }}/proxmox-source-build-plan.json
+            ${{ runner.temp }}/proxmox-complete-source-build-plan.json
             ${{ runner.temp }}/proxmox-unmapped-source-evidence.json
             ${{ runner.temp }}/proxmox-verified-source-hints.json
             ${{ runner.temp }}/proxmox-dashboard-build-tools/update.log
