@@ -244,17 +244,33 @@ Provides: pve-api
                 MODULE.load_source_repository_map(path)
 
     def test_attaches_verified_and_provisional_mappings_without_guessing_unknowns(self):
+        storage_binary = {
+            "Package": "libpve-storage-perl", "Version": "9.2.14",
+            "Architecture": "all", "Source-Package": "libpve-storage-perl",
+            "Source-Version": "9.2.14",
+        }
+        termproxy_binary = {
+            "Package": "proxmox-termproxy", "Version": "2.1.0",
+            "Architecture": "arm64", "Source-Package": "proxmox-termproxy",
+            "Source-Version": "2.1.0",
+        }
+        unmapped_binary = {
+            "Package": "source-not-mapped", "Version": "1.0",
+            "Architecture": "all", "Source-Package": "source-not-mapped",
+            "Source-Version": "1.0",
+        }
         index = {
             "binary_package_count": 3,
             "source_package_version_count": 3,
             "architecture": "arm64",
+            "binary_packages": [storage_binary, termproxy_binary, unmapped_binary],
             "source_packages": [
                 {"source_package": "libpve-storage-perl", "source_version": "9.2.14",
-                 "binary_count": 1, "binaries": []},
+                 "binary_count": 1, "binaries": [storage_binary]},
                 {"source_package": "proxmox-termproxy", "source_version": "2.1.0",
-                 "binary_count": 1, "binaries": []},
+                 "binary_count": 1, "binaries": [termproxy_binary]},
                 {"source_package": "source-not-mapped", "source_version": "1.0",
-                 "binary_count": 1, "binaries": []},
+                 "binary_count": 1, "binaries": [unmapped_binary]},
             ],
         }
         mappings = {
@@ -264,10 +280,10 @@ Provides: pve-api
                 "mapping_status": "source-field-and-repository-verified; package-version-match-pending",
             },
             "proxmox-termproxy": {
-                "repository": "proxmox",
-                "url": "https://git.proxmox.com/git/proxmox.git",
+                "repository": "pve-xtermjs",
+                "url": "https://git.proxmox.com/git/pve-xtermjs.git",
                 "subdirectory": "termproxy",
-                "mapping_status": "Git-service monorepo/subdirectory candidate; exact source version and commit pending",
+                "mapping_status": "official Git source verified; exact source version and commit pending",
             },
         }
         enriched = MODULE.attach_source_repository_mappings(index, mappings)
@@ -276,6 +292,17 @@ Provides: pve-api
         self.assertEqual(rows["proxmox-termproxy"]["vcs_mapping"]["subdirectory"], "termproxy")
         self.assertEqual(rows["source-not-mapped"]["vcs_mapping"]["mapping_status"], "unmapped")
         self.assertNotIn("vcs_mapping", index["source_packages"][0])
+        self.assertNotIn("Vcs-URL", index["source_packages"][0]["binaries"][0])
+        self.assertEqual(
+            rows["proxmox-termproxy"]["binaries"][0]["Vcs-Repository"],
+            "pve-xtermjs",
+        )
+        self.assertEqual(
+            enriched["binary_packages"][1]["Vcs-Subdirectory"], "termproxy"
+        )
+        self.assertEqual(
+            enriched["binary_packages"][2]["Vcs-Mapping-Status"], "unmapped"
+        )
 
     def test_markdown_shows_candidate_git_mapping_and_unmapped_status(self):
         report = {
