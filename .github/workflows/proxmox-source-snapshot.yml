@@ -9,6 +9,7 @@ on:
       - .github/workflows/proxmox-source-snapshot.yml
       - config/proxmox-source-repository-map.json
       - scripts/inventory-proxmox-package-index.py
+      - scripts/plan-proxmox-source-builds.py
   workflow_dispatch:
 
 permissions:
@@ -621,6 +622,18 @@ jobs:
           for row in rows:
               print(row["source_package"], row["status"], row["candidate_url"])
           PY
+      - name: Generate source-only build plan for APT-selected Proxmox packages
+        shell: bash
+        run: |
+          python3 scripts/plan-proxmox-source-builds.py \
+            --apt-resolution "$RUNNER_TEMP/proxmox-apt/apt-resolution.json" \
+            --source-map config/proxmox-source-repository-map.json \
+            --signed-inventory "$RUNNER_TEMP/proxmox-index/proxmox-pve-trixie-arm64-package-source-inventory.json" \
+            --source-probes "$RUNNER_TEMP/proxmox-source-probes.json" \
+            --output "$RUNNER_TEMP/proxmox-source-build-plan.json" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Proxmox source packages are build-from-source requirements; this plan does not substitute prebuilt Proxmox binaries or claim that builds have run." >> "$GITHUB_STEP_SUMMARY"
       - name: Retain authenticated repository snapshot
         uses: actions/upload-artifact@v4
         with:
@@ -637,5 +650,6 @@ jobs:
             ${{ runner.temp }}/proxmox-git-service/git-service-source-matches.json
             ${{ runner.temp }}/proxmox-source-tags.json
             ${{ runner.temp }}/proxmox-source-probes.json
+            ${{ runner.temp }}/proxmox-source-build-plan.json
           if-no-files-found: error
           retention-days: 30
