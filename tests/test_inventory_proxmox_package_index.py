@@ -186,6 +186,8 @@ Provides: pve-api
             "repository": "https://download.proxmox.com/debian/pve/dists/trixie",
             "suite": "trixie", "component": "pve-no-subscription",
             "architecture": "arm64", "signature_verified": True,
+            "source_repository_map": "proxmox-source-repository-map.json",
+            "source_repository_map_sha256": "c" * 64,
             "inrelease_sha256": "a" * 64, "packages_gzip_sha256": "b" * 64,
             "binary_package_count": 2, "source_package_version_count": 2,
             "source_packages": [
@@ -212,6 +214,8 @@ Provides: pve-api
             "repository": "https://download.proxmox.com/debian/pve/dists/trixie",
             "suite": "trixie", "component": "pve-no-subscription",
             "architecture": "arm64", "signature_verified": True,
+            "source_repository_map": "proxmox-source-repository-map.json",
+            "source_repository_map_sha256": "c" * 64,
             "inrelease_sha256": "a" * 64, "packages_gzip_sha256": "b" * 64,
             "binary_package_count": 1, "source_package_version_count": 1,
             "source_packages": [{
