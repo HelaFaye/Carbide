@@ -1462,3 +1462,23 @@ The full candidate commit lists and matching behaviors have been added to
 A source reconstruction must compare these commits and patches against the
 actual PVE final tree, including any local changes or cherry-pick conflicts.
 Do not promote `libtpms` or `swtpm` based only on this candidate list.
+
+
+## 2026-12-05 — libcrypt RSA source-level delta
+
+Debian Sources provides the `0.35-1` baseline files:
+- `debian/patches/series` has only `Makefile.PL-no-ssl-in-LIBS.patch`.
+- `RSA.xs` line `use_pkcs1_padding()` croaks instead of setting
+  `RSA_PKCS1_PADDING`.
+- `make_rsa_obj()` defaults to `RSA_PKCS1_OAEP_PADDING`.
+- OpenSSL 3 `sign()`/`verify()` unconditionally forward the stored
+  padding mode; the PVE changelog says only explicitly selected padding
+  modes should be forwarded there.
+
+This is a concrete patch reconstruction target, not the authoritative PVE
+source tree. To close the package, locate the actual 0.35-1.1 PVE source or
+make an explicitly Carbide-maintained and independently reviewed patch
+overlay. Test default OAEP encrypt/decrypt, sign/verify without explicit
+padding, explicit PSS and explicit PKCS#1 v1.5. Keep the official source
+map unresolved until this provenance distinction is reflected in the build
+manifest.
