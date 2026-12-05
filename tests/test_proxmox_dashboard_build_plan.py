@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Tests for the Proxmox dashboard build contract and artifact auditor."""
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts/audit-proxmox-dashboard-debs.py"
+SPEC = importlib.util.spec_from_file_location("audit_proxmox_dashboard_debs", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+PLAN = ROOT / "config/proxmox-dashboard-build-plan.json"
+
+
+class ProxmoxDashboardPlanTests(unittest.TestCase):
+    def setUp(self):
+        self.plan = MODULE.read_plan(PLAN)
+
+    def test_classic_dashboard_pins_real_frontend_sources(self):
+        target = self.plan["targets"]["classic_web_dashboard"]
+        sources = {row["name"]: row for row in target["source_packages"]}
+        for name in (
+            "pve-manager", "pve-docs", "proxmox-widget-toolkit",
+            "proxmox-i18n", "extjs", "libjs-qrcodejs",
+            "fonts-font-logos", "novnc-pve", "pve-xtermjs",
+        ):
+            self.assertIn(name, sources)
+            self.assertEqual(len(sources[name]["commit"]), 40)
+        self.assertIn("pvemanagerlib.js", str(target["expected_binary_packages"]))
+        self.assertIn("proxmoxlib.js", str(target["expected_binary_packages"]))
+
+    def test_dashboard_build_order_captures_widget_and_docs_prerequisites(self):
+        target = self.plan["targets"]["classic_web_dashboard"]
+        edges = {
+            (row["before"], row["after"])
+            for row in target["build_order"]
+        }
+        self.assertIn(("proxmox-widget-toolkit", "pve-docs"), edges)
+        self.assertIn(("pve-docs", "pve-manager"), edges)
+        self.assertIn(("proxmox-widget-toolkit", "pve-manager"), edges)
+
+    def test_mobile_dashboard_is_a_distinct_wasm_target(self):
+        target = self.plan["targets"]["mobile_web_ui"]
+        self.assertIn("wasm", target["build_process"]["source_recipe"].lower())
+        outputs = {row["package"]: row for row in target["expected_binary_packages"]}
+        self.assertIn("pve-yew-mobile-gui", outputs)
+        self.assertIn("pve-yew-mobile-i18n", outputs)
+        paths = outputs["pve-yew-mobile-gui"]["required_paths"]
+        self.assertTrue(any(path.endswith(".wasm") for path in paths))
+        self.assertTrue(any(path.endswith("_bundle.js") for path in paths))
+        self.assertGreaterEqual(len(target["additional_pinned_submodule_inputs"]), 8)
+
+    def test_console_backends_are_not_mislabelled_as_frontend_assets(self):
+        target = self.plan["targets"]["browser_console_backends"]
+        names = {row["name"] for row in target["source_packages"]}
+        self.assertEqual(names, {"spiceterm", "vncterm"})
+        self.assertEqual(
+            {row["package"] for row in target["expected_binary_packages"]},
+            {"spiceterm", "vncterm"},
+        )
+
+    def test_plan_rejects_prebuilt_proxmox_binary_fallback(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "plan.json"
+            copy = json.loads(json.dumps(self.plan))
+            copy["policy"]["prebuilt_proxmox_binary_fallback"] = True
+            path.write_text(json.dumps(copy))
+            with self.assertRaises(MODULE.DashboardAuditError):
+                MODULE.read_plan(path)
+
+    def test_path_checker_handles_directory_prefix_and_exact_files(self):
+        paths = {
+            "usr/share/pve-i18n/pve-lang-de.js",
+            "usr/share/pve-manager/js/pvemanagerlib.js",
+        }
+        self.assertTrue(MODULE.has_required_path(paths, "usr/share/pve-i18n/"))
+        self.assertTrue(MODULE.has_required_path(paths, "usr/share/pve-manager/js/pvemanagerlib.js"))
+        self.assertFalse(MODULE.has_required_path(paths, "usr/share/pve-manager/js/missing.js"))
+
+    def test_target_audit_detects_missing_generated_dashboard_asset(self):
+        target = {
+            "expected_binary_packages": [{
+                "package": "pve-manager",
+                "version": "9.3.1",
+                "architecture": "all",
+                "required_paths": ["usr/share/pve-manager/js/pvemanagerlib.js"],
+            }],
+        }
+        fake_deb = Path("/tmp/pve-manager_9.3.1_all.deb")
+        package_index = {
+            "pve-manager": [(fake_deb, {"Version": "9.3.1", "Architecture": "all"})]
+        }
+        with patch.object(MODULE, "archive_paths", return_value={"usr/share/pve-manager/index.html.tpl"}), \
+             patch.object(MODULE, "sha256", return_value="a" * 64), \
+             patch.object(MODULE.Path, "stat") as stat:
+            stat.return_value.st_size = 123
+            report = MODULE.audit_target("classic_web_dashboard", target, package_index)
+        self.assertEqual(report["status"], "failed")
+        self.assertIn("pvemanagerlib.js", report["errors"][0])
+
+    def test_target_audit_accepts_exact_package_metadata_and_assets(self):
+        target = {
+            "expected_binary_packages": [{
+                "package": "pve-manager",
+                "version": "9.3.1",
+                "architecture": "all",
+                "required_paths": ["usr/share/pve-manager/js/pvemanagerlib.js"],
+            }],
+        }
+        fake_deb = Path("/tmp/pve-manager_9.3.1_all.deb")
+        package_index = {
+            "pve-manager": [(fake_deb, {"Version": "9.3.1", "Architecture": "all"})]
+        }
+        with patch.object(MODULE, "archive_paths", return_value={"usr/share/pve-manager/js/pvemanagerlib.js"}), \
+             patch.object(MODULE, "sha256", return_value="a" * 64), \
+             patch.object(MODULE.Path, "stat") as stat:
+            stat.return_value.st_size = 123
+            report = MODULE.audit_target("classic_web_dashboard", target, package_index)
+        self.assertEqual(report["status"], "passed")
+        self.assertEqual(report["packages"][0]["sha256"], "a" * 64)
+
+
+if __name__ == "__main__":
+    unittest.main()
