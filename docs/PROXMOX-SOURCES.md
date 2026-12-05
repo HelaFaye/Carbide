@@ -164,7 +164,7 @@ package in different subdirectories.
 | `corosync-pve` | `https://git.proxmox.com/git/corosync-pve.git` | `corosync` | `3.2.0-pve1` changelog exact-match commit `7c144feb3a7bdce9fb2f5a5fb87cf1bee15e60a2` |
 | `kronosnet` | `https://git.proxmox.com/git/kronosnet.git` | `kronosnet` | `1.36-pve1` changelog exact-match commit `628257e5aa3c1f7cd211536a4a458ea6658cb89d` |
 | `proxmox-perl-rs` | `https://git.proxmox.com/git/proxmox-perl-rs.git` | `libproxmox-rs-perl` in `common/pkg/`; `libpve-rs-perl` in `pve-rs/` | Exact changelog commits `7b0d1c06e24ca85148b7ae2dfd464b8772483a31` (`0.4.4`) and `34cfa65acf5176fb54d6042acb1f732bc7e48c0f` (`0.16.8`) |
-| `proxmox-backup` | `https://git.proxmox.com/git/proxmox-backup.git` | `rust-proxmox-backup` | Signed Trixie version `4.2.14-1`; current public GitHub mirror is stale, exact canonical Git-service commit pending |
+| `proxmox-backup` | `https://git.proxmox.com/git/proxmox-backup.git` | `rust-proxmox-backup` | Signed Trixie `4.2.14-1` matches canonical changelog commit `b6aa2aa4f45c9bc5aa25b5239604e258bf0ab4cb`; no exact tag points to the commit |
 
 The nested packaging evidence for `pve-xtermjs` is at
 [`xterm.js/debian/control`](https://github.com/proxmox/pve-xtermjs/blob/57c1ad7c6937b7a6e42733c4938330866c36ba5c/xterm.js/debian/control)
@@ -384,9 +384,7 @@ binary-only.
 - No local Proxmox source workspace has been cloned yet; the clone utility
   is committed, but was not run from this session.
 - No PVE source package has been built by Carbide.
-- The package list is not yet a closed dependency graph. The signed Proxmox
-  binary index can identify source package versions but does not supply source
-  archives or VCS URLs. The explicit source map now covers 40 of the 80 distinct Source names in the signed snapshot, with 39 exact changelog-version/commit matches. The ARM64 no-Recommends APT plan selects 52 Proxmox Source names: 37 are mapped (36 exact commit matches and one pending canonical Git-service commit), while 15 remain unmapped. The other source names include base-system, firmware and other non-Proxmox inputs; do not automatically clone them. Review each unresolved package's Debian Vcs fields and decide whether to consume the signed binary or source-build it.
+- The selected-source version/commit reconciliation is now complete for the 37 mapped Proxmox sources in the ARM64 no-Recommends APT plan. The overall map contains 40 entries, all with exact immutable changelog-version commits. The solver selects 52 distinct Proxmox Source names; 37 are mapped and 15 remain unmapped. The three canonical Git-service commits are novnc-pve `25ef2ee4a26e6aa2c1c91e7b644c7297cc17894a`, proxmox-mini-journalreader `a5dca1a3044226df598b24aaec73f3fc707f4302`, and rust-proxmox-backup `b6aa2aa4f45c9bc5aa25b5239604e258bf0ab4cb`. None has an exact tag pointing to its commit. The remaining 15 source names still need Debian Vcs/packaging classification; do not invent URLs or assume they must be source-built.
 - No Trixie MI50 ROCm compatibility result exists.
 - No Orange Pi KVM/LXC, Proxmox UI/API, firewall, storage or MI50 runtime
   qualification exists.
@@ -422,7 +420,7 @@ versions include `pve-manager 9.3.1`, `proxmox-ve 9.3.0`, and
 `pve-docs 9.3.1`. This is a live no-subscription snapshot, not an approved
 enterprise production baseline or a mutually compatible source lock.
 
-The source map contains 33 package-name mappings. For 31 of them,
+The initial signed-snapshot source-map revision contained 33 package-name mappings. For 31 of them,
 `index_max_source_version`, exact `version_changelog_commit`, changelog path
 and exact first-line text are recorded. Each recorded version is the highest
 version for that Debian Source identity in this index under dpkg version
@@ -434,10 +432,10 @@ exists or that the full source diff has been reviewed. Key matches include
 `pve-xtermjs 6.0.0-3`, `proxmox-termproxy 2.1.0`,
 `spiceterm 3.4.2`, and `vncterm 1.9.2`.
 
-The two remaining Git-service-only mappings have these signed-index versions:
-`novnc-pve 1.7.0-3` and `proxmox-mini-journalreader 1.7`. Their exact
-changelog commits still need to be verified from the canonical Git-service
-clones. The other 47 source-package names are not automatically missing
+The later 2026-12-05 continuation resolved the canonical changelog commits for
+all three Git-service-only sources: `novnc-pve 1.7.0-3`,
+`proxmox-mini-journalreader 1.7`, and `rust-proxmox-backup 4.2.14-1`.
+See the current source-map section below for exact SHAs and tag status. The other 47 source-package names are not automatically missing
 Proxmox source repositories: they include Debian base-system, kernel,
 firmware and other source packages. Use an actual APT solve and the intended
 server/UI profile before expanding the source clone set.
@@ -448,9 +446,9 @@ alternatives and does not evaluate version constraints, architecture
 restrictions, Multi-Arch or versioned Provides. No package build or image
 baseline has been approved from this graph.
 
-The source map records the snapshot hashes, workflow/artifact IDs, 31 exact
+The source map records the snapshot hashes, workflow/artifact IDs, 40 exact
 version commits, and the original source-map SHA-256 used to generate the
-signed artifact. It was enriched after snapshot generation; the original
+initial signed artifact. It was enriched after snapshot generation; the original
 artifact remains immutable and its original provenance digest is preserved.
 
 
@@ -496,3 +494,22 @@ libjs-extjs, libjs-qrcodejs, libproxmox-acme, librados2-perl, libtpms, lvm2,
 lxcfs, rrdtool, smartmontools, and swtpm. Do not invent repository URLs for
 these; inspect their Debian packaging provenance and decide whether to
 consume signed binaries or build from a verified upstream source.
+
+
+### Current source-version reconciliation (2026-12-05)
+
+The canonical Proxmox Git-service audit found exact changelog matches for all
+three formerly pending source families:
+- `novnc-pve 1.7.0-3` — `25ef2ee4a26e6aa2c1c91e7b644c7297cc17894a`
+- `proxmox-mini-journalreader 1.7` — `a5dca1a3044226df598b24aaec73f3fc707f4302`
+- `rust-proxmox-backup 4.2.14-1` — `b6aa2aa4f45c9bc5aa25b5239604e258bf0ab4cb`
+
+The workflow compared each commit's first `debian/changelog` line to the
+signed Trixie Source name/version. It found no exact tag pointing to any of
+these commits. The source map now has 40 entries, all with an exact
+version/changelog commit; the APT-selected no-Recommends profile has 37 mapped
+Proxmox sources, all 37 version-matched. Fifteen of the 52 selected source
+names remain deliberately unmapped pending Debian `Vcs-Git`/`Vcs-Browser`
+and packaging review. A source can be consumed as a signed binary rather than
+cloned if it is a third-party or Debian base dependency; these 15 are not
+automatically 15 missing Proxmox Git repositories.
