@@ -836,3 +836,34 @@ guest provisioning, device passthrough or hardware execution.
 ## Proxmox management adapter — implementation status
 
 The first read-only client and one-shot inventory command are implemented. The command runs in the external management plane (same physical server in a separate guest, or another machine), not in the PVE host OS or GPU workers. Exact-head CI 47520528316 passed Go race tests, go vet and ARM64 cross-builds of the gateway and inventory command. Live PVE API/ACL validation is still required. Guest lifecycle and worker provisioning remain intentionally unimplemented until the live API and least-privilege boundary are verified.
+
+
+## 2026-12-05 — unresolved source packages: build gate
+
+The six Proxmox runtime source candidates now have package-version-specific
+downstream-delta notes in `docs/PROXMOX-SOURCES.md`. Debian/upstream baselines
+and several matching upstream commits are recorded as candidates, but the
+complete PVE source trees/patch sets are not yet established. Keep those six
+entries unresolved and do not begin their package builds.
+
+Next execution order:
+
+1. Obtain and reconcile complete source trees or reconstruct a reviewed,
+   deterministic downstream patch series for each package. Require exact
+   source-file diffs, Debian packaging changes, and checksums—not just an
+   upstream version, changelog entry or nearby Git tag.
+2. For LVM, test the `thin-provisioning-tools` Build-Depends/configuration
+   change as a small reproducible packaging delta against Debian
+   `2.03.31-2`.
+3. For libtpms and swtpm, finish matching the PVE backports to upstream
+   commits and verify the complete final trees. The individually identified
+   commits are audit leads, not a substitute for patch-series reconciliation.
+4. Recover the keyring repository object at the exact `SOURCE` SHA. If the
+   advertised source remains unavailable, keep the package as a hard blocker
+   and request an authoritative source export from Proxmox rather than
+   reconstructing from its binary package.
+5. Once all six are resolved, re-run exact detached worktree validation,
+   recursive Build-Depends inventory and source DAG generation across the
+   complete runtime + dashboard plan, then start isolated Trixie ARM64 builds.
+
+No Proxmox package build is approved by this audit update.
