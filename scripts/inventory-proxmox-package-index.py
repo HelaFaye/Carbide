@@ -164,7 +164,11 @@ def attach_source_repository_mappings(
     return result
 
 
-def parse_packages_index(raw_gzip: bytes, architecture: str,\n                         source_mappings: dict[str, dict[str, str]] | None = None) -> dict[str, object]:
+def parse_packages_index(
+    raw_gzip: bytes,
+    architecture: str,
+    source_mappings: dict[str, dict[str, str]] | None = None,
+) -> dict[str, object]:
     try:
         decoded = gzip.decompress(raw_gzip).decode("utf-8")
     except (OSError, UnicodeDecodeError) as exc:
@@ -353,7 +357,7 @@ def build_inventory(*, keyring: Path, output_dir: Path,
         "packages_gzip_sha256": actual_hash,
         "packages_gzip_size": len(packages_bytes),
         "signature_verified": True,
-        "source_repository_map": str(source_map_path),
+        "source_repository_map": source_map_path.name,
         "source_repository_map_sha256": source_map_sha256,
         **index,
     }
