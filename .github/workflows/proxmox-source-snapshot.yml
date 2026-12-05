@@ -1,0 +1,96 @@
+name: Proxmox Trixie package snapshot
+
+on:
+  # Runs once when introduced on the integration branch; can also be
+  # dispatched manually to capture a later signed repository state.
+  push:
+    branches: [feat/arm64-platform-image-build]
+    paths:
+      - .github/workflows/proxmox-source-snapshot.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: proxmox-trixie-source-snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    name: Verify signed ARM64 package index
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and authenticate the official Trixie archive keyring
+        shell: bash
+        run: |
+          set -eu
+          keyring="$RUNNER_TEMP/proxmox-archive-keyring-trixie.gpg"
+          curl --fail --location --retry 3 --silent --show-error \
+            https://enterprise.proxmox.com/debian/proxmox-archive-keyring-trixie.gpg \
+            --output "$keyring"
+          printf '%s  %s\n' \
+            '136673be77aba35dcce385b28737689ad64fd785a797e57897589aed08db6e45' \
+            "$keyring" | sha256sum --check --status
+          expected='24B30F06ECC1836A4E5EFECBA7BCD1420BFE778E'
+          gpg --show-keys --with-colons "$keyring" |
+            awk -F: '$1 == "fpr" { print $10 }' |
+            grep --fixed-strings --line-regexp --quiet "$expected"
+          printf 'Keyring SHA-256: %s\n' \
+            "$(sha256sum "$keyring" | cut -d ' ' -f 1)" \
+            >> "$GITHUB_STEP_SUMMARY"
+          printf 'Trusted Trixie signing-key fingerprint: %s\n' "$expected" \
+            >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify InRelease and Packages.gz; build version inventory
+        shell: bash
+        run: |
+          python3 scripts/inventory-proxmox-package-index.py \
+            --keyring "$RUNNER_TEMP/proxmox-archive-keyring-trixie.gpg" \
+            --output-dir "$RUNNER_TEMP/proxmox-index"
+          python3 - "$RUNNER_TEMP/proxmox-index/proxmox-pve-trixie-arm64-package-source-inventory.json" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as stream:
+              report = json.load(stream)
+          if report.get("signature_verified") is not True:
+              raise SystemExit("inventory did not verify the InRelease signature")
+          closure = report.get("dependency_closure", {})
+          rows = report.get("source_packages", [])
+          unmapped = [
+              row["source_package"]
+              for row in rows
+              if row.get("vcs_mapping", {}).get("mapping_status") == "unmapped"
+          ]
+          print("## Verified Proxmox Trixie ARM64 package snapshot")
+          print()
+          print(f"- Release date: {report.get('release_date', 'unknown')}")
+          print(f"- InRelease SHA-256: {report['inrelease_sha256']}")
+          print(f"- Packages.gz SHA-256: {report['packages_gzip_sha256']}")
+          print(f"- Binary records (arm64 + all): {report['binary_package_count']}")
+          print(f"- Source package/version pairs: {report['source_package_version_count']}")
+          print(f"- Conservative closure packages: {closure.get('package_count', 'not generated')}")
+          print(f"- Unmapped source packages: {len(unmapped)}")
+          if unmapped:
+              print()
+              print("Unmapped names:")
+              for name in unmapped:
+                  print(f"- {name}")
+          print()
+          print("The signature and index hash are verified. The dependency closure is not an APT solver result.")
+          PY
+          cat "$GITHUB_STEP_SUMMARY" > "$RUNNER_TEMP/snapshot-summary.md"
+          cat "$RUNNER_TEMP/snapshot-summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain authenticated repository snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: proxmox-trixie-arm64-source-inventory
+          path: |
+            ${{ runner.temp }}/proxmox-index/InRelease
+            ${{ runner.temp }}/proxmox-index/Packages.gz
+            ${{ runner.temp }}/proxmox-index/proxmox-pve-trixie-arm64-package-source-inventory.json
+            ${{ runner.temp }}/proxmox-index/proxmox-pve-trixie-arm64-package-source-inventory.md
+          if-no-files-found: error
+          retention-days: 30
