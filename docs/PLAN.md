@@ -202,8 +202,8 @@ See [PROXMOX-SOURCES.md](PROXMOX-SOURCES.md) and
 [config/proxmox-source-repository-map.json](../config/proxmox-source-repository-map.json)
 for the 39 candidate upstream checkouts (32 GitHub candidates plus seven
 official Proxmox Git-service repositories), 40 Debian Source-to-Git mappings,
-37 exact signed-version/changelog-commit matches, three unresolved canonical
-Git-service commit matches, discovery SHAs, exclusions and remaining source gaps.
+39 exact signed-version/changelog-commit matches, one unresolved canonical
+Git-service commit match, discovery SHAs, exclusions and remaining source gaps.
 
 Ordered work:
 1. Run `scripts/inventory-proxmox-package-index.py` with the installed Proxmox
@@ -268,15 +268,16 @@ Verified index hashes:
 - InRelease: `435359365fb8eb22d94226c1d30157ab93a0ddc5b546554994eb35aed561e3a9`
 - Packages.gz: `152d478ad657dbef9eb9b61bc6764c513800681768f5eec09fe57747e9bbf667`
 
-The source map now covers 40 package names; 37 entries carry the highest
+The source map now covers 40 package names; 39 entries carry the highest
 source version from this index, the exact immutable Git commit whose Debian
 changelog begins with that source/version, and the matching changelog path
 and line. The no-Recommends APT install plan selects 52 distinct Proxmox
-Source names: 37 are mapped (34 with exact matching commits and three with
-canonical Git-service repositories awaiting exact commit verification), while
-15 selected Source names remain unmapped. The three pending names are
-`novnc-pve 1.7.0-3`, `proxmox-mini-journalreader 1.7`, and
-`rust-proxmox-backup 4.2.14-1`. The snapshot's highest
+Source names: 37 are mapped (36 with exact matching commits and one canonical
+Git-service repository awaiting exact commit verification), while 15 selected
+Source names remain unmapped. The pending source is
+`rust-proxmox-backup 4.2.14-1`. Exact canonical matches are recorded for
+`novnc-pve 1.7.0-3` and `proxmox-mini-journalreader 1.7`; neither commit has
+an exact tag pointing to it. The snapshot's highest
 versions include `pve-manager 9.3.1` and `proxmox-ve 9.3.0`, invalidating
 the old 9.2-only target assumption.
 
