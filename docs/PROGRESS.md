@@ -531,3 +531,83 @@ Current PR #1 remains open and draft, with mergeable=true. Exact head and PR
 head both match the CI-tested SHA above. The 35-source clone workspace and
 signed package inventory are still discovery/provenance tooling; the source
 version pins, APT-resolved install/build graph, and package builds remain open.
+
+
+## 2026-12-04 — authenticated live Trixie package snapshot and version reconciliation
+
+Added a separate workflow, `.github/workflows/proxmox-source-snapshot.yml`, so
+live archive retrieval does not make routine unit/compile CI nondeterministic.
+The first run exposed a metadata-validation bug: the signed Release had
+`Suite: stable` with `Codename: trixie`, but the validator treated Suite as
+the codename. The inventory code now validates the explicit codename and
+accepts the expected `stable` alias; regression tests cover both the valid
+alias and wrong/missing codename cases.
+
+Live snapshot workflow
+[47487470891](https://github.com/HelaFaye/Carbide/actions/runs/47487470891)
+passed. The workflow fetched the official Proxmox Trixie archive keyring and
+checked its published SHA-256
+`136673be77aba35dcce385b28737689ad64fd785a797e57897589aed08db6e45` and
+Trixie signing-key fingerprint
+`24B30F06ECC1836A4E5EFECBA7BCD1420BFE778E`. It verified the InRelease
+signature, then verified the compressed ARM64 Packages index size and SHA-256
+against the signed Release metadata, and retained the complete snapshot
+artifact (ID `15918946856`).
+
+Snapshot:
+- Release date: `Fri, 04 Dec 2026 01:29:30 +0000`
+- Repository: `https://download.proxmox.com/debian/pve/dists/trixie`
+- Suite/codename: `stable / trixie`
+- Component/architecture: `pve-no-subscription / arm64`
+- InRelease SHA-256: `435359365fb8eb22d94226c1d30157ab93a0ddc5b546554994eb35aed561e3a9`
+- Packages.gz SHA-256: `152d478ad657dbef9eb9b61bc6764c513800681768f5eec09fe57747e9bbf667`
+- Binary package records: `799`
+- Source package/version pairs: `290`
+- Unique source-package names: `80`
+- Conservative component closure: `324` binary package/version nodes
+
+Debian version ordering over the authenticated index shows that the PVE 9.2-only
+target description was stale: highest source versions include
+`pve-manager 9.3.1`, `proxmox-ve 9.3.0`, and `pve-docs 9.3.1`. This does
+not approve PVE 9.3 as the final production set: this is the public
+no-subscription/testing component, and the current closure is still an
+over-approximation rather than an APT solver result.
+
+The source map now has 33 mappings; 31 have:
+- the highest source version present in the signed index;
+- an exact immutable Git commit identified by changelog history;
+- the exact `debian/changelog` path and first line fetched from that commit.
+
+All 31 commit paths were checked against the expected package source name and
+version. Added missing mappings for `qemu-server`, `spiceterm`, and
+`vncterm`. The two Git-service-only cases still needing exact commit checks
+are `novnc-pve 1.7.0-3` and
+`proxmox-mini-journalreader 1.7`. The other 47 source names are not
+automatically Proxmox source-clone gaps; many are Debian base, kernel,
+firmware, toolchain, or optional package sources, and the actual APT-selected
+profile must determine which are required.
+
+The `pve-xtermjs` mirror head now shows xterm.js `6.0.0-4`, but the signed
+index's highest `pve-xtermjs` version is `6.0.0-3`. The map records the
+exact `6.0.0-3` changelog commit rather than blindly pinning the later mirror
+head. `proxmox-termproxy 2.1.0` was independently matched to its
+`termproxy/debian/changelog` version commit. The clone helper's layout
+metadata is aligned with these signed-index versions.
+
+Updated the package map validator to reject incomplete version evidence,
+unsafe changelog paths and changelog lines that do not match the source name
+and version. Tests now assert the additional source mappings and malformed
+reconciliation evidence.
+
+The standard Carbide CI run
+[47487475797](https://github.com/HelaFaye/Carbide/actions/runs/47487475797)
+passed all 14 substantive steps on commit
+`3c09556d50036a563f54b7e04dc3e55ae27c8be3`, including inventory tests,
+clone tests and ARM64 cross-build. That run predates the subsequent source-map
+metadata validator, three map additions and documentation updates; exact-head
+CI for the current branch must be checked before treating those newest changes
+as validated.
+
+No local source repositories were cloned, no full source diff/tag review or
+APT solver run has been completed, and no Proxmox .deb package, Trixie image
+or Orange Pi/MI50 hardware qualification has been performed.
