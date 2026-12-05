@@ -85,6 +85,8 @@ def parse_sha256_entries(release: dict[str, str]) -> dict[str, tuple[str, int]]:
 
 
 def source_identity(package: dict[str, str]) -> tuple[str, str]:
+    if package.get("Source-Package") and package.get("Source-Version"):
+        return package["Source-Package"], package["Source-Version"]
     field = package.get("Source", "").strip()
     if not field:
         return package["Package"], package["Version"]
@@ -167,6 +169,13 @@ def attach_source_repository_mappings(
         item["vcs_mapping"] = dict(mapping) if mapping else {
             "mapping_status": "unmapped",
         }
+        for binary in item["binaries"]:
+            binary["Vcs-Repository"] = mapping.get("repository", "") if mapping else ""
+            binary["Vcs-URL"] = mapping.get("url", "") if mapping else ""
+            binary["Vcs-Subdirectory"] = mapping.get("subdirectory", "") if mapping else ""
+            binary["Vcs-Mapping-Status"] = (
+                mapping.get("mapping_status", "unmapped") if mapping else "unmapped"
+            )
         enriched.append(item)
     result["source_packages"] = enriched
     return result
@@ -322,6 +331,12 @@ def build_dependency_closure(
             "architecture": package["Architecture"],
             "source_package": source_name,
             "source_version": source_version,
+            "vcs_mapping": {
+                "repository": package.get("Vcs-Repository", ""),
+                "url": package.get("Vcs-URL", ""),
+                "subdirectory": package.get("Vcs-Subdirectory", ""),
+                "mapping_status": package.get("Vcs-Mapping-Status", "unmapped"),
+            },
             "dependencies": dependencies,
         }
 
