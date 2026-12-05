@@ -200,7 +200,7 @@ compatibility with Trixie must be tested first.
 
 See [PROXMOX-SOURCES.md](PROXMOX-SOURCES.md) and
 [config/proxmox-source-repository-map.json](../config/proxmox-source-repository-map.json)
-for the 48 current upstream checkouts (32 GitHub candidates plus 16 canonical
+for the 50 current upstream checkouts (32 GitHub candidates plus 18 canonical
 Proxmox Git-service repositories), 49 Debian Source-to-Git mappings, 49 exact
 signed-version/changelog-commit matches, and six unresolved selected-profile
 Source names, with discovery SHAs, exclusions and remaining provenance gaps.
@@ -307,8 +307,9 @@ source build guidance and architecture review remain gates.
 
 ## Current source mapping and APT profile (2026-12-05)
 
-The current upstream clone plan is 48 checkouts: 32 GitHub repositories and
-16 canonical Proxmox Git-service repositories. In addition to pve-xtermjs,
+The current upstream clone plan is 50 checkouts: 32 GitHub repositories and
+18 canonical Proxmox Git-service repositories, including the build-only
+`proxmox-biome` and `proxmox-wasm-builder` repositories. In addition to pve-xtermjs,
 novnc-pve, proxmox-mini-journalreader, corosync-pve, kronosnet,
 proxmox-perl-rs and proxmox-backup, the expanded set includes apparmor,
 fonts-font-logos, ifupdown2, extjs, libjs-qrcodejs, proxmox-acme,
@@ -398,7 +399,7 @@ The first 22 manually inspected exact-revision Debian control files demonstrate 
 
 ### Remaining sequence
 
-1. Clone the 48 upstream candidates to the maintainer's external large-volume workspace; preserve full histories, canonical origins, tags, gitlinks and the generated clone manifest.
+1. Clone the 50 upstream candidates to the maintainer's external large-volume workspace; preserve full histories, canonical origins, tags, gitlinks and the generated clone manifest.
 2. Run `scripts/inventory-proxmox-build-depends.py` using the retained source-build plan from snapshot artifact `15930270437`. Review its output for all mapped sources; resolve any missing or mismatched repositories/commits.
 3. Resolve the six missing exact source revisions. In particular, the keyring package's embedded commit is currently inaccessible using both published Git transports. Recover authoritative source from Proxmox or another verifiable source archive; do not invent a URL or fall back to the binary.
 4. Complete full diff, tag/ancestry, licensing, submodule and source-specific packaging review for all 52 selected sources. Confirm the PVE source deltas documented in `docs/PROXMOX-SOURCES.md`.
@@ -438,7 +439,7 @@ The root source workspace is for full-history inspection only. Building from a r
 `scripts/prepare-proxmox-build-worktrees.py` now creates a separate detached worktree for every mapped source package/version at the exact commit identified by the authenticated source plan. It checks origin, clean inspection checkout, commit availability, changelog header, Debian Source identity and package subdirectory. It then initializes and verifies the recursive gitlinks at that selected commit. It never checks out, resets or edits the inspection clone. Existing build worktrees are accepted only when they are linked to the expected clone and already at the exact selected commit.
 
 Sequence after the retained source-build-plan artifact is available:
-1. Clone the 48 root candidate repositories into an external full-history inspection workspace.
+1. Clone the 50 root candidate repositories into an external full-history inspection workspace.
 2. Run `scripts/prepare-proxmox-build-worktrees.py` into a separate external build-worktree workspace. Review the generated manifest; all 46 mapped source candidates should have exact detached worktrees, while six unresolved candidates remain blockers. Some exact source commits/submodule URLs may still fail to fetch and must remain failed, not be replaced with a default-branch snapshot.
 3. Run the read-only Build-Depends inventory over the exact package commits in the inspection clones.
 4. Use the selected detached worktrees, including their exact recursive submodules, as build inputs when solving the complete Build-Depends graph and invoking each repository's source-specific `make dsc` / `make deb` packaging targets.
