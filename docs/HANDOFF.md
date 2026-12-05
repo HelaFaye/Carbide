@@ -1255,3 +1255,77 @@ These checks narrow the discovery space but do not close any of the six source-o
 2. Do not try to create a persistent clone through the chat connector. Add/use a GitHub Actions runner job to execute `scripts/clone-proxmox-sources.py` in a temporary workspace and retain its manifest and logs.
 3. After exact origins and revisions are resolved, use the same runner (or a suitably sized self-hosted runner) for `scripts/prepare-proxmox-build-worktrees.py`, recursive submodule verification and exact-revision Build-Depends inventory.
 4. Keep package compilation blocked until the six origins are resolved and the complete source-build DAG is reviewed.
+
+
+## 2026-12-05 — six unresolved runtime source packages: downstream audit handoff
+
+The latest source evidence artifact is snapshot run
+[47519312497](https://github.com/HelaFaye/Carbide/actions/runs/47519312497),
+artifact `15932890312`. It is the source of the selected Proxmox package
+versions and package-embedded changelogs used in this audit.
+
+The six source entries are still unresolved in the source map and are hard
+build blockers. Do not replace them with current Debian package versions,
+upstream HEADs, community forks, or the six binary artifacts.
+
+### New candidate anchors
+
+- libcrypt: Debian source tag `debian/0.35-1`,
+  `d9ec15377fef057bcd860cfe0d172c8c95350f9b`. PVE's changelog describes
+  three RSA padding changes; obtain the actual source diff.
+- lvm2: Debian source tag `debian/2.03.31-2`,
+  `b684a064ab893d03220ca180ab1a1fa8dc64434b`. Inspect the exact base
+  `debian/control`, add and verify the PVE-required build dependency,
+  regenerate the `2.03.31-2+pmx1` source package, and test the generated
+  `thin_check_options` value with the target `thin-provisioning-tools`.
+- libtpms: Debian packaging tag `debian/0.10.2-5`,
+  `13220dc515e2e4a1c1e40c5f221f8b118cac83b3`, upstream 0.10.2 import
+  `a4a35bdec0d6788cad2f2b83cb99ce4635a967c5`. Reconcile every PVE
+  backport against the upstream commit history; in particular, identify the
+  full profiled-state restoration/clearing and malformed-state validation
+  series, not just the already identified CBC, negotiated-size and CVE fixes.
+- swtpm: Debian packaging tag `debian/0.10.2-2`,
+  `183fe90056b1b8c9f7e125028d06d37089435032`. Check the PVE pve1 header
+  validation and pve2/pve3 shared-storage migration deltas against upstream
+  commits `dc5f5ee3d8261a4d9814ad5da69164a118822401` and
+  `ae67c413023bd0e1ce427eed6d741df0d36f702f`, plus migration test
+  `2c0800e847b58d1f9b00618f9c456089b1bb6652`.
+- rrdtool: Debian Trixie source version `1.7.2-4.2` is available at
+  [Debian Sources](https://sources.debian.org/src/rrdtool/1.7.2-4.2/).
+  Recover an exact Salsa commit or pin the original source archive by its
+  SHA-256, then reproduce each Proxmox pve1–pve5 packaging change, especially
+  the socket activation mode and older pmg-api Breaks relation.
+- enterprise support keyring: package SOURCE metadata gives
+  `7fd29dcfaa137b2ab927bacd7c6d2407a3f492aa`, but
+  `git.proxmox.com` returns repository-not-exported/not-found for git and
+  HTTPS. Seek an authoritative source export or access to the exact object;
+  do not rebuild from the .deb.
+
+### Next steps
+
+1. Use a connected runner or a retrievable official source export to obtain
+   full history for the five public Debian/upstream origins and the keyring
+   repository.
+2. Compare all source content, including `debian/control`, `debian/rules`,
+   quilt patches, maintainer scripts, systemd units, and build flags against
+   the PVE changelog entries. Preserve exact patch order and source checksums.
+3. For any package with unavailable authoritative PVE source, decide whether
+   to produce a Carbide-maintained downstream source tree from an identified
+   Debian baseline and a fully reviewed patch series. Such a tree must have
+   its own immutable Carbide commit and must be labelled a reconstruction,
+   not misrepresented as the original PVE source revision.
+4. Keep the source map unchanged until a complete final tree is immutable and
+   verified. Then run detached worktree checks and recursive Build-Depends
+   inventory for the complete runtime+dashboard plan.
+5. Only after the source DAG is closed, begin isolated Debian Trixie ARM64
+   source builds and retain .dsc/.orig/.debian archives, .buildinfo, .changes,
+   .deb hashes and complete logs.
+
+### Current validation boundary
+
+The latest exact PR-head CI before these documentation-only commits was
+[CI #392](https://github.com/HelaFaye/Carbide/actions/runs/47521255323)
+and passed. The source snapshot passed. The documentation changes still need
+their own exact-head CI check. No Proxmox .deb has been built; no dashboard
+package or WASM artifact has been built; no signed local package repository
+or PVE host image exists.
