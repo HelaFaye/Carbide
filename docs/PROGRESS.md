@@ -746,8 +746,9 @@ exact signed package changelog. Determine their Debian Vcs, package history,
 provenance and license before choosing source builds versus signed binaries.
 Do not invent repository URLs or assume all six are PVE-owned.
 
-The clone helper now plans **48 unique upstream checkouts**: 32 GitHub
-repositories and 16 canonical Proxmox Git-service repositories. No local
+The clone helper now plans **50 unique upstream checkouts**: 32 GitHub
+repositories and 18 canonical Proxmox Git-service repositories, including
+`proxmox-biome` and `proxmox-wasm-builder` for dashboard build tooling. No local
 source workspace has been cloned in this environment. No source diff/ancestry
 review has approved the 49 commit candidates as build pins, no source
 Build-Depends graph has been resolved, no PVE .deb package has been built, and
@@ -762,7 +763,7 @@ no Trixie image or Orange Pi/MI50 hardware qualification has been completed.
 - Added `scripts/plan-proxmox-source-builds.py`. It ties the APT-selected Proxmox source set to the authenticated InRelease inventory and source-map SHA-256, rejects mismatched source versions, records exact mapped source commits, and leaves unresolved sources as blockers rather than selecting binaries.
 - Added `tests/test_plan_proxmox_source_builds.py` covering source selection, no-binary-fallback policy, unsigned-inventory rejection, source-map digest drift and selected-version mismatches.
 - Integrated the planner into the snapshot workflow artifact and root CI test suite. The planner output is an inventory/provenance plan, not a source build result.
-- Corrected the source clone manifest's stale count/selection note: it now describes 32 GitHub plus 16 canonical Proxmox Git-service candidates (48 total); `proxmox-backup` is no longer incorrectly listed as pending clone.
+- Corrected the source clone manifest's stale count/selection note: it now describes 32 GitHub plus 18 canonical Proxmox Git-service candidates (50 total); `proxmox-backup` is no longer incorrectly listed as pending clone.
 - Updated `docs/PROXMOX-SOURCES.md` with the source-build requirement and latest unresolved-source probe evidence. Six sources remain blocked: `libcrypt-openssl-rsa-perl`, `libtpms`, `lvm2`, `proxmox-enterprise-support-keyring`, `rrdtool`, and `swtpm`.
 
 No Proxmox package has been built from source yet. No source checkout workspace has been cloned in this environment, no full source diff/license/ancestry audit is complete, no Build-Depends graph or source-build DAG exists, no ARM64 `.deb` has been produced, and no Trixie rootfs or physical board/GPU qualification has been completed. The next task is provenance resolution and exact-commit packaging review, then isolated Trixie Build-Depends resolution and staged ARM64 builds.
