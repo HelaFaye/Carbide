@@ -1561,3 +1561,40 @@ The result includes runtime library aliases, resolved file paths, sizes and
 SHA-256 values. For SDK locations not covered by the default scan, repeat
 `--runtime-search-dir /target/path`. The probe does not load runtime binaries
 or report their SDK version.
+
+
+## 2026-12-05 — RK3588 NPU telemetry sampler
+
+Branch: `feat/arm64-platform-image-build`
+Base commit: `3606465e4f4f0b5edba0e15a30eccf902c2ef91f`
+
+New read-only utility:
+```sh
+python3 scripts/sample-rk3588-npu.py --duration 30 --interval 1
+```
+
+Run the intended NPU inference workload separately during that window. The
+report samples vendor RKNPU debugfs version/per-core load (when exposed),
+NPU-named devfreq load/current/min/max/available frequencies, NPU-labelled
+`/proc/interrupts` counters and deltas, `MemAvailable`, CMA total/free and
+thermal zones. It does not open a device node, load an SDK, change frequency
+or governor, mount debugfs, launch a model, or alter device state. Use
+`--require-telemetry` to return status 2 when no supported telemetry metric
+is available; absence is not a hardware failure by itself.
+
+Interpretation:
+- Nonzero values show system-level NPU activity in the sampling window.
+- IRQ deltas and driver load are not per-process or per-operator attribution.
+- Another process can produce nonzero activity; use an otherwise idle board
+  and one workload owner for the controlled test.
+- Mainline Rocket and Rockchip vendor RKNPU interfaces are separate; a missing
+  `/sys/kernel/debug/rknpu` tree does not invalidate Rocket.
+- No output from the physical Orange Pi has been collected yet. CI fixtures
+  validate parser/report behavior only.
+
+CI adds `test_rk3588_npu_telemetry.py` and a `--help` smoke test to the
+existing workflow. Await exact-head CI before relying on this utility. The
+next hardware session should retain both the inventory JSON from
+`probe-rk3588-npu.py` and the timed telemetry JSON alongside the model
+hashes, runtime/driver versions, stdout/stderr, temperatures and memory
+measurements.

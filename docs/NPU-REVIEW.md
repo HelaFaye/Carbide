@@ -175,6 +175,47 @@ CI runs synthetic fixtures for vendor RKNPU, mainline Rocket, unbound/no NPU,
 unrelated class devices, RKNN/RKLLM library discovery, symlink resolution and
 SHA-256 calculation. That validates read-only inventory logic only.
 
+## Read-only NPU telemetry sampler
+
+Carbide also provides `scripts/sample-rk3588-npu.py` for time-series
+observation during an operator-run workload:
+
+    python3 scripts/sample-rk3588-npu.py --duration 30 --interval 1
+
+The sampler collects:
+- `/sys/kernel/debug/rknpu/version` (or `driver_version`) and the
+  per-core `/sys/kernel/debug/rknpu/load` values when exposed;
+- NPU-named `/sys/class/devfreq/*` nodes, including load, current/min/max
+  frequency and available-frequency values;
+- NPU-labelled `/proc/interrupts` counters and per-sample deltas;
+- `MemAvailable`, CMA total/free, and all readable thermal-zone labels and
+  temperatures.
+
+It performs no writes, does not change governors/frequencies, does not mount
+debugfs, does not open device nodes, and does not load RKNN/RKLLM libraries.
+Debugfs data may require running the sampler with sufficient read permission;
+missing interfaces are reported as unavailable instead of causing a failure.
+The sampler does not launch a model. Run the inference workload separately
+while collecting samples.
+
+The telemetry interfaces are based on the Rockchip RKNPU driver conventions
+and independently observed RK3588 monitoring implementations:
+- https://github.com/isac322/rkmon
+- https://github.com/rockchip-linux/rknpu2
+- https://github.com/torvalds/linux/blob/master/Documentation/accel/rocket/index.rst
+
+A nonzero NPU load or IRQ delta shows system-level NPU activity during the
+sampling window, not that Carbide's process or a specific model/operator
+caused it. Another process may be using the NPU. Zero or missing values are
+not proof of no activity when a driver exposes different telemetry. Treat
+this report as corroborating evidence only; actual backend placement still
+requires runtime/operator evidence and a controlled single-workload run.
+Mainline Rocket and vendor RKNPU debugfs/devfreq paths remain distinct.
+
+`tests/test_rk3588_npu_telemetry.py` exercises the parsers and synthetic
+filesystem fixtures. These tests validate report generation only, not a real
+RK3588 driver or inference workload.
+
 ## Qualification gates
 
 1. Capture the helper JSON on the actual board with uname -a, image/kernel

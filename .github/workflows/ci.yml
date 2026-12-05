@@ -40,6 +40,10 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_rk3588_npu_probe.py' -v
       - name: RK3588 NPU probe CLI smoke test
         run: python3 scripts/probe-rk3588-npu.py --help
+      - name: RK3588 NPU telemetry regression tests
+        run: python3 -m unittest discover -s tests -p 'test_rk3588_npu_telemetry.py' -v
+      - name: RK3588 NPU telemetry CLI smoke test
+        run: python3 scripts/sample-rk3588-npu.py --help
       - name: Proxmox dashboard source-plan generation tests
         run: python3 -m unittest discover -s tests -p 'test_plan_proxmox_dashboard_sources.py' -v
       - name: Combined Proxmox source-plan merge tests

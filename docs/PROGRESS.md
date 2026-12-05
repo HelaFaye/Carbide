@@ -1438,3 +1438,23 @@ The symlink follow-up is now verified at exact code/test head
 All 34 job steps succeeded, including all nine RK3588 probe tests, the CLI
 smoke test and ARM64 Linux cross-build. This remains synthetic/software
 evidence only; it does not query SDK versions or prove the runtime ABI.
+
+
+## 2026-12-05 — read-only RK3588 NPU telemetry sampler
+
+Added `scripts/sample-rk3588-npu.py`, a bounded, read-only sampler for
+operator-run RK3588 NPU experiments. It captures driver/per-core load from
+vendor RKNPU debugfs when exposed, NPU-named devfreq load/frequencies,
+NPU-labelled IRQ counter deltas, available/CMA memory and thermal-zone
+readings. It deliberately launches no workload and performs no writes.
+
+Added `tests/test_rk3588_npu_telemetry.py` for the vendor load format,
+devfreq load formats, IRQ filtering/deltas, memory units, thermal readings,
+zero-duration sampling and missing-interface behavior. Wired the suite and
+CLI help smoke test into the existing Carbide CI workflow.
+
+Evidence boundary: this is source-level and synthetic-fixture coverage.
+No Orange Pi output, actual NPU execution, per-operator placement, correctness,
+performance, power or thermal qualification has been obtained. Nonzero system
+counters must be correlated with a controlled single-workload run; they do
+not prove that Carbide or a specific model caused the activity.

@@ -762,6 +762,19 @@ Next:
    TTFT, prompt/decode rates, peak RSS, utilization, power and thermals. Keep
    Mali graphics/display separate from any compute qualification.
 
+
+#### NPU telemetry collection
+
+A separate read-only sampler, `scripts/sample-rk3588-npu.py`, records
+per-core RKNPU load, NPU devfreq load/frequency, available frequency steps,
+NPU-labelled interrupt counters/deltas, CMA/available memory, and thermal
+zones over a bounded interval. Operators run it alongside a workload; it
+never starts an inference process or changes system state. Use it to correlate
+NPU activity with the tested process and runtime. It is not operator-placement
+proof, and a passing host fixture does not qualify a physical driver/runtime.
+Keep Rockchip RKNPU sysfs/debugfs telemetry distinct from mainline Rocket.
+
+
 ### 7.4 Optional Proxmox mixed-accelerator profile
 
 1. Keep kernel drivers on the PVE host and map only verified device nodes and
