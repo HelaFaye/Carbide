@@ -197,6 +197,7 @@ class ProxmoxDashboardPlanTests(unittest.TestCase):
 
     def test_target_audit_accepts_exact_package_metadata_and_assets(self):
         target = {
+            "deployment_target": "proxmox_ve_host",
             "expected_binary_packages": [{
                 "package": "pve-manager",
                 "version": "9.3.1",
