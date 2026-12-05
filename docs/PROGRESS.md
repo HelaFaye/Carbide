@@ -264,11 +264,11 @@ Carbide's Proxmox direction is now explicitly an **Armbian image containing
 source-built Proxmox VE ARM64 Debian packages**, not a Proxmox ISO installer.
 Armbian continues to own the Orange Pi 5 Plus board, U-Boot, device trees and
 host kernel. The Proxmox kernel and installer repositories are not in the
-initial fork scope.
+initial clone scope.
 
-Created `docs/PROXMOX-SOURCE-FORKS.md` on branch
+Created `docs/PROXMOX-SOURCES.md` on branch
 `feat/arm64-platform-image-build`. It records source-head discovery SHAs,
-package-control dependency relationships, intended fork set, deliberate
+package-control dependency relationships, provisional clone candidate set, deliberate
 exclusions, unresolved source mirrors and the proposed build sequence.
 
 Verified directly from upstream package metadata:
@@ -283,14 +283,13 @@ Verified directly from upstream package metadata:
 - `pve-docs` also produces `pve-doc-generator`; `proxmox-i18n` produces
   both PVE and mobile-Yew localization packages.
 - The `proxmox-rs` repository is a large Rust workspace; ACME and apt crates
-  should not be forked as separate moved repositories. `pve-rs` and
+  should not be cloned as separate moved repositories. `pve-rs` and
   `proxmox-acme-rs` have moved to current successor repositories.
 
 Important blockers:
-- No source forks were created. The GitHub integration in this session has no
-  Create Fork operation, and the three checked target names
-  `HelaFaye/pve-manager`, `HelaFaye/pve-qemu`, and
-  `HelaFaye/proxmox-rs` do not yet exist.
+- No Proxmox sources have been cloned yet. The previous approach depended on
+  GitHub forks; that is no longer required. The local clone utility is now
+  committed and targets the 33 upstream candidates directly.
 - The GitHub `proxmox-backup` repository's observed default-branch head is
   from 2024-06-05; it is not approved as a current PVE 9.2 client source.
 - The current package dependencies include `proxmox-termproxy`,
@@ -304,29 +303,44 @@ Important blockers:
   MI50 ROCm compatibility or Orange Pi KVM/LXC hardware test has been run.
 
 The complete repository-by-repository evidence and next actions are in
-[PROXMOX-SOURCE-FORKS.md](PROXMOX-SOURCE-FORKS.md).
+[PROXMOX-SOURCES.md](PROXMOX-SOURCES.md).
 
 
 
-## 2026-12-04 — switch Proxmox fork instructions to GitHub web UI
+## 2026-12-04 — switch Proxmox source acquisition to local clones
 
-The user does not use GitHub CLI. The CLI-dependent helper
-`scripts/fork-proxmox-sources.sh` and its test were removed, and the CI step
-that exercised that helper was removed. There is no `gh auth status`,
-`gh auth login`, or terminal-based fork operation in the handoff.
+The fork workflow has been dropped. Carbide now uses direct, full-history
+clones from `https://github.com/proxmox`; no `HelaFaye` forks and no
+GitHub CLI operation are part of this workflow.
 
-The inventory `docs/PROXMOX-SOURCE-FORKS.md` now places a **create fork**
-web link beside each selected upstream repository. The intended operation is
-to open the upstream repository's Fork page, select owner `HelaFaye`, retain
-the repository name, create the default-branch fork, then verify GitHub shows
-the correct upstream parent and matching default-branch commit.
+Added:
+- `scripts/clone-proxmox-sources.py` — clones the 33 initial candidates into
+  a workspace outside the Carbide checkout, retains upstream as `origin`,
+  recursively initializes the `pve-qemu/qemu` mirror submodule, and writes
+  `proxmox-source-manifest.json` with exact commits and checkout state.
+- `tests/test_clone_proxmox_sources.py` — offline coverage for the inventory,
+  clone flags, upstream-origin validation, safe reuse of existing checkouts,
+  and manifest content.
+- A CI step that runs the source-clone unit tests and a no-network CLI dry run.
+- `docs/PROXMOX-SOURCES.md` — replaces the former fork inventory with the
+  clone workflow, source candidates, unresolved dependencies, and package
+  build sequence.
 
-No forks have been created by this session. The connected GitHub actions do
-not expose GitHub's Create Fork operation, so repository inspection and
-source-document updates are possible here, but actual fork creation must be
-done through GitHub's web UI. Do not claim forks exist until verified.
+The helper does not fetch or advance an existing clone, overwrite an existing
+directory, change its remote, or push source to another account. It clones
+the upstream's current default branch and records the exact resulting SHA;
+those commits remain discovery inputs until reconciled against the signed
+PVE 9.2/Trixie source package versions. The stale GitHub
+`proxmox-backup` head and unresolved `novnc-pve`,
+`proxmox-termproxy`, and `proxmox-mini-journalreader` sources are not
+included in the 33-repository clone set.
 
-The current source inventory remains provisional: resolve the outstanding
-`proxmox-termproxy`, `proxmox-mini-journalreader`, and `novnc-pve`
-sources and reconcile all versions against the signed PVE 9.2 Trixie package
-index before treating the 33 initial candidates as final.
+No local Proxmox clone was completed in this turn: the isolated command
+environment cannot resolve `github.com` and does not expose the maintainer's
+large-volume workstation mount. The local clone tool is prepared for execution
+from the Carbide checkout on that workstation. The new CI run must validate
+the added tests before the tool is treated as CI-verified.
+
+No Proxmox source package has been built, no Trixie image has been produced,
+and no MI50 ROCm compatibility or Orange Pi KVM/LXC hardware test has been
+run.
