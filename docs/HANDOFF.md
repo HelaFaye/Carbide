@@ -569,7 +569,7 @@ also reconciled:
   `b6aa2aa4f45c9bc5aa25b5239604e258bf0ab4cb`.
 
 The exact-tag audit in run
-[47491481716](https://github.com/HelaFaye/Carbide/actions/runs/47491481716)
+[47491717897](https://github.com/HelaFaye/Carbide/actions/runs/47491717897)
 checked 40 source-package commits across 37 unique remotes. All lookups
 completed without error; none of the 40 tags resolved exactly to its
 changelog-version commit. The Proxmox Backup remote advertised 77 tag refs,
@@ -578,11 +578,11 @@ has no tagged ancestors or that its repository has no releases. Ancestry and
 full diff review are still required before approving build pins.
 
 The retained artifact is
-`proxmox-trixie-arm64-source-inventory` (artifact ID `15921035511`,
+`proxmox-trixie-arm64-source-inventory` (artifact ID `15921165482`,
 SHA-256
-`4808992ce76cc750267d763cb612814e3e803823ce014fc4ed7ab83acfefdc82`).
+`f75f4404a3743cc319978aaee25f58a528173b715412c602175fed00cc927ee3`).
 Its APT source-map digest is
-`3182f4b97e3f21cc14ad1d794542d293b5ea176a3c4e8927b9345c1ad38a86a0`.
+`12265d9242ce920b12090247fae398dd0352331fc6a170aca88d418a99e59a77`.
 
 Fifteen Source names in the no-Recommends plan remain unmapped:
 `apparmor`, `fonts-font-logos`, `ifupdown2`,
