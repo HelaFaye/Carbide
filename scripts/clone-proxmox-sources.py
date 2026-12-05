@@ -52,11 +52,9 @@ GITHUB_SOURCE_REPOSITORIES = (
     "vncterm",
 )
 
-# These three source inputs are hosted on Proxmox's own Git service rather
-# than as GitHub repositories. The proxmox monorepo contains the termproxy
-# source in its termproxy/ subdirectory.
+# These two source repositories are hosted on Proxmox's Git service and do
+# not have matching GitHub organization mirrors.
 ADDITIONAL_SOURCE_URLS = {
-    "proxmox": "https://git.proxmox.com/git/proxmox.git",
     "proxmox-mini-journalreader": (
         "https://git.proxmox.com/git/proxmox-mini-journalreader.git"
     ),
@@ -71,11 +69,18 @@ SOURCE_URLS = {
 }
 SOURCE_REPOSITORIES = tuple(SOURCE_URLS)
 SOURCE_PACKAGE_LAYOUTS = {
+    "pve-xtermjs": {
+        "repository": "pve-xtermjs",
+        "subdirectory": "xterm.js",
+        "discovered_debian_source_version": "6.0.0-4",
+        "status": "source subdirectory and changelog version verified; signed package version match pending",
+    },
     "proxmox-termproxy": {
-        "repository": "proxmox",
+        "repository": "pve-xtermjs",
         "subdirectory": "termproxy",
-        "status": "repository mapping candidate; package version/commit match pending",
-    }
+        "discovered_debian_source_version": "2.1.0",
+        "status": "source subdirectory and changelog version verified; signed package version match pending",
+    },
 }
 
 RECURSIVE_SUBMODULE_REPOSITORIES = {"pve-qemu"}
@@ -233,7 +238,7 @@ def write_manifest(workspace: Path, records: dict[str, Any],
         "upstream_organization": "https://github.com/proxmox",
         "workspace": str(workspace),
         "selection_note": (
-            "The 33 GitHub candidates plus three official Proxmox Git-service "
+            "The 33 GitHub candidates plus two additional official Proxmox Git-service "
             "sources. This is not yet a closed or mutually compatible PVE source set."
         ),
         "sources": records,
