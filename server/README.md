@@ -202,3 +202,18 @@ runtime/driver versions, model artifact identity, actual operator/layer
 offload, CPU fallback and device utilization. Keep the authenticated gateway
 as the OpenAI-compatible front door; backend administration and PVE lifecycle
 operations use separately scoped management APIs.
+
+## Proxmox management adapter
+
+The optional PVE management client is implemented separately in
+server/proxmox; it is not part of the inference gateway and has no GPU device
+access. The first version is read-only: PVE version, node, QEMU guest, LXC
+guest and node-storage inventory. It requires HTTPS certificate validation
+(system trust or an explicit CA file), a dedicated API token ID and a protected
+secret file. It rejects token-file symlinks/weak permissions, redirects,
+non-JSON responses and responses larger than 4 MiB.
+
+No guest lifecycle, arbitrary API proxy, shell, file, console or package
+management operation is exposed. Validate the exact read-only ACLs against a
+disposable PVE 9.x host before deploying. See
+../docs/PROXMOX-CONTROL-PLANE.md.
