@@ -1437,3 +1437,28 @@ separate unprivileged engine identity.
 Verification boundary: CI will cover synthetic discovery fixtures only.
 No physical-board runtime, inference, performance, power or thermal result
 is claimed. Exact-head CI for this commit remains to be checked.
+
+
+## 2026-12-05 — TPM patch chronology for source reconstruction
+
+The full candidate commit lists and matching behaviors have been added to
+`docs/PROXMOX-SOURCES.md`. Preserve the package-version cutoffs:
+
+- libtpms pve1 changelog is dated 2026-10-20 17:13:36+02:00. Upstream
+  commit `903b831f13510d4a9a3a1b635decfd30f657eea3` was committed on
+  2026-10-21, so do not include it in a pve1 reconstruction absent direct
+  PVE source evidence. Candidates before the cutoff cover NVRAM restore,
+  state-array/profile bounds, partial object cleanup, CBC, hierarchy clear,
+  negotiated response size and CVE fixes.
+- swtpm pve1 changelog is dated 2026-10-20 17:13:56+02:00; five exact
+  upstream header validation commits from 2026-08-14 through 2026-09-08
+  predate it.
+- swtpm pve2 changelog is dated 2026-11-12 12:48:54+01:00. Upstream
+  `ae67c413023bd0e1ce427eed6d741df0d36f702f` and
+  `2c0800e847b58d1f9b00618f9c456089b1bb6652` have later timestamps on
+  2026-11-12. Treat them as strong pve3 candidates (pve3 changelog is
+  2026-11-18), not as established pve2 source commits.
+
+A source reconstruction must compare these commits and patches against the
+actual PVE final tree, including any local changes or cherry-pick conflicts.
+Do not promote `libtpms` or `swtpm` based only on this candidate list.
