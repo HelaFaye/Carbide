@@ -1547,7 +1547,11 @@ cross-build. The tests use synthetic fixtures only.
 A follow-up resolves standard and explicit SDK search roots inside the
 probed filesystem root, rejects any resolution outside that root, adds a
 regression fixture for a symlinked SDK path, and corrects the probe's module
-description. Verify the new exact branch head's CI before continuing.
+description. The exact code/test head
+`01b9cda814311a87ba999b213d12121a5e2a2481` passed
+[Carbide CI #47526661584](https://github.com/HelaFaye/Carbide/actions/runs/47526661584):
+all 34 steps succeeded, including nine NPU probe tests, the CLI smoke test,
+and the ARM64 Linux cross-build. This is not a physical-board qualification.
 
 The Orange Pi still needs to run:
 ```sh

@@ -1432,5 +1432,9 @@ A final probe review tightened the inventory:
 - Correct the module docstring to describe both kernel enumeration and
   runtime-file inventory.
 
-The new commit's exact-head CI must be checked separately. These changes do
-not query SDK versions or prove the runtime ABI.
+The symlink follow-up is now verified at exact code/test head
+`01b9cda814311a87ba999b213d12121a5e2a2481` by
+[Carbide CI #47526661584](https://github.com/HelaFaye/Carbide/actions/runs/47526661584).
+All 34 job steps succeeded, including all nine RK3588 probe tests, the CLI
+smoke test and ARM64 Linux cross-build. This remains synthetic/software
+evidence only; it does not query SDK versions or prove the runtime ABI.
