@@ -18,8 +18,6 @@ from typing import Any
 
 GITHUB_SOURCE_REPOSITORIES = (
     "ceph",
-    "corosync-pve",
-    "kronosnet",
     "pve-manager",
     "pve-cluster",
     "pve-common",
@@ -46,7 +44,6 @@ GITHUB_SOURCE_REPOSITORIES = (
     "proxmox-i18n",
     "proxmox-yew-widget-toolkit",
     "proxmox-rs",
-    "proxmox-perl-rs",
     "perlmod-rs",
     "proxmox-websocket-tunnel",
     "proxmox-mail-forward",
@@ -54,9 +51,9 @@ GITHUB_SOURCE_REPOSITORIES = (
     "vncterm",
 )
 
-# These three source repositories are cloned from their official Proxmox
-# Git-service URLs. pve-xtermjs is one upstream repository containing both
-# the xterm.js frontend and the proxmox-termproxy Debian source subdirectory.
+# These seven source repositories are cloned from their canonical Proxmox
+# Git-service URLs. pve-xtermjs and proxmox-perl-rs each contain multiple
+# Debian source-package subdirectories.
 ADDITIONAL_SOURCE_URLS = {
     "pve-xtermjs": "https://git.proxmox.com/git/pve-xtermjs.git",
     "proxmox-mini-journalreader": (
