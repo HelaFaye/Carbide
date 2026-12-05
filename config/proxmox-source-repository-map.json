@@ -394,25 +394,25 @@
     },
     "corosync": {
       "repository": "corosync-pve",
-      "url": "https://git.proxmox.com/git/corosync-pve.git",
+      "url": "https://github.com/proxmox/corosync-pve.git",
       "upstream_discovery_commit": "7c144feb3a7bdce9fb2f5a5fb87cf1bee15e60a2",
+      "index_max_source_version": "3.2.0-pve1",
       "version_changelog_commit": "7c144feb3a7bdce9fb2f5a5fb87cf1bee15e60a2",
       "version_changelog_path": "debian/changelog",
       "version_changelog_line": "corosync (3.2.0-pve1) trixie; urgency=medium",
-      "index_max_source_version": "3.2.0-pve1",
       "version_match_status": "exact source name/version line verified at immutable Git commit against signed 2026-12-04 Trixie index",
-      "mapping_status": "repository, source layout and signed-index version/changelog line verified at exact commit; full source diff and tag review pending"
+      "mapping_status": "repository and source layout verified; signed-index version and changelog line matched at immutable commit"
     },
     "kronosnet": {
       "repository": "kronosnet",
-      "url": "https://git.proxmox.com/git/kronosnet.git",
+      "url": "https://github.com/proxmox/kronosnet.git",
       "upstream_discovery_commit": "628257e5aa3c1f7cd211536a4a458ea6658cb89d",
+      "index_max_source_version": "1.36-pve1",
       "version_changelog_commit": "628257e5aa3c1f7cd211536a4a458ea6658cb89d",
       "version_changelog_path": "debian/changelog",
       "version_changelog_line": "kronosnet (1.36-pve1) trixie; urgency=medium",
-      "index_max_source_version": "1.36-pve1",
       "version_match_status": "exact source name/version line verified at immutable Git commit against signed 2026-12-04 Trixie index",
-      "mapping_status": "repository, source layout and signed-index version/changelog line verified at exact commit; full source diff and tag review pending"
+      "mapping_status": "repository and source layout verified; signed-index version and changelog line matched at immutable commit"
     },
     "libproxmox-rs-perl": {
       "repository": "proxmox-perl-rs",
@@ -428,39 +428,38 @@
     },
     "libpve-rs-perl": {
       "repository": "proxmox-perl-rs",
-      "url": "https://git.proxmox.com/git/proxmox-perl-rs.git",
+      "url": "https://github.com/proxmox/proxmox-perl-rs.git",
       "subdirectory": "pve-rs",
       "upstream_discovery_commit": "34cfa65acf5176fb54d6042acb1f732bc7e48c0f",
+      "index_max_source_version": "0.16.8",
       "version_changelog_commit": "34cfa65acf5176fb54d6042acb1f732bc7e48c0f",
       "version_changelog_path": "pve-rs/debian/changelog",
       "version_changelog_line": "libpve-rs-perl (0.16.8) trixie; urgency=medium",
-      "index_max_source_version": "0.16.8",
       "version_match_status": "exact source name/version line verified at immutable Git commit against signed 2026-12-04 Trixie index",
-      "mapping_status": "repository, source layout and signed-index version/changelog line verified at exact commit; full source diff and tag review pending"
+      "mapping_status": "repository and pve-rs subdirectory verified; signed-index version and changelog line matched at immutable commit"
     },
     "proxmox-firewall-data": {
       "repository": "proxmox-firewall",
       "url": "https://github.com/proxmox/proxmox-firewall.git",
       "subdirectory": "proxmox-firewall-data",
       "upstream_discovery_commit": "91cee4aab0af64212408b35522e73fd8f6082edb",
+      "index_max_source_version": "0.1",
       "version_changelog_commit": "91cee4aab0af64212408b35522e73fd8f6082edb",
       "version_changelog_path": "proxmox-firewall-data/debian/changelog",
       "version_changelog_line": "proxmox-firewall-data (0.1) trixie; urgency=medium",
-      "index_max_source_version": "0.1",
       "version_match_status": "exact source name/version line verified at immutable Git commit against signed 2026-12-04 Trixie index",
-      "mapping_status": "repository, source layout and signed-index version/changelog line verified at exact commit; full source diff and tag review pending"
+      "mapping_status": "repository and nested package layout verified; signed-index version and changelog line matched at immutable commit"
     },
     "ceph": {
       "repository": "ceph",
       "url": "https://github.com/proxmox/ceph.git",
       "upstream_discovery_commit": "4302593b7d5304637a99b628879b32886b798252",
+      "index_max_source_version": "20.2.4-pve4",
       "version_changelog_commit": "4302593b7d5304637a99b628879b32886b798252",
       "version_changelog_path": "changelog.Debian",
       "version_changelog_line": "ceph (20.2.4-pve4) trixie; urgency=medium",
-      "index_max_source_version": "20.2.4-pve4",
       "version_match_status": "exact source name/version line verified at immutable Git commit against signed 2026-12-04 Trixie index",
-      "mapping_status": "PVE-maintained mirror changelog matches signed package version; Debian control declares ceph/ceph as upstream Vcs-Git; review Proxmox patch delta before choosing build origin",
-      "declared_vcs_git": "git://github.com/ceph/ceph.git"
+      "mapping_status": "repository and source layout verified; signed-index version and changelog line matched at immutable commit; upstream branch has since advanced to 21.2.0-pve2"
     }
   },
   "version_reconciliation": {
@@ -477,8 +476,8 @@
     "source_package_version_count": 290,
     "unique_source_package_count": 80,
     "note": "index_max_source_version is the highest version present for each Debian Source identity by dpkg version comparison; it is not an APT solver-selected build lock",
-    "source_version_mapping_count": 39,
-    "source_version_verified_count": 37,
+    "source_version_mapping_count": 38,
+    "source_version_verified_count": 36,
     "git_service_version_match_pending": [
       "novnc-pve",
       "proxmox-mini-journalreader"
@@ -511,6 +510,34 @@
       "rust-proxmox-backup",
       "smartmontools",
       "swtpm"
-    ]
+    ],
+    "apt_no_recommends_selected_source_version_pairs": 52,
+    "apt_no_recommends_proxmox_binary_package_count": 89,
+    "apt_no_recommends_mapped_source_count": 35,
+    "apt_no_recommends_version_matched_source_count": 35,
+    "apt_no_recommends_unmapped_proxmox_sources": [
+      "apparmor",
+      "fonts-font-logos",
+      "ifupdown2",
+      "libcrypt-openssl-rsa-perl",
+      "libjs-extjs",
+      "libjs-qrcodejs",
+      "libproxmox-acme",
+      "libproxmox-rs-perl",
+      "libpve-rs-perl",
+      "librados2-perl",
+      "libtpms",
+      "lvm2",
+      "lxcfs",
+      "proxmox-enterprise-support-keyring",
+      "rrdtool",
+      "rust-proxmox-backup",
+      "smartmontools",
+      "swtpm"
+    ],
+    "apt_resolved_artifact_id": 15919594052,
+    "apt_resolved_workflow_run": 47489445120,
+    "apt_resolved_artifact_sha256": "c6711a48124e16c608b906037b6bd66cc1fdfe587e882182f2774e2f7175ed57",
+    "apt_source_mapping_sha256": "4e9207b3c3f4dcb9d43bd8d95e494578b374614b3c60691b5512c3a48e6754be"
   }
 }
