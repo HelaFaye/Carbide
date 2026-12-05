@@ -275,7 +275,32 @@ Provides: pve-api
             "pve-manager (9.3.1)",
             mappings["pve-manager"]["version_changelog_line"],
         )
-        self.assertGreaterEqual(len(mappings), 38)
+        expected_git_service_matches = {
+            "novnc-pve": (
+                "1.7.0-3",
+                "25ef2ee4a26e6aa2c1c91e7b644c7297cc17894a",
+            ),
+            "proxmox-mini-journalreader": (
+                "1.7",
+                "a5dca1a3044226df598b24aaec73f3fc707f4302",
+            ),
+            "rust-proxmox-backup": (
+                "4.2.14-1",
+                "b6aa2aa4f45c9bc5aa25b5239604e258bf0ab4cb",
+            ),
+        }
+        for source_name, (version, commit) in expected_git_service_matches.items():
+            with self.subTest(source_name=source_name):
+                mapping = mappings[source_name]
+                self.assertEqual(mapping["index_max_source_version"], version)
+                self.assertEqual(mapping["version_changelog_commit"], commit)
+                self.assertEqual(mapping["exact_tag"], "")
+                self.assertTrue(
+                    mapping["version_changelog_line"].startswith(
+                        f"{source_name} ({version}) "
+                    )
+                )
+        self.assertEqual(len(mappings), 40)
 
     def test_source_map_rejects_incomplete_or_mismatched_version_evidence(self):
         invalid_maps = [
