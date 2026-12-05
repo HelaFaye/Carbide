@@ -27,11 +27,12 @@
           "build_recipe": {
             "command": "make deb",
             "working_directory": ".",
-            "evidence": "Exact source Makefile at 9aa9f1f9d0541dd4aafe0196e3beeaafb30ff037: deb target builds proxmox-widget-toolkit and proxmox-widget-toolkit-dev.",
-            "outputs": [
+            "source_recipe_status": "verified-at-exact-source-commit",
+            "output_packages": [
               "proxmox-widget-toolkit",
               "proxmox-widget-toolkit-dev"
-            ]
+            ],
+            "evidence": "The exact root Makefile deb target builds both packages."
           }
         },
         {
@@ -43,12 +44,13 @@
           "build_recipe": {
             "command": "make deb",
             "working_directory": ".",
-            "evidence": "Exact source Makefile at fd588bc4d0273d6b1ea387254c6522acac433e11: deb target builds pve-docs, pve-doc-generator and pve-docs-mediawiki.",
-            "outputs": [
+            "source_recipe_status": "verified-at-exact-source-commit",
+            "output_packages": [
               "pve-docs",
               "pve-doc-generator",
               "pve-docs-mediawiki"
-            ]
+            ],
+            "evidence": "The exact root Makefile deb target builds the docs package and its generator/mediawiki companions."
           }
         },
         {
@@ -60,15 +62,16 @@
           "build_recipe": {
             "command": "make deb",
             "working_directory": ".",
-            "evidence": "Exact source Makefile at ffc063283f79c9b47544de8cc889cb78377a198a: deb target builds six language packages, including PVE classic and mobile; only PVE package outputs are image inputs.",
-            "outputs": [
+            "source_recipe_status": "verified-at-exact-source-commit",
+            "output_packages": [
               "pmg-i18n",
               "pve-i18n",
               "pbs-i18n",
               "pdm-i18n",
               "pve-yew-mobile-i18n",
               "pmg-yew-quarantine-i18n"
-            ]
+            ],
+            "evidence": "The exact root Makefile deb target builds six language packages from the pinned nine-gitlink translation source tree; install only PVE-specific outputs into the PVE image."
           }
         },
         {
@@ -80,10 +83,11 @@
           "build_recipe": {
             "command": "make deb",
             "working_directory": ".",
-            "evidence": "Exact source root Makefile at 4cbab754a7da645d3da52ceb5f5276f03d38a126; deb invokes dpkg-buildpackage. During package install, `make install` descends into www/manager6 and generates pvemanagerlib.js and OnlineHelpInfo.js.",
-            "outputs": [
+            "source_recipe_status": "verified-at-exact-source-commit",
+            "output_packages": [
               "pve-manager"
-            ]
+            ],
+            "evidence": "The exact root Makefile deb target invokes dpkg-buildpackage. The debhelper install phase runs make install, which descends into www/manager6 and generates pvemanagerlib.js/OnlineHelpInfo.js."
           }
         },
         {
@@ -148,10 +152,11 @@
           "build_recipe": {
             "command": "make -C xterm.js deb",
             "working_directory": ".",
-            "evidence": "Exact xterm.js subdirectory Makefile at 83a17e9c32aa2e6a795b26f5412ca7256e115e1c: deb creates the source build directory and invokes dpkg-buildpackage.",
-            "outputs": [
+            "source_recipe_status": "verified-at-exact-source-commit",
+            "output_packages": [
               "pve-xtermjs"
-            ]
+            ],
+            "evidence": "The exact xterm.js subdirectory Makefile deb target invokes dpkg-buildpackage using the already-vendored source assets."
           }
         },
         {
@@ -164,10 +169,11 @@
           "build_recipe": {
             "command": "make -C termproxy deb",
             "working_directory": ".",
-            "evidence": "Exact termproxy subdirectory Makefile at e1ab45d3d60239e4ee3ba5058258ccdc34d6e43b: deb invokes dpkg-buildpackage; install places proxmox-termproxy in /usr/libexec/proxmox.",
-            "outputs": [
+            "source_recipe_status": "verified-at-exact-source-commit",
+            "output_packages": [
               "proxmox-termproxy"
-            ]
+            ],
+            "evidence": "The exact termproxy subdirectory Makefile deb target invokes dpkg-buildpackage and creates the ARM64 Rust companion."
           }
         }
       ],
@@ -349,10 +355,11 @@
           "build_recipe": {
             "command": "make deb",
             "working_directory": ".",
-            "evidence": "Exact source Makefile at a9c0304fa79204b0b3656a1595e947ccfce5bcb1: deb invokes dpkg-buildpackage -b and lintian.",
-            "outputs": [
+            "source_recipe_status": "verified-at-exact-source-commit",
+            "output_packages": [
               "spiceterm"
-            ]
+            ],
+            "evidence": "The exact Makefile deb target invokes dpkg-buildpackage -b and lintian."
           }
         },
         {
@@ -363,10 +370,11 @@
           "build_recipe": {
             "command": "make deb",
             "working_directory": ".",
-            "evidence": "Exact source Makefile at b8d28ad764934edf3f32721dcbbcfc301a5ded93: builds vncterm and bundled LibVNCServer source, then creates the .deb and runs lintian.",
-            "outputs": [
+            "source_recipe_status": "verified-at-exact-source-commit",
+            "output_packages": [
               "vncterm"
-            ]
+            ],
+            "evidence": "The exact Makefile deb target builds vncterm with its bundled LibVNCServer source and invokes dpkg-buildpackage -b and lintian."
           }
         }
       ],
@@ -400,10 +408,11 @@
           "build_recipe": {
             "command": "make deb",
             "working_directory": ".",
-            "evidence": "Exact source Makefile at ccb273f8187d8c78eda2710777d26a8ccb044495: all compiles with proxmox-wasm-builder, esbuild and rust-grass; deb invokes dpkg-buildpackage. The install rule copies the raw .wasm, not only the .wasm.gz intermediate.",
-            "outputs": [
+            "source_recipe_status": "verified-at-exact-source-commit",
+            "output_packages": [
               "pve-yew-mobile-gui"
-            ]
+            ],
+            "evidence": "The exact Makefile all target compiles the Rust/WASM binary with proxmox-wasm-builder, bundles JS with esbuild, generates CSS using rust-grass; deb invokes dpkg-buildpackage."
           }
         },
         {
@@ -505,17 +514,44 @@
         "librust-proxmox-yew-comp-0.8+default-dev",
         "librust-pwt-0.8+default-dev",
         "librust-pwt-macros-0.5+default-dev",
-        "librust-pve-api-types-8.1-dev"
+        "librust-pve-api-types-8.1-dev",
+        "proxmox-biome (from the PWT exact source Build-Depends)",
+        "proxmox-wasm-builder (from the mobile GUI exact source Build-Depends)"
       ],
       "build_process": {
-        "source_recipe": "The exact pve-yew-mobile-gui Makefile target uses proxmox-wasm-builder, then esbuild to bundle JavaScript; Rust/wasm and CSS assets are installed into /usr/share/pve-yew-mobile-gui.",
+        "source_recipe": "From the exact pve-yew-mobile-gui 0.8.0 worktree, run `make deb`. The Makefile's all target invokes proxmox-wasm-builder (wasm32 build), then esbuild bundles the JavaScript and rust-grass compiles styles; the deb target runs dpkg-buildpackage. The installed package includes the raw pve-yew-mobile-gui_bg.wasm (the .wasm.gz is an intermediate).",
         "output_checks": [
           "usr/share/pve-yew-mobile-gui/js/pve-yew-mobile-gui_bundle.js",
           "usr/share/pve-yew-mobile-gui/js/pve-yew-mobile-gui_bg.wasm",
           "usr/share/pve-yew-mobile-gui/css/mobile-yew-style.css",
           "usr/share/pve-yew-mobile-gui/css/crisp-yew-style.css"
         ],
-        "warning": "The runtime-selected 52-source plan is not sufficient to close the mobile frontend Build-Depends graph. Resolve every Rust crate/tool provider and source submodule at the exact required revision before building."
+        "warning": "The runtime-selected 52-source plan is not sufficient to close the mobile frontend Build-Depends graph. Resolve every Rust crate/tool provider and source submodule at the exact required revision before building.",
+        "outputs_generated": [
+          "dist/pve-yew-mobile-gui_bundle.js",
+          "dist/pve-yew-mobile-gui_bg.wasm",
+          "dist/pve-yew-mobile-gui_bg.wasm.gz",
+          "dist/mobile-yew-style.css",
+          "dist/crisp-yew-style.css"
+        ],
+        "build_tool_source_dependencies": [
+          {
+            "binary_package": "proxmox-wasm-builder",
+            "source_repository": "proxmox-wasm-builder",
+            "source_url": "https://git.proxmox.com/git/ui/proxmox-wasm-builder.git",
+            "observed_devel_binary_version": "0.3.0-2",
+            "evidence": "Official Proxmox devel Trixie ARM64 package index directory listing; version and source changelog/commit not yet confirmed against a signed devel index.",
+            "status": "build-only-source-pin-unresolved"
+          },
+          {
+            "binary_package": "proxmox-biome",
+            "source_repository": "proxmox-biome",
+            "source_url": "https://git.proxmox.com/git/proxmox-biome.git",
+            "observed_devel_binary_version": "2.4.6-2",
+            "evidence": "Official Proxmox devel Trixie ARM64 package index directory listing; version and source changelog/commit not yet confirmed against a signed devel index.",
+            "status": "build-only-source-pin-unresolved"
+          }
+        ]
       },
       "expected_binary_packages": [
         {
@@ -566,5 +602,28 @@
     "vnc_console_smoke": "pending; noVNC + vncterm/spiceterm backends",
     "mobile_pwa_smoke": "pending; verify JS bundle/WASM load and API authentication",
     "note": "A successful .deb package-content audit does not prove the live web application works."
+  },
+  "build_only_source_dependencies_policy": {
+    "source_build_required_for_proxmox_owned_tools": true,
+    "no_devel_binary_fallback_for_proxmox_owned_build_tools": true,
+    "exact_signed_devel_index_and_source_changelog_match_required": true,
+    "unresolved_build_tools": [
+      {
+        "binary_package": "proxmox-wasm-builder",
+        "source_repository": "proxmox-wasm-builder",
+        "source_url": "https://git.proxmox.com/git/ui/proxmox-wasm-builder.git",
+        "observed_devel_binary_version": "0.3.0-2",
+        "evidence": "Official Proxmox devel Trixie ARM64 package index directory listing; version and source changelog/commit not yet confirmed against a signed devel index.",
+        "status": "build-only-source-pin-unresolved"
+      },
+      {
+        "binary_package": "proxmox-biome",
+        "source_repository": "proxmox-biome",
+        "source_url": "https://git.proxmox.com/git/proxmox-biome.git",
+        "observed_devel_binary_version": "2.4.6-2",
+        "evidence": "Official Proxmox devel Trixie ARM64 package index directory listing; version and source changelog/commit not yet confirmed against a signed devel index.",
+        "status": "build-only-source-pin-unresolved"
+      }
+    ]
   }
 }
