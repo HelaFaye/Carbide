@@ -963,3 +963,12 @@ physical recovery-backed driver-binding test remains required before this
 candidate is used in an image. Do not bundle RKNN runtime/model artifacts
 until the exact SDK/runtime/model rights and versions are reviewed.
 
+
+#### MODPOST validation follow-up (2026-12-05)
+
+The RKNPU candidate's first compile job built the C objects and linked the
+module, but did not have a full kernel `Module.symvers`. The follow-up now
+builds upstream v6.18 `vmlinux` from the pinned Armbian config (with debug
+info disabled only for CI resource limits), then runs external-module
+MODPOST without warning suppression. This strengthens symbol validation,
+but it remains upstream v6.18 rather than the exact Armbian patched kernel.

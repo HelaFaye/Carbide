@@ -1494,10 +1494,10 @@ The source review was refreshed:
 - Mesa Teflon remains a TFLite CNN delegate in its current documentation,
   not an evidenced LLM path.
 
-A follow-up to the passing sampler version is tightening devfreq symlink
-containment under the sampler's fixture root, adding a firmware-device-tree
-compatible fallback, and covering these behaviors plus the strict
-`--require-telemetry` contract in CI. Its exact-head CI is pending.
+The telemetry hardening is complete. Exact-head CI
+[47558851736](https://github.com/HelaFaye/Carbide/actions/runs/47558851736)
+passed all 36 step rows, including 12 telemetry tests and all nine NPU
+discovery tests.
 
 No board probe, runtime ABI, model inference, operator placement, numerical
 correctness, performance, power, thermal or concurrency result is claimed.
@@ -1525,3 +1525,21 @@ This does not prove module loading into Armbian's exact patched kernel,
 kernel taint/recovery, IOMMU isolation, SDK ABI, model execution or board
 performance. Driver binding remains an operator-run hardware acceptance gate.
 
+
+## 2026-12-05 — RKNPU v6.18 compile diagnosis and MODPOST upgrade
+
+The first driver-CI attempt [47559904803](https://github.com/HelaFaye/Carbide/actions/runs/47559904803)
+compiled all nine external-driver C translation units, linked `rknpu.ko`,
+and passed the AArch64 ELF and GPL module metadata checks. The job then
+failed at a report-script defect: `build.log` was already in the report
+directory and the script attempted to copy it onto itself. This was not a
+C compiler failure, but the run did not complete as a passing check.
+
+The first run used `modules_prepare` only, which left the kernel
+`Module.symvers` unavailable. MODPOST warnings were therefore deliberately
+allowed and did not establish symbol compatibility. The revised job builds
+full `vmlinux` first, verifies the generated `Module.symvers`, then builds
+the external module with normal MODPOST error handling. The CI job timeout
+is raised to 45 minutes. This still uses upstream v6.18 with the pinned
+Armbian config, not the exact Armbian-patched kernel source. Its next exact
+head run is pending.

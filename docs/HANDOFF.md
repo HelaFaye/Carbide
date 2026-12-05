@@ -1702,3 +1702,33 @@ load the resulting module. If that job passes, the following remain separate:
    memory, IRQ/load, temperatures and power. Keep Rocket and RKNPU tests in
    mutually exclusive boot profiles until a real isolation/concurrency study.
 
+
+## 2026-12-05 — RKNPU module CI diagnosis and stronger MODPOST gate
+
+First CI attempt:
+[47559904803](https://github.com/HelaFaye/Carbide/actions/runs/47559904803).
+
+Observed:
+- The pinned Linux v6.18 and OOT driver cloned successfully.
+- `modules_prepare` completed.
+- All nine driver C translation units compiled and linked into an AArch64
+  `rknpu.ko`; ELF architecture and GPL `modinfo` checks passed.
+- MODPOST printed unresolved-symbol warnings because the fast
+  `modules_prepare` route does not generate full `Module.symvers`.
+- The job's final failure was a report-script self-copy
+  (`cp build.log build.log`), not a driver source compile error.
+
+Follow-up:
+- disable debug-info generation only for the hosted kernel build's resource
+  budget; keep the relevant Armbian config (DRM, accel framework, Rocket
+  module, Rockchip IOMMU);
+- build full `vmlinux` to create the kernel export/symbol table;
+- require `Module.symvers`;
+- build the external module with default MODPOST error handling;
+- keep the build report/log and effective config, but do not publish the
+  resulting module as a deployable artifact.
+
+This new lane checks unresolved kernel imports against the upstream v6.18
+export table. It still does not generate a module for the exact Armbian
+kernel (which carries additional patches), module probe on the OPI5+, or
+NPU execution. Those remain separate integration/hardware gates.

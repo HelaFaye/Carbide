@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Cross-compile a pinned GPL RKNPU driver against Linux v6.18 using the
-# pinned Armbian RK3588-current kernel configuration.
+# Build a pinned GPL RKNPU module against Linux v6.18 with the pinned
+# Armbian RK3588-current kernel configuration.
 #
-# This is an API/ELF compile check only. It does not install, load, bind,
-# unbind, or execute the driver. modules_prepare does not emit the complete
-# kernel Module.symvers table, so MODPOST warnings are recorded and the
-# resulting .ko is not treated as loadability evidence.
+# This is a cross-build/linkage check only. It never installs, loads, binds,
+# unbinds, or executes the module. A full vmlinux build creates Module.symvers
+# for MODPOST symbol validation; the .ko is still not a hardware or
+# Armbian-patched-kernel loadability test.
 
 set -euo pipefail
 
@@ -22,7 +22,7 @@ DRIVER_DIR="$WORK_ROOT/rk3588-rknn-core"
 BUILD_LOG="$REPORT_DIR/build.log"
 CONFIG_FILE="$WORK_ROOT/armbian-linux-rockchip64-current.config"
 
-for tool in git curl make aarch64-linux-gnu-gcc aarch64-linux-gnu-ld readelf modinfo sha256sum python3; do
+for tool in git curl make aarch64-linux-gnu-gcc aarch64-linux-gnu-ld readelf modinfo sha256sum; do
     command -v "$tool" >/dev/null 2>&1 || {
         printf 'Missing build tool: %s\n' "$tool" >&2
         exit 1
@@ -59,16 +59,54 @@ grep --fixed-strings --line-regexp --quiet 'CONFIG_DRM_ACCEL=y' "$CONFIG_FILE"
 grep --fixed-strings --line-regexp --quiet 'CONFIG_DRM_ACCEL_ROCKET=m' "$CONFIG_FILE"
 grep --fixed-strings --line-regexp --quiet 'CONFIG_ROCKCHIP_IOMMU=y' "$CONFIG_FILE"
 
+# Verify the exact v6.18 Orange Pi 5 Plus DT exposes the same NPU binding
+# and that Rocket and the OOT driver are competing drivers for those nodes.
+BOARD_DTS="$KERNEL_DIR/arch/arm64/boot/dts/rockchip/rk3588-orangepi-5-plus.dts"
+OPI5_DTSI="$KERNEL_DIR/arch/arm64/boot/dts/rockchip/rk3588-orangepi-5.dtsi"
+COMMON_DTSI="$KERNEL_DIR/arch/arm64/boot/dts/rockchip/rk3588-base.dtsi"
+ROCKET_SOURCE="$KERNEL_DIR/drivers/accel/rocket/rocket_drv.c"
+RKNPU_SOURCE="$DRIVER_DIR/src/rknpu_drv.c"
+
+grep --fixed-strings --quiet '#include "rk3588-orangepi-5.dtsi"' "$BOARD_DTS"
+test "$(grep -c --fixed-strings 'compatible = "rockchip,rk3588-rknn-core";' "$COMMON_DTSI")" -eq 3
+test "$(grep -c --fixed-strings 'reg-names = "pc", "cna", "core";' "$COMMON_DTSI")" -eq 3
+test "$(grep -c --fixed-strings 'clock-names = "aclk", "hclk", "npu", "pclk";' "$COMMON_DTSI")" -eq 3
+test "$(grep -c --fixed-strings 'reset-names = "srst_a", "srst_h";' "$COMMON_DTSI")" -eq 3
+grep --fixed-strings --quiet 'iommus = <&rknn_mmu_0>;' "$COMMON_DTSI"
+grep --fixed-strings --quiet 'iommus = <&rknn_mmu_1>;' "$COMMON_DTSI"
+grep --fixed-strings --quiet 'iommus = <&rknn_mmu_2>;' "$COMMON_DTSI"
+for core in 0 1 2; do
+    grep --fixed-strings --quiet "&rknn_core_${core} {" "$OPI5_DTSI"
+    grep --fixed-strings --quiet "&rknn_mmu_${core} {" "$OPI5_DTSI"
+done
+grep --fixed-strings --quiet '"rockchip,rk3588-rknn-core"' "$ROCKET_SOURCE"
+grep --fixed-strings --quiet '"rockchip,rk3588-rknn-core"' "$RKNPU_SOURCE"
+
 cp "$CONFIG_FILE" "$KERNEL_DIR/.config"
-make -C "$KERNEL_DIR" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+"$KERNEL_DIR/scripts/config" --file "$KERNEL_DIR/.config" \
+    --disable DEBUG_INFO_DWARF5 \
+    --disable DEBUG_INFO_DWARF4 \
+    --disable DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT \
+    --disable DEBUG_INFO_BTF \
+    --enable DEBUG_INFO_NONE
+make -C "$KERNEL_DIR" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig 2>&1 | tee "$BUILD_LOG"
+
 grep --fixed-strings --line-regexp --quiet 'CONFIG_DRM_ACCEL_ROCKET=m' "$KERNEL_DIR/.config"
 grep --fixed-strings --line-regexp --quiet 'CONFIG_ROCKCHIP_IOMMU=y' "$KERNEL_DIR/.config"
+grep --fixed-strings --line-regexp --quiet 'CONFIG_DEBUG_INFO_NONE=y' "$KERNEL_DIR/.config"
+if grep --extended-regexp --quiet '^CONFIG_DEBUG_INFO(_DWARF.*|_BTF)?=y$' "$KERNEL_DIR/.config"; then
+    printf 'Unexpected debug-info option remained enabled.\n' >&2
+    exit 1
+fi
 
-make -C "$KERNEL_DIR" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- -j2 modules_prepare
+make -C "$KERNEL_DIR" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- -j2 modules_prepare 2>&1 | tee -a "$BUILD_LOG"
+printf 'Building vmlinux to generate the complete kernel Module.symvers export table.\n'
+make -C "$KERNEL_DIR" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- -j2 vmlinux 2>&1 | tee -a "$BUILD_LOG"
+test -s "$KERNEL_DIR/Module.symvers"
 
-printf 'Building external module; MODPOST unresolved-symbol warnings are expected without full Module.symvers.\n'
+printf 'Building external RKNPU module with default MODPOST error handling.\n'
 make -C "$KERNEL_DIR" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
-    M="$DRIVER_DIR" KBUILD_MODPOST_WARN=1 -j2 modules 2>&1 | tee "$BUILD_LOG"
+    M="$DRIVER_DIR" -j2 modules 2>&1 | tee -a "$BUILD_LOG"
 
 MODULE="$DRIVER_DIR/rknpu.ko"
 test -s "$MODULE"
@@ -78,14 +116,15 @@ modinfo "$MODULE" > "$REPORT_DIR/module-modinfo.txt"
 grep --extended-regexp --quiet '^license:[[:space:]]+GPL v2$' "$REPORT_DIR/module-modinfo.txt"
 
 MODPOST_WARNINGS="$(grep -c 'WARNING: modpost:' "$BUILD_LOG" || true)"
-UNDEFINED_SYMBOLS="$(readelf -Ws "$MODULE" | awk '$7 == "UND" && $8 != "" { print $8 }' | sort -u | wc -l)"
 CONFIG_SHA256="$(sha256sum "$CONFIG_FILE" | awk '{print $1}')"
+FINAL_CONFIG_SHA256="$(sha256sum "$KERNEL_DIR/.config" | awk '{print $1}')"
+SYMVERS_SHA256="$(sha256sum "$KERNEL_DIR/Module.symvers" | awk '{print $1}')"
 MODULE_SHA256="$(sha256sum "$MODULE" | awk '{print $1}')"
 
 cat > "$REPORT_DIR/build-manifest.json" <<EOF
 {
-  "schema_version": 1,
-  "purpose": "cross-compile API/ELF smoke check only; not a loadability or hardware test",
+  "schema_version": 2,
+  "purpose": "AArch64 external-module build with full vmlinux MODPOST symbol table; not a hardware/load test",
   "kernel": {
     "repository": "https://github.com/torvalds/linux",
     "ref": "v6.18",
@@ -95,7 +134,8 @@ cat > "$REPORT_DIR/build-manifest.json" <<EOF
     "repository": "https://github.com/armbian/build",
     "commit": "$ARMBIAN_COMMIT",
     "config_path": "$CONFIG_PATH",
-    "config_sha256": "$CONFIG_SHA256"
+    "source_config_sha256": "$CONFIG_SHA256",
+    "effective_config_sha256": "$FINAL_CONFIG_SHA256"
   },
   "driver": {
     "repository": "https://github.com/lurenJBD/rk3588-rknn-core",
@@ -108,22 +148,28 @@ cat > "$REPORT_DIR/build-manifest.json" <<EOF
     "CONFIG_DRM": "y",
     "CONFIG_DRM_ACCEL": "y",
     "CONFIG_DRM_ACCEL_ROCKET": "m",
-    "CONFIG_ROCKCHIP_IOMMU": "y"
+    "CONFIG_ROCKCHIP_IOMMU": "y",
+    "debug_info_disabled_for_ci_resource_limits": true
   },
   "modpost": {
     "warnings": $MODPOST_WARNINGS,
-    "undefined_symbols_in_module": $UNDEFINED_SYMBOLS,
-    "complete_Module_symvers_available": false,
-    "warning_policy": "KBUILD_MODPOST_WARN=1"
+    "complete_Module_symvers_available": true,
+    "Module_symvers_sha256": "$SYMVERS_SHA256",
+    "KBUILD_MODPOST_WARN": false
+  },
+  "device_tree_source_checks": {
+    "orangepi_5_plus_includes_shared_dtsi": true,
+    "three_core_nodes_and_iommu_handles_present": true,
+    "rocket_and_rknpu_match_same_compatible": true
   },
   "hardware_execution": false,
   "module_loaded": false
 }
 EOF
 
-cp "$BUILD_LOG" "$REPORT_DIR/build.log"
-printf 'PASS: built AArch64 rknpu.ko from pinned GPL source.\n'
+cp "$KERNEL_DIR/.config" "$REPORT_DIR/effective-kernel.config"
+cp "$KERNEL_DIR/Module.symvers" "$REPORT_DIR/Module.symvers"
+printf 'PASS: built and MODPOST-validated AArch64 rknpu.ko against Linux v6.18 exports.\n'
 printf 'Module SHA-256: %s\n' "$MODULE_SHA256"
-printf 'MODPOST warnings: %s; undefined ELF symbols: %s. This build is not loadability proof.\n' \
-    "$MODPOST_WARNINGS" "$UNDEFINED_SYMBOLS"
+printf 'MODPOST warnings: %s\n' "$MODPOST_WARNINGS"
 printf 'Build report: %s\n' "$REPORT_DIR"

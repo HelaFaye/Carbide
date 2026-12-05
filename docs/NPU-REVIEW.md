@@ -385,16 +385,17 @@ They must **never bind at the same time**. Driver selection must be explicit
 (e.g. boot-time Rocket blacklist and RKNPU load) after a controlled recovery
 plan is reviewed. Do not attempt a live switch while an NPU process is active.
 
-Carbide CI now cross-compiles this pinned GPL driver against upstream Linux
+Carbide CI cross-compiles this pinned GPL driver against upstream Linux
 v6.18 commit `7d0a66e4bb9081d75c82ec4957c50034cb0ea449`, using the pinned
-Armbian configuration. It uses `modules_prepare` and
-`KBUILD_MODPOST_WARN=1`; it can catch source/API compile errors and verify
-an AArch64 module ELF, but it does not have the full kernel
-`Module.symvers`, so unresolved symbols are reported rather than resolved.
-The CI job is therefore an API/ELF compile smoke test only, not proof that the
-module will load into the exact Armbian-patched kernel or work on hardware.
-The build report records exact commits, config hash, module hash and MODPOST
-warnings. It deliberately does not package the module into the image.
+Armbian configuration. The stronger lane builds full `vmlinux` to generate
+`Module.symvers`, then builds the external module with default MODPOST error
+handling. It disables debug-info generation only to keep the hosted build
+within resource limits; the driver/kernel API configuration is retained.
+The report records exact commits, source/effective config hashes, symbol-table
+hash, module hash and MODPOST warnings. It does not package or install the
+module. Even a successful run proves exported-symbol compatibility with
+upstream v6.18, not compatibility with Armbian's patched kernel or physical
+probe/runtime behavior.
 
 Sources:
 - https://github.com/lurenJBD/rk3588-rknn-core
@@ -408,3 +409,13 @@ RKNPU/RKNN runtime or model has been bundled. Board driver binding, SDK
 version, IOMMU isolation, memory stress, inference correctness, performance,
 power, thermals and multi-process behavior remain unverified.
 
+
+### First RKNPU v6.18 CI attempt
+
+Run [47559904803](https://github.com/HelaFaye/Carbide/actions/runs/47559904803)
+compiled and linked the AArch64 module successfully, but the run failed when
+the report script copied `build.log` onto itself. It also used the fast
+`modules_prepare` path, so MODPOST could only emit unresolved-symbol
+warnings due to missing `Module.symvers`. That run is not counted as a
+passing module build. The follow-up builds `vmlinux` and requires a full
+symbol table before running MODPOST normally.
