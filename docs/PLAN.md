@@ -205,10 +205,14 @@ mappings, discovery SHAs, exclusions and unresolved version matches.
 
 Ordered work:
 1. Run `scripts/inventory-proxmox-package-index.py` with the installed Proxmox
-   archive keyring. It verifies the signed Trixie InRelease and the ARM64
-   Packages.gz checksum, then records binary package/source package versions
-   and dependency fields outside Carbide. The public no-subscription repo is
-   a binary index; do not expect a Proxmox Sources.gz from it.
+   archive keyring. It verifies the signed Trixie InRelease and ARM64
+   Packages.gz checksum, records binary package/source package versions and
+   source-map provenance, and produces a conservative dependency closure
+   seeded by `pve-manager`, `pve-container`, and `qemu-server`. It expands
+   all available alternatives and virtual Provides within the component, but
+   is not an APT solver: version/architecture restrictions and Multi-Arch
+   semantics are retained but not evaluated. The public no-subscription repo
+   is a binary index; do not expect a Proxmox Sources.gz from it.
 2. Clone the 35 source checkouts (32 GitHub candidates plus three official
    Proxmox Git-service sources) directly into a separate large-volume workspace
    using `scripts/clone-proxmox-sources.py`. Preserve
