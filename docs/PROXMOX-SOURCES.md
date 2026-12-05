@@ -26,7 +26,7 @@ Carbide Git working tree on a large local volume. Each clone keeps
 
 ## Clone the upstream sources locally
 
-The 32 GitHub candidates plus seven official Proxmox Git-service repositories are cloned into a separate workspace.
+The 32 GitHub candidates plus sixteen canonical Proxmox Git-service repositories form the candidate set for a separate external workspace. The clone helper does not create or update checkouts in CI.
 The helper preserves full Git history and records each resulting HEAD SHA,
 branch, origin, dirty state, and nested submodule revision in
 `proxmox-source-manifest.json`. It does not fetch, reset, checkout, or overwrite
@@ -184,8 +184,8 @@ commits. Neither commit has a tag pointing to it. Retain the immutable commit
 SHA plus changelog line as the provenance evidence; do not invent a tag or
 claim full source-diff/build review is complete.
 
-The clone helper now includes **32 GitHub repositories plus seven official
-Proxmox Git-service repositories, 39 checkouts total**. The `pve-xtermjs`
+The clone helper now includes **32 GitHub repositories plus sixteen canonical
+Proxmox Git-service repositories, 48 candidate checkouts total**. The `pve-xtermjs`
 checkout exposes both source package layouts in its manifest:
 `xterm.js/` and `termproxy/`. The `proxmox-perl-rs` checkout exposes both
 `common/pkg/` and `pve-rs/` package layouts. The canonical Proxmox Backup
@@ -223,8 +223,8 @@ checkout replaces the stale public GitHub mirror as the source candidate.
 
 These rows identify the 32 GitHub mirror repositories and their observed
 default-branch commits. The clone helper uses each repository's canonical
-source URL from the inventory (including the three direct Proxmox Git-service
-URLs above); it does not create web forks or mirror repositories. This list
+source URL from the inventory (including all sixteen canonical Proxmox
+Git-service URLs); it does not create web forks or mirror repositories. This list
 remains a provisional source-inspection set until the package closure review
 confirms which packages are needed for the selected image profile.
 
@@ -291,7 +291,7 @@ GitHub mirror is current.
 
 | Upstream repository | Observed upstream SHA | Status |
 | --- | --- | --- |
-| [proxmox-backup](https://github.com/proxmox/proxmox-backup) | `4940514b0f05d6cd6a5f711edfdd47c1fa41b537` | **Do not clone/pin from this GitHub head yet.** It was last updated 2024-06-05, which is visibly older than the current PVE package metadata. Establish the matching Trixie/PVE source package and current upstream Git URL first. The PVE storage package depends on backup-client and file-restore binaries; decide whether to build the matched client subset from source or consume the signed PVE package. Do not build the full Backup Server just to satisfy this client dependency. |
+| [proxmox-backup](https://github.com/proxmox/proxmox-backup) | `4940514b0f05d6cd6a5f711edfdd47c1fa41b537` | Stale GitHub mirror; do not use as a source pin. The signed Trixie source `rust-proxmox-backup 4.2.14-1` has a canonical Proxmox Git-service changelog commit, and the canonical repository is in the 48-checkout inspection set. Build only the selected client/file-restore package outputs, not the full Backup Server. |
 
 ### Items deliberately excluded or unresolved
 
@@ -305,7 +305,7 @@ GitHub mirror is current.
 - `proxmox-mini-journalreader`: its Proxmox Git-service repository URL is in the clone set; exact source version/tag matching remains pending.
 - `proxmox-yew-widget-toolkit-assets`: repository exists but no root `debian/control` was found; determine whether it is build-time asset input or a packaged dependency before cloning.
 - `mirror_qemu`: nested QEMU source mirror; use as a read-only upstream submodule unless Carbide has a specific QEMU core patch to carry.
-- Debian/Armbian dependencies such as systemd, corosync, Ceph, LVM2, Open vSwitch, nftables, Perl, Rust toolchain and ordinary libraries are not Proxmox source checkouts. Pin and consume their signed Trixie packages unless a separate hardware or security requirement calls for a source build.
+- Ordinary Debian/Armbian dependencies are consumed from authenticated Debian Trixie binaries unless a separate requirement calls for a source build. This exception does **not** apply to source packages selected from the Proxmox APT component: even when they share names with Debian packages (for example Ceph, Corosync, LVM2, RRDtool, libtpms or swtpm), the selected Proxmox source revision must be built from reviewed source.
 
 ## Build dependency facts verified from current Debian packaging
 
@@ -508,14 +508,16 @@ Its APT source-map digest is
 
 The six unresolved Source names and probe results are:
 
-| Source | Probe result | Current disposition |
-| --- | --- | --- |
-| `libcrypt-openssl-rsa-perl` | Candidate `git.proxmox.com/git/libcrypt-openssl-rsa-perl.git` was not found | Check Debian source provenance; likely consume normal Debian source/binary if no PVE patch exists |
-| `libtpms` | `stefanberger/libtpms` is reachable, but its history did not contain the exact Debian changelog/version | Find the PVE Debian packaging source or consume the signed binary |
-| `lvm2` | `git.proxmox.com/git/lvm.git` is reachable, but no exact `lvm2 2.03.31-2+pmx1` changelog was found | Candidate mirror may be stale or package changelog may be elsewhere; do not pin it |
-| `proxmox-enterprise-support-keyring` | Candidate Git-service repository was not found | Determine whether source is public/required for this no-subscription profile; do not fabricate a URL |
-| `rrdtool` | Candidate `git.proxmox.com/git/rrdtool.git` was not found | Check Debian source provenance and other package origin evidence |
-| `swtpm` | `stefanberger/swtpm` is reachable, but its history did not contain the exact Debian changelog/version | Find the PVE Debian packaging source or consume the signed binary |
+| Source | Selected version | Latest probe evidence | Required action |
+| --- | --- | --- | --- |
+| `libcrypt-openssl-rsa-perl` | `0.35-1.1` | Debian Perl Salsa remote reachable; candidate HEAD is `0.41-3`, no selected-version changelog match | Recover the exact `0.35-1.1` packaging revision and verify Debian/PVE provenance |
+| `libtpms` | `0.10.2+pve1` | Debian Salsa remote reachable; candidate HEAD is `0.10.2-5`, no exact PVE-version changelog match | Find the source revision and patches that produced the PVE package |
+| `lvm2` | `2.03.31-2+pmx1` | Debian LVM Salsa remote reachable; candidate HEAD is `2.03.31-2`, no exact PMX changelog match | Recover the exact Proxmox packaging delta and revision |
+| `proxmox-enterprise-support-keyring` | `1.1` | Proposed Proxmox Git-service remote probe failed | Identify a verifiable source archive/repository or obtain authoritative source provenance from Proxmox |
+| `rrdtool` | `1.7.2-4.2+pve5` | Debian RRDtool Salsa remote reachable; current broad history scan timed out, so the result is inconclusive | Retry a bounded changelog/blob-history audit and inspect the PVE delta |
+| `swtpm` | `0.10.2+pve3` | Debian Salsa remote reachable; candidate HEAD is `0.10.2-2`, no exact PVE-version changelog match | Find the source revision and patches that produced the PVE package |
+
+These six remain source-build blockers, not permission to fall back to the published Proxmox `.deb` files. The probe statuses are discovery evidence only; a reachable Git URL is not an approved source pin.
 
 The clone helper now plans **48 unique upstream checkouts**: 32 GitHub
 repositories plus 16 canonical Proxmox Git-service repositories. The nine
@@ -528,3 +530,23 @@ No source has been promoted to an approved build pin. Review full source
 diffs, changelog ancestry, tags, Debian component guidance, license terms,
 architecture constraints and source Build-Depends before constructing the
 ARM64 package build graph.
+
+
+## 2026-12-05 — Proxmox packages are source-build requirements
+
+The agreed package policy is now explicit: **every Proxmox Source package selected by the authenticated ARM64 Trixie no-Recommends APT plan must be built from source**. Do not silently substitute the repository's prebuilt Proxmox `.deb` files. Debian Trixie base-repository packages remain acceptable as authenticated binary dependencies; this does not change the Proxmox source build requirement.
+
+The latest exact-head source snapshot and APT solver runs are:
+
+- Carbide CI: [47493766817](https://github.com/HelaFaye/Carbide/actions/runs/47493766817)
+- Proxmox source snapshot: [47493761886](https://github.com/HelaFaye/Carbide/actions/runs/47493761886)
+- APT install candidate: 531 total binaries, including 89 Proxmox binaries, produced by 52 selected Proxmox Source package/version pairs.
+- 46 of the 52 selected Source packages have exact changelog-version commit mappings. Six remain unresolved as listed above.
+
+`scripts/plan-proxmox-source-builds.py` now converts the authenticated APT-selected set and the checked-in source map into a machine-readable source-build plan. It verifies the APT/source-map digest, the signed InRelease evidence, the ARM64/Trixie target, and every mapped selected source version. The snapshot workflow retains this plan as an artifact. The plan intentionally reports the six unresolved source origins and does not claim that a package has been built.
+
+A build is not ready merely because a changelog line maps to a Git commit. For each exact revision, the next stage must inspect the full source delta, license and submodule provenance, confirm the selected changelog line, identify the source package's actual build entry point, solve `Build-Depends`, and add its output relationships to the source-build DAG. The package build entry point is source-specific: Proxmox projects use a mixture of `make dsc`, `make deb`, generated build directories and per-crate helpers. Do not assume one generic `dpkg-buildpackage` invocation works for all repositories. Examples of the upstream build conventions are documented in [pve-common's developer README](https://github.com/proxmox/pve-common/blob/master/README.dev), the [pve-manager Makefile](https://github.com/proxmox/pve-manager/blob/master/Makefile), and the [proxmox-rs Makefile](https://github.com/proxmox/proxmox-rs/blob/master/Makefile); confirm each convention at the exact package commit before using it.
+
+The eventual ARM64 build should run in isolated Debian Trixie build roots, with Build-Depends resolved per source package. Use native ARM64 builders or validated ARM64 emulation/cross-building according to each package's build and test requirements. Retain `.dsc`, original-source and Debian packaging archives, `.buildinfo`, `.changes`, package SHA-256 values, build logs and toolchain manifests. Audit every produced `.deb` for expected package name, version and architecture, then inspect ELF machine types and package contents. Do not install packages into the target image until the source build set and its dependency DAG pass those checks.
+
+**Build status:** no Proxmox source package has been built yet. The current planner is inventory/provenance validation only. The source checkout workspace, full 52-source provenance review, Build-Depends DAG, ARM64 builds, local APT repository, and target image assembly remain outstanding.
