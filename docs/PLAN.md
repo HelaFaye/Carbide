@@ -269,11 +269,11 @@ Verified index hashes:
 - InRelease: `435359365fb8eb22d94226c1d30157ab93a0ddc5b546554994eb35aed561e3a9`
 - Packages.gz: `152d478ad657dbef9eb9b61bc6764c513800681768f5eec09fe57747e9bbf667`
 
-The source map now covers 40 package names; all 40 have the highest source
+The source map now covers 49 package names; all 49 have the highest source
 version from this index, the exact immutable Git commit whose Debian
 changelog begins with that source/version, and the matching changelog path
 and line. The no-Recommends APT install plan selects 52 distinct Proxmox
-Source names: 37 are mapped and all 37 have exact matching commits. Fifteen
+Source names: 46 are mapped and all 46 have exact matching commits. Six
 selected Source names remain unmapped pending Debian Vcs/packaging review.
 The canonical matches include `novnc-pve 1.7.0-3`,
 `proxmox-mini-journalreader 1.7`, and `rust-proxmox-backup 4.2.14-1`; none
@@ -360,10 +360,9 @@ artifact `15921165482`, SHA-256
 Its APT source-map digest is
 `12265d9242ce920b12090247fae398dd0352331fc6a170aca88d418a99e59a77`.
 
-The source map now has 40 entries with 40 exact changelog commit matches. Of
-the 52 Proxmox source names selected by the no-Recommends APT simulation, 37
-are mapped and all 37 have exact commits; the other six remain unmapped pending
-Debian Vcs/packaging and licensing classification. This closes source
-version-to-commit matching for the currently mapped install-profile sources,
-not source diff review, build-Depends resolution, package builds or hardware
-qualification.
+The source map now has 49 entries with 49 exact changelog commit matches. Of
+the 52 Proxmox source names selected by the no-Recommends APT simulation, 46
+are mapped and all 46 have exact commits; the other six remain unresolved
+pending Debian Vcs/packaging and licensing classification. This closes source
+version-to-commit matching for the mapped install-profile sources, not source
+diff review, build-Depends resolution, package builds or hardware qualification.
