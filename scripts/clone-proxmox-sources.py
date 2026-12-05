@@ -16,7 +16,7 @@ import subprocess
 import sys
 from typing import Any
 
-SOURCE_REPOSITORIES = (
+GITHUB_SOURCE_REPOSITORIES = (
     "pve-manager",
     "pve-cluster",
     "pve-common",
@@ -52,6 +52,32 @@ SOURCE_REPOSITORIES = (
     "vncterm",
 )
 
+# These three source inputs are hosted on Proxmox's own Git service rather
+# than as GitHub repositories. The proxmox monorepo contains the termproxy
+# source in its termproxy/ subdirectory.
+ADDITIONAL_SOURCE_URLS = {
+    "proxmox": "https://git.proxmox.com/git/proxmox.git",
+    "proxmox-mini-journalreader": (
+        "https://git.proxmox.com/git/proxmox-mini-journalreader.git"
+    ),
+    "novnc-pve": "https://git.proxmox.com/git/novnc-pve.git",
+}
+SOURCE_URLS = {
+    **{
+        name: f"https://github.com/proxmox/{name}.git"
+        for name in GITHUB_SOURCE_REPOSITORIES
+    },
+    **ADDITIONAL_SOURCE_URLS,
+}
+SOURCE_REPOSITORIES = tuple(SOURCE_URLS)
+SOURCE_PACKAGE_LAYOUTS = {
+    "proxmox-termproxy": {
+        "repository": "proxmox",
+        "subdirectory": "termproxy",
+        "status": "repository mapping candidate; package version/commit match pending",
+    }
+}
+
 RECURSIVE_SUBMODULE_REPOSITORIES = {"pve-qemu"}
 MANIFEST_NAME = "proxmox-source-manifest.json"
 
@@ -61,9 +87,10 @@ class CloneError(RuntimeError):
 
 
 def source_url(name: str) -> str:
-    if name not in SOURCE_REPOSITORIES:
-        raise CloneError(f"Unknown Proxmox source candidate: {name}")
-    return f"https://github.com/proxmox/{name}.git"
+    try:
+        return SOURCE_URLS[name]
+    except KeyError as exc:
+        raise CloneError(f"Unknown Proxmox source candidate: {name}") from exc
 
 
 def validate_workspace(destination: Path) -> Path:
@@ -206,16 +233,15 @@ def write_manifest(workspace: Path, records: dict[str, Any],
         "upstream_organization": "https://github.com/proxmox",
         "workspace": str(workspace),
         "selection_note": (
-            "The 33 initial GitHub source candidates from Carbide's inventory. "
-            "This is not yet a closed or mutually compatible PVE 9.2 source set."
+            "The 33 GitHub candidates plus three official Proxmox Git-service "
+            "sources. This is not yet a closed or mutually compatible PVE source set."
         ),
         "sources": records,
         "errors": errors,
+        "source_package_layouts": SOURCE_PACKAGE_LAYOUTS,
         "not_cloned_pending_source_resolution": [
             "proxmox-backup",
-            "proxmox-termproxy",
-            "proxmox-mini-journalreader",
-            "novnc-pve",
+            "proxmox-yew-widget-toolkit-assets",
         ],
     }
     temporary = destination.with_suffix(destination.suffix + ".tmp")
