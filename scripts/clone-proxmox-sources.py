@@ -134,7 +134,7 @@ SOURCE_PACKAGE_LAYOUTS = {
     },
 }
 
-RECURSIVE_SUBMODULE_REPOSITORIES = {"pve-qemu"}
+RECURSIVE_SUBMODULE_REPOSITORIES = {"pve-qemu", "proxmox-i18n"}
 MANIFEST_NAME = "proxmox-source-manifest.json"
 
 
@@ -226,22 +226,66 @@ def inspect_checkout(path: Path, name: str) -> dict[str, Any]:
                 f"{name} has an uninitialized, mismatched, or conflicted submodule; "
                 "inspect it manually rather than changing an existing checkout"
             )
-        qemu_path = path / "qemu"
-        qemu_commit = run_git(["rev-parse", "HEAD"], cwd=qemu_path).stdout.strip()
-        qemu_origin = run_git(
-            ["remote", "get-url", "origin"], cwd=qemu_path
-        ).stdout.strip()
-        expected_qemu = "https://github.com/proxmox/mirror_qemu.git"
-        if canonical_git_url(qemu_origin) != canonical_git_url(expected_qemu):
-            raise CloneError(
-                f"pve-qemu/qemu origin is {qemu_origin!r}, expected "
-                f"{expected_qemu!r}; refusing to rewrite the nested remote"
-            )
-        submodules.append({
-            "path": "qemu",
-            "origin": qemu_origin,
-            "commit": qemu_commit,
-        })
+        for line in lines:
+            fields = line[1:].strip().split()
+            if len(fields) < 2:
+                raise CloneError(
+                    f"{name} returned an invalid recursive submodule status line: {line!r}"
+                )
+            expected_commit, submodule_name = fields[0], fields[1]
+            submodule_path = path / submodule_name
+            if submodule_path.is_symlink() or not submodule_path.is_dir():
+                raise CloneError(
+                    f"{name}/{submodule_name} is not an initialized normal directory"
+                )
+            actual_commit = run_git(
+                ["rev-parse", "HEAD"], cwd=submodule_path
+            ).stdout.strip()
+            if actual_commit != expected_commit:
+                raise CloneError(
+                    f"{name}/{submodule_name} is at {actual_commit}, expected gitlink "
+                    f"{expected_commit}; refusing to checkout or reset it"
+                )
+            submodule_origin = run_git(
+                ["remote", "get-url", "origin"], cwd=submodule_path
+            ).stdout.strip()
+            submodule_dirty = run_git(
+                ["status", "--porcelain", "--untracked-files=all"], cwd=submodule_path
+            ).stdout.strip()
+            if submodule_dirty:
+                raise CloneError(
+                    f"{name}/{submodule_name} contains local modifications; "
+                    "inspect it manually"
+                )
+            submodules.append({
+                "path": submodule_name,
+                "origin": submodule_origin,
+                "commit": actual_commit,
+            })
+
+        if name == "pve-qemu":
+            qemu = next((row for row in submodules if row["path"] == "qemu"), None)
+            expected_qemu = "https://github.com/proxmox/mirror_qemu.git"
+            if qemu is None or canonical_git_url(qemu["origin"]) != canonical_git_url(expected_qemu):
+                actual = qemu["origin"] if qemu else "<missing>"
+                raise CloneError(
+                    f"pve-qemu/qemu origin is {actual!r}, expected "
+                    f"{expected_qemu!r}; refusing to rewrite the nested remote"
+                )
+        elif name == "proxmox-i18n":
+            required_paths = {
+                "pmg-gui", "pmg-yew-quarantine-gui", "proxmox-backup",
+                "proxmox-datacenter-manager", "proxmox-widget-toolkit",
+                "proxmox-yew-comp", "proxmox-yew-widget-toolkit",
+                "pve-manager", "pve-yew-mobile-gui",
+            }
+            present_paths = {row["path"] for row in submodules}
+            missing = sorted(required_paths - present_paths)
+            if missing:
+                raise CloneError(
+                    "proxmox-i18n is missing pinned translation submodules: "
+                    + ", ".join(missing)
+                })
 
     return {
         "repository": f"proxmox/{name}",
@@ -289,8 +333,10 @@ def write_manifest(workspace: Path, records: dict[str, Any],
         "upstream_organization": "https://github.com/proxmox",
         "workspace": str(workspace),
         "selection_note": (
-            "The 32 GitHub candidates plus three official Proxmox Git-service "
-            "sources. This is not yet a closed or mutually compatible PVE source set."
+            "The 32 GitHub candidates plus 16 canonical Proxmox Git-service "
+            "repositories form the package source inspection set. pve-qemu and "
+            "proxmox-i18n recursively retain their exact Git submodule gitlinks. "
+            "This is not yet a closed or mutually compatible PVE source set."
         ),
         "sources": records,
         "errors": errors,
