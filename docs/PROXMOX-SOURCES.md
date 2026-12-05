@@ -676,3 +676,27 @@ python3 scripts/audit-proxmox-dashboard-debs.py \
 The auditor verifies exact package name, version and architecture, checks required generated assets inside each `.deb`, and records file size and SHA-256. It does not install packages and does not claim that the package was built from the declared commit; source-build `.dsc`, `.buildinfo`, `.changes`, build logs and source/toolchain manifest must be retained and checked separately.
 
 CI now tests the dashboard plan, its exact-source-map alignment, source submodule pins and the artifact auditor's acceptance logic. No dashboard `.deb` has been compiled yet. The next build milestone is a full-history external source workspace, exact Build-Depends/source closure resolution (including the mobile Rust/wasm toolchain), and actual classic/mobile ARM64 package outputs.
+
+
+## 2026-12-05 — exact package-revision build worktrees
+
+A full-history inspection clone at its default branch is not itself a reproducible package build input. Each selected Debian source package must be built from the exact commit whose changelog line matches the authenticated Trixie source version, and that commit may have a different `.gitmodules` tree from the clone's default branch.
+
+`scripts/prepare-proxmox-build-worktrees.py` now creates a detached worktree per mapped Proxmox source package/version under a separate build workspace. It validates the inspection clone's canonical origin and clean state, verifies the exact commit object and changelog header, verifies the Debian `Source` field at the selected commit, then creates a detached worktree at that exact SHA. It initializes the exact commit's recursive submodules and verifies every submodule's gitlink SHA, checked-out HEAD, origin and cleanliness. The inspection clone's current branch/working tree is not checked out, reset or modified. Existing build directories are only reused when they are already linked worktrees of the correct inspection clone at the exact expected commit; unrelated directories or mismatched revisions are rejected and left untouched.
+
+Use it after cloning the 48 root candidate repositories and obtaining the retained source-build plan:
+
+```bash
+python3 scripts/clone-proxmox-sources.py \
+  --destination /path/on/large-volume/proxmox-source-workspace
+
+python3 scripts/prepare-proxmox-build-worktrees.py \
+  --source-build-plan /path/to/proxmox-source-build-plan.json \
+  --source-workspace /path/on/large-volume/proxmox-source-workspace \
+  --build-workspace /path/on/large-volume/proxmox-build-worktrees \
+  --output /path/on/large-volume/proxmox-build-worktrees/proxmox-build-worktree-manifest.json
+```
+
+The manifest records exact source package/version/commit, detached worktree and package subdirectory paths, original source origin, and every recursive submodule path/commit/origin. The six unresolved sources remain explicit blockers. A failed submodule fetch is recorded as a failure and the partially-created worktree is retained for inspection; it is never silently advanced or cleaned.
+
+This is source preparation, not a Build-Depends solve or compilation. Run `scripts/inventory-proxmox-build-depends.py` against the full-history inspection clones to collect exact control metadata, then solve all Build-Depends/Build-Conflicts in isolated Trixie roots. Use the detached worktrees (not the default-branch inspection clones) as inputs to each source's own source-package build recipe. For multi-package repositories such as `pve-xtermjs` and `proxmox-perl-rs`, the selected package commit and package subdirectory are recorded separately.
