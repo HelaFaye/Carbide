@@ -502,3 +502,13 @@ The clone helper now contains 50 root inspection candidates: 32 GitHub mirrors a
 The snapshot workflow has an isolated Proxmox devel Trixie APT configuration with both `deb` metadata and `deb-src` indexes. It uses the Proxmox Trixie archive keyring and does not add these build tools to the runtime PVE APT simulation. `scripts/inventory-proxmox-build-tool-sources.py` reads authenticated package/source metadata, checks that the binary candidate resolves from the devel origin, resolves source package/version, and checks the matching exact Debian changelog commit in the canonical Git inspection clone. It records source `Build-Depends`, index-file SHA-256 values, and a standard source-build-plan fragment for exact worktree preparation. It never downloads, installs or uses the build-tool `.deb`.
 
 These two source pins remain blockers until the signed devel index and upstream changelog checks pass. Once verified, prepare their detached worktrees and include their Build-Depends in the complete dashboard source-build DAG.
+
+
+The docs package has an additional payload gate: the pinned `pve-docs`
+Makefile consumes `proxmox-widget-toolkit-dev/APIViewer.js` to generate
+`api-viewer/apidoc.js`, then installs that generated file and
+`api-viewer/index.html` into the `pve-docs` package. The dev toolkit package
+is therefore build-only, but the generated API viewer is a runtime dashboard
+asset. The package auditor requires both
+`usr/share/pve-docs/api-viewer/apidoc.js` and
+`usr/share/pve-docs/api-viewer/index.html` in the source-built docs .deb.
