@@ -21,7 +21,7 @@ def git(*args, cwd=None):
 
 class SourceInventoryTests(unittest.TestCase):
     def test_contains_32_github_candidates_and_three_proxmox_git_sources(self):
-        self.assertEqual(len(MODULE.GITHUB_SOURCE_REPOSITORIES), 32)
+        self.assertEqual(len(MODULE.GITHUB_SOURCE_REPOSITORIES), 35)
         self.assertEqual(len(MODULE.SOURCE_REPOSITORIES), 38)
         self.assertEqual(len(set(MODULE.SOURCE_REPOSITORIES)), 38)
         self.assertNotIn("proxmox-backup", MODULE.SOURCE_REPOSITORIES)
@@ -149,6 +149,14 @@ class SourceInventoryTests(unittest.TestCase):
             self.assertEqual(
                 manifest["source_package_layouts"]["pve-xtermjs"]["version_changelog_commit"],
                 "83a17e9c32aa2e6a795b26f5412ca7256e115e1c",
+            )
+            self.assertEqual(
+                manifest["source_package_layouts"]["libpve-rs-perl"]["subdirectory"],
+                "pve-rs",
+            )
+            self.assertEqual(
+                manifest["source_package_layouts"]["proxmox-firewall-data"]["subdirectory"],
+                "proxmox-firewall-data",
             )
             self.assertEqual(
                 manifest["source_package_layouts"]["proxmox-termproxy"]["discovered_debian_source_version"],
