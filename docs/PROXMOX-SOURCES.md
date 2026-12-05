@@ -796,3 +796,69 @@ The dashboard fragment contains 13 exact source-map matches, 21 binary outputs a
 - rust-proxmox-wasm-builder 0.3.0-2: 3f9346fbf64866cd4989f131c09959d5c7081d47
 
 The six unresolved runtime origins remain libcrypt-openssl-rsa-perl 0.35-1.1, libtpms 0.10.2+pve1, lvm2 2.03.31-2+pmx1, proxmox-enterprise-support-keyring 1.1, rrdtool 1.7.2-4.2+pve5 and swtpm 0.10.2+pve3. No source package has yet been built. The full exact-revision Build-Depends solve/source-build DAG, ARM64 .deb outputs, signed local APT repository, PVE image and dashboard browser smoke test remain outstanding.
+
+
+## 2026-12-05 — six unresolved runtime sources: downstream-delta audit
+
+The six unresolved entries are no longer treated as unknown project names. The
+authenticated package artifacts expose their Proxmox changelog entries, and
+several Debian/upstream baselines or individual upstream changes are now
+identified. **None of these findings is promoted to a source-map pin yet**:
+the build input must reproduce the complete Proxmox source package, not merely
+an upstream release or a nearby Debian version.
+
+### Candidate baselines and remaining deltas
+
+| Proxmox source package/version | Candidate baseline or source evidence | Remaining proof before mapping |
+| --- | --- | --- |
+| `libcrypt-openssl-rsa-perl 0.35-1.1` | Debian `debian/0.35-1` tag at `d9ec15377fef057bcd860cfe0d172c8c95350f9b` in [Debian Salsa](https://salsa.debian.org/perl-team/modules/packages/libcrypt-openssl-rsa-perl/-/commit/d9ec15377fef057bcd860cfe0d172c8c95350f9b). | Proxmox changelog adds modern PSS padding support, only forwards explicitly selected padding modes to sign/verify, and reverts the broken PKCS#1 v1.5 disable patch. The actual source diff and package revision are not in the Debian tag; keep blocked. |
+| `libtpms 0.10.2+pve1` | Debian packaging baseline `debian/0.10.2-5` at `13220dc515e2e4a1c1e40c5f221f8b118cac83b3`; upstream `0.10.2` import at `a4a35bdec0d6788cad2f2b83cb99ce4635a967c5`. | PVE changelog adds a signed-comparison behavior note and backports fixes for TPM 1.2 CBC context sizes, profiled TPM 2.0 state restoration/clearing, corrupted state/profile validation, negotiated response sizes, and CVE-2026-6726/-6727. Some upstream commits are identified below, but the complete patch set and package tree are not. |
+| `lvm2 2.03.31-2+pmx1` | Debian `debian/2.03.31-2` tag at `b684a064ab893d03220ca180ab1a1fa8dc64434b` in [Debian Salsa](https://salsa.debian.org/lvm-team/lvm2/-/commit/b684a064ab893d03220ca180ab1a1fa8dc64434b). | Proxmox changelog says this is a rebuild adding `thin-provisioning-tools` as a build dependency so the generated LVM config selects the compatible `--clear-needs-check-flag` default. Need compare the full Debian and Proxmox packaging metadata, reproduce the `+pmx1` source changelog/build dependency delta, and prove the built config. |
+| `proxmox-enterprise-support-keyring 1.1` | The hash-verified package's embedded `SOURCE` file records `git://git.proxmox.com/git/proxmox-enterprise-support-keyring.git` at `7fd29dcfaa137b2ab927bacd7c6d2407a3f492aa`. | Both git and HTTPS clone attempts were rejected by the advertised origin (repository not exported/not found). The exact revision string is evidence, but its object, tree and build metadata have not been retrieved. Do not reconstruct from the binary package. |
+| `rrdtool 1.7.2-4.2+pve5` | Debian Trixie source package `rrdtool 1.7.2-4.2` is available from [Debian Sources](https://sources.debian.org/src/rrdtool/1.7.2-4.2/) and [Debian package metadata](https://packages.debian.org/trixie/rrdtool). | PVE changelog describes packaging changes across pve1–pve5: systemd units replacing SysV init, rrdcached state directories, socket location, `/run` path, socket activation mode 0644, and a Breaks relation for older pmg-api. The exact Salsa commit and complete Proxmox `debian/` delta remain unverified. |
+| `swtpm 0.10.2+pve3` | Debian `debian/0.10.2-2` packaging tag at `183fe90056b1b8c9f7e125028d06d37089435032`; upstream 0.10.2 is tagged in Debian Salsa. | PVE pve1 backports state-header bounds validation; pve2 fixes shared-storage migration state handover; pve3 refines the shutdown-after-handover case. Upstream commits matching two parts are identified below, but the complete PVE patch series and exact final source tree still need reconciliation. |
+
+### Individually identified upstream changes
+
+These commits are leads to compare against the PVE source package, not
+independent proof that the Proxmox package contains exactly the same patch:
+
+- libtpms:
+  - `70f3a0a00b2e3156373f8e1d10fc5016664a1982`: rejects TPM 1.2 CBC input
+    that is not block-aligned.
+  - `f85abd2d1197a3707d57889eee1f82ef0c7d2ca1`: limits TPM 2.0 response
+    buffer-size indicators to the negotiated size.
+  - `ef2762830558aa94e74db3a59d3dff5a4c159687`: CVE-2026-6726 ObjectFlush
+    handling.
+  - `0356d4339bcb1c8f309d99658ba604c35f7f2894`: CVE-2026-6727 OAEP
+    constant-time handling (the author date is 2025-06-16 and committer date
+    is 2026-08-12; preserve both rather than infer a single date).
+  - Upstream libtpms 0.10.0 already records the SignedCompareB fix affecting
+    PolicyNV and PolicyCounterTimer; do not misclassify that behavior fix as
+    uniquely Proxmox-authored. See [upstream CHANGES](https://github.com/stefanberger/libtpms/blob/master/CHANGES).
+- swtpm:
+  - `dc5f5ee3d8261a4d9814ad5da69164a118822401`: fixes the state-header length
+    check described by the Proxmox pve1 entry.
+  - `ae67c413023bd0e1ce427eed6d741df0d36f702f`: avoids TPM2_Shutdown after
+    state has been handed over, corresponding to the pve3 migration refinement.
+  - `2c0800e847b58d1f9b00618f9c456089b1bb6652`: upstream test verifies the
+    state is not modified after handover.
+
+### Source-resolution policy for these candidates
+
+1. Keep all six source origins unresolved in
+   `config/proxmox-source-repository-map.json` and in generated source plans.
+2. For a Debian baseline, record the tag/archive checksum separately from the
+   Proxmox overlay; never relabel the Debian version as the Proxmox version.
+3. Reconcile every PVE changelog item with a concrete source-file/package
+   diff. Where the change is only packaging/build configuration, preserve it
+   as an explicit downstream patch to `debian/control`, `debian/rules`,
+   systemd units, or package relationships as applicable.
+4. Retrieve the final source tree or create a reviewed, deterministic local
+   downstream patch series with a new Carbide-owned revision. In either case,
+   retain patch hashes, source baselines, build metadata and licensing.
+5. Only then promote a source revision and enable worktree preparation/build.
+   No selected Proxmox binary may be used as a source build input.
+
+The source-provenance snapshot remains a discovery artifact; no source package
+from these six has been built.
