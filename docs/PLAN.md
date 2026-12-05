@@ -205,8 +205,9 @@ Ordered work:
    index and authoritative VCS remotes; resolve packages whose source is not
    available in the public GitHub organization.
 2. Create user-owned upstream-preserving forks only for the repositories in
-   the reviewed source closure. Forks must begin unmodified and retain upstream
-   ancestry. No forks have been created in this turn.
+   the reviewed source closure, using GitHub's web Fork pages. Forks must begin
+   unmodified and retain upstream ancestry. No forks have been created yet;
+   this workflow does not require GitHub CLI.
 3. Select a mutually compatible PVE 9.2 source snapshot; do not combine
    independent latest `master` heads as though they were a release.
 4. Build .deb packages in isolated Trixie build roots, using cross-compilation
