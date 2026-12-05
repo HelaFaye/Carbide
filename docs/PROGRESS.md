@@ -1501,3 +1501,27 @@ compatible fallback, and covering these behaviors plus the strict
 
 No board probe, runtime ABI, model inference, operator placement, numerical
 correctness, performance, power, thermal or concurrency result is claimed.
+
+
+## 2026-12-05 — out-of-tree RKNPU driver cross-build gate
+
+Added `scripts/ci/build-rk3588-rknpu-module.sh` and an independent job in
+the existing Carbide CI workflow. It pins:
+- Linux v6.18 commit `7d0a66e4bb9081d75c82ec4957c50034cb0ea449`;
+- Armbian framework/config source commit
+  `db15c9ea657a9723dfb62d0c862d17a33987d12a`;
+- GPL-2.0 `lurenJBD/rk3588-rknn-core` commit
+  `a6bcdb120b8a21255c6520f0504a13a5d37b9045`.
+
+The job runs `olddefconfig`, `modules_prepare`, then cross-compiles the
+external `rknpu.ko` for AArch64 with `KBUILD_MODPOST_WARN=1`. It verifies
+the expected Rocket/IOMMU config survived `olddefconfig`, module ELF
+architecture and GPL module metadata. The report explicitly records that a
+complete `Module.symvers` is unavailable and unresolved symbols are not
+resolved by this fast compile lane.
+
+Evidence boundary: source-level OPI5+ DT compatibility and CI compile only.
+This does not prove module loading into Armbian's exact patched kernel,
+kernel taint/recovery, IOMMU isolation, SDK ABI, model execution or board
+performance. Driver binding remains an operator-run hardware acceptance gate.
+

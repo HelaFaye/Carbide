@@ -943,3 +943,23 @@ Next execution order:
    complete runtime + dashboard plan, then start isolated Trixie ARM64 builds.
 
 No Proxmox package build is approved by this audit update.
+
+
+#### Mainline-DT RKNPU module candidate
+
+The preferred out-of-tree driver candidate for the current Orange Pi 5 Plus
+image is GPL-2.0 `lurenJBD/rk3588-rknn-core` at immutable commit
+`a6bcdb120b8a21255c6520f0504a13a5d37b9045`. The upstream OPI5+ DTS
+enables all three `rknn_core` and IOMMU nodes with the resource/clock/reset/
+power-domain names this driver expects. Armbian's pinned current kernel is
+6.18 and sets Rocket as a module with Rockchip IOMMU enabled. Since Rocket
+and the OOT driver bind the same DT compatible, select exactly one at boot;
+do not allow concurrent driver binding or switch live during inference.
+
+A CI cross-build against upstream v6.18 with the Armbian config is an API/ELF
+compile gate only. It does not produce a module qualified for the Armbian
+patched kernel or establish successful driver probe/IOMMU correctness. A
+physical recovery-backed driver-binding test remains required before this
+candidate is used in an image. Do not bundle RKNN runtime/model artifacts
+until the exact SDK/runtime/model rights and versions are reviewed.
+

@@ -1661,3 +1661,44 @@ runtime, model and derived-artifact rights before packaging.
 
 Current code/test results remain software/synthetic only. No Orange Pi
 hardware report or successful NPU model run exists yet.
+
+
+## 2026-12-05 — mainline-DT RKNPU driver candidate
+
+Current driver candidate:
+- `lurenJBD/rk3588-rknn-core` at
+  `a6bcdb120b8a21255c6520f0504a13a5d37b9045` (GPL-2.0).
+- Linux v6.18 baseline:
+  `7d0a66e4bb9081d75c82ec4957c50034cb0ea449`.
+- Armbian config provenance:
+  `armbian/build` commit
+  `db15c9ea657a9723dfb62d0c862d17a33987d12a`,
+  `config/kernel/linux-rockchip64-current.config`.
+
+The upstream Orange Pi 5 Plus DTS includes the shared OPI5 DTSI, which
+enables all three RKNPU core and IOMMU nodes. The resources, clocks, resets,
+power domains and IOMMU binding match the OOT driver. The pinned Armbian
+current config builds `rocket` as `m` and enables Rockchip IOMMU.
+
+**Critical exclusivity rule:** mainline Rocket and this OOT RKNPU driver both
+match `rockchip,rk3588-rknn-core`. They compete for the same platform nodes.
+Never let both bind; do not perform live driver swaps while inference is
+running. First use the CI cross-build to catch source/API breakage. Only then
+prepare a recovery-backed physical test that boots with one selected driver
+and retains serial/log/recovery details.
+
+The new CI script performs a cross-compile API/ELF smoke check, not full
+kernel symbol validation: it runs `modules_prepare` without a complete
+`Module.symvers` and sets `KBUILD_MODPOST_WARN=1`. It does not install or
+load the resulting module. If that job passes, the following remain separate:
+1. Build against the exact Armbian patched kernel source and matching config
+   with complete Module.symvers.
+2. Physical OPI5+ boot with one selected driver; verify the exact binding,
+   3 core probes, IOMMU group/domain behavior, devfreq/debugfs and runtime API
+   version. Preserve a reboot/recovery path.
+3. Run upstream RKNN demos, then a small language model only after runtime,
+   model conversion and rights are pinned.
+4. Run the sampler during a single workload, record correctness, latency,
+   memory, IRQ/load, temperatures and power. Keep Rocket and RKNPU tests in
+   mutually exclusive boot profiles until a real isolation/concurrency study.
+

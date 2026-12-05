@@ -100,3 +100,29 @@ jobs:
             ./cmd/carbide-proxmox-inventory
           readelf -h "$RUNNER_TEMP/carbide-arm64/carbide-proxmox-inventory" | grep -q 'AArch64'
           GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build ./...
+  rk3588-rknpu-module:
+    name: Cross-compile pinned GPL RKNPU candidate (Linux v6.18)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ARM64 kernel-module build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison flex libssl-dev libelf-dev libncurses-dev dwarves \
+            gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu kmod curl git make
+      - name: Check the pinned driver build script
+        run: bash -n scripts/ci/build-rk3588-rknpu-module.sh
+      - name: Cross-compile RKNPU against Linux v6.18 and Armbian config
+        env:
+          RKNPU_REPORT_DIR: ${{ runner.temp }}/rknpu-report
+        run: bash scripts/ci/build-rk3588-rknpu-module.sh
+      - name: Retain cross-build report (not an installable image artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rk3588-rknpu-v618-cross-build
+          path: ${{ runner.temp }}/rknpu-report/
+          if-no-files-found: ignore
+          retention-days: 14

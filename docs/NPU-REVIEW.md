@@ -351,3 +351,60 @@ Source:
 5. Keep one NPU owner. Only after the RKLLM baseline is understood should
    Carbide assess a GGUF/RKNPU2 adapter or Rocket/Teflon transformer support.
 
+
+
+## 2026-12-05 — Mainline-DT out-of-tree RKNPU driver candidate
+
+A stronger driver candidate is `lurenJBD/rk3588-rknn-core`, pinned for
+evaluation at `a6bcdb120b8a21255c6520f0504a13a5d37b9045` (GPL-2.0).
+Its maintainer-verified reference board is the Orange Pi 5 Plus with
+mainline Linux 7.2.5 and RKNN runtime 2.3.2. Separate third-party reports
+cover Orange Pi 5/RK3588S on mainline 6.18 and 7.1; these are not equivalent
+to maintainer verification of the OPI5+ on 6.18.
+
+Source-level comparison against the exact Orange Pi 5 Plus mainline device
+tree is favorable:
+- `rk3588-orangepi-5-plus.dts` includes `rk3588-orangepi-5.dtsi`.
+- That common board DTS enables `rknn_core_0`, `rknn_core_1`,
+  `rknn_core_2` and their three IOMMU nodes, and supplies each core's
+  `npu-supply` and `sram-supply`.
+- The shared `rk3588-base.dtsi` nodes use
+  `compatible = "rockchip,rk3588-rknn-core"`, named resources
+  `pc/cna/core`, clocks `aclk/hclk/npu/pclk`, per-core resets, power
+  domains and IOMMU handles. These match the candidate driver's OF table
+  and resource names.
+
+Carbide's pinned Armbian builder commit is
+`db15c9ea657a9723dfb62d0c862d17a33987d12a`. Its
+`linux-rockchip64-current.config` is the intended current-kernel config:
+Linux 6.18, `CONFIG_DRM_ACCEL_ROCKET=m`,
+`CONFIG_ROCKCHIP_IOMMU=y`, `CONFIG_DRM=y`,
+`CONFIG_DRM_ACCEL=y`. The OOT driver and mainline Rocket both match
+`rockchip,rk3588-rknn-core`; they compete for the same platform devices.
+They must **never bind at the same time**. Driver selection must be explicit
+(e.g. boot-time Rocket blacklist and RKNPU load) after a controlled recovery
+plan is reviewed. Do not attempt a live switch while an NPU process is active.
+
+Carbide CI now cross-compiles this pinned GPL driver against upstream Linux
+v6.18 commit `7d0a66e4bb9081d75c82ec4957c50034cb0ea449`, using the pinned
+Armbian configuration. It uses `modules_prepare` and
+`KBUILD_MODPOST_WARN=1`; it can catch source/API compile errors and verify
+an AArch64 module ELF, but it does not have the full kernel
+`Module.symvers`, so unresolved symbols are reported rather than resolved.
+The CI job is therefore an API/ELF compile smoke test only, not proof that the
+module will load into the exact Armbian-patched kernel or work on hardware.
+The build report records exact commits, config hash, module hash and MODPOST
+warnings. It deliberately does not package the module into the image.
+
+Sources:
+- https://github.com/lurenJBD/rk3588-rknn-core
+- https://github.com/torvalds/linux/blob/v6.18/arch/arm64/boot/dts/rockchip/rk3588-base.dtsi
+- https://github.com/torvalds/linux/blob/v6.18/arch/arm64/boot/dts/rockchip/rk3588-orangepi-5.dtsi
+- https://github.com/torvalds/linux/blob/v6.18/arch/arm64/boot/dts/rockchip/rk3588-orangepi-5-plus.dts
+- https://github.com/armbian/build/tree/db15c9ea657a9723dfb62d0c862d17a33987d12a
+
+No module has been loaded, no Rocket binding has been changed, and no
+RKNPU/RKNN runtime or model has been bundled. Board driver binding, SDK
+version, IOMMU isolation, memory stress, inference correctness, performance,
+power, thermals and multi-process behavior remain unverified.
+
