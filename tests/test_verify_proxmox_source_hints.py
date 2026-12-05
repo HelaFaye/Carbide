@@ -41,11 +41,14 @@ class SourceHintTests(unittest.TestCase):
         )
 
     def test_source_changelog_version_is_checked(self):
+        MODULE.validate_changelog_line(
+            "some-source", "1.0",
+            "some-source (1.0) trixie; urgency=medium",
+        )
         with self.assertRaises(MODULE.VerificationError):
-            MODULE.verify_one(
+            MODULE.validate_changelog_line(
                 "some-source", "1.0",
-                "https://git.proxmox.com/git/some-source.git",
-                "0" * 40, Path("/tmp/does-not-exist"),
+                "some-source (1.1) trixie; urgency=medium",
             )
 
 
