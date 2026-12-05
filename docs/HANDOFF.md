@@ -355,20 +355,46 @@ gitlink or approved PVE release lock. Review the exact SHAs against the signed
 PVE 9.2/Trixie package metadata before selecting a mutually compatible source
 snapshot.
 
+### Signed Proxmox package index
+
+The official no-subscription component is binary-only. Proxmox's repository
+guide uses `Types: deb` for the PVE repository, and the public Trixie index
+lists only the amd64 and arm64 binary package directories. Do not expect a
+Proxmox Sources index from this feed.
+
+The new script is `scripts/inventory-proxmox-package-index.py`. It verifies
+the InRelease signature with the installed archive keyring, verifies the
+ARM64 Packages.gz digest/size against the signed Release file, and writes a
+source-package/version inventory without claiming that it contains source
+archives or VCS URLs.
+
+Run it from the Carbide checkout with the official Proxmox keyring:
+
+```bash
+python3 scripts/inventory-proxmox-package-index.py \
+  --keyring /usr/share/keyrings/proxmox-archive-keyring.gpg \
+  --output-dir /path/on/large-volume/proxmox-index
+```
+
+It saves the signed InRelease, Packages.gz, JSON and Markdown output in the
+external output directory. Proxmox's official repository/keyring documentation:
+https://github.com/proxmox/pve-docs/blob/master/pve-package-repos.adoc
+
 ### Next actions, in order
 
-1. Run the clone tool on the workstation's large-volume mount. Check free
-   space first; the full `pve-qemu` and nested QEMU source history is expected
-   to be the heaviest part of this initial source workspace.
-2. Review the generated manifest and source package versions. Build the
-   dependency DAG from the signed PVE 9.2/Trixie Packages and Sources metadata.
-3. Locate authoritative sources for `proxmox-termproxy`,
-   `proxmox-mini-journalreader`, and `novnc-pve`. Confirm the current
-   Proxmox Backup client source; do not use the stale 2024 GitHub mirror
-   without version reconciliation.
-4. Lock one compatible PVE 9.2/Trixie source snapshot and create a separate
-   immutable package build manifest. Do not combine unrelated latest branch
-   heads.
+1. Generate and retain the signed ARM64 package-index snapshot using the new
+   inventory script. Record its Release date and both SHA-256 values.
+2. Clone the 33 provisional source candidates into the external workspace
+   with `scripts/clone-proxmox-sources.py`; review the generated exact-commit
+   manifest and keep all source checkouts outside Carbide.
+3. Match each selected binary Source package/version to the correct upstream
+   Git repository, Debian changelog, tag and commit. Resolve
+   `proxmox-termproxy`, `proxmox-mini-journalreader`, and `novnc-pve`;
+   verify the current Proxmox Backup client source instead of using its stale
+   public GitHub mirror.
+4. Generate the single-node package dependency DAG and immutable source/build
+   manifest from the selected profile. Do not combine unrelated latest branch
+   heads or treat binary Source fields as VCS provenance.
 5. Build isolated ARM64 Debian packages and publish a signed local APT
    repository with .dsc, .buildinfo, .changes, package hashes,
    compiler/toolchain versions and logs.
