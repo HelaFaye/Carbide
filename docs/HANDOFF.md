@@ -454,3 +454,77 @@ environment, or that upstream PVE sources were cloned or built. The release
 version-to-tag/commit reconciliation, full solver-validated APT dependency
 graph, ARM64 Debian package builds, Trixie MI50 ROCm compatibility and Orange
 Pi KVM/LXC/UI/storage qualification remain outstanding.
+
+
+## 2026-12-04 — current Proxmox source-inventory handoff
+
+The live Proxmox Trixie snapshot is no longer outstanding. The separate
+snapshot workflow
+[47487470891](https://github.com/HelaFaye/Carbide/actions/runs/47487470891)
+successfully verified the official Trixie signing key, InRelease signature,
+and ARM64 Packages.gz digest/size, then retained artifact
+`proxmox-trixie-arm64-source-inventory` (artifact ID `15918946856`).
+
+The authenticated index is dated `Fri, 04 Dec 2026 01:29:30 +0000`,
+`Suite: stable`, `Codename: trixie`, component
+`pve-no-subscription`. It contains 799 ARM64/architecture-independent
+binary records, 290 source package/version pairs and 80 distinct Source names.
+Its current highest source versions include `pve-manager 9.3.1`,
+`proxmox-ve 9.3.0` and `pve-docs 9.3.1`; the older PVE 9.2-only target
+description must not be reused as a current release statement.
+
+Verified snapshot hashes:
+- InRelease: `435359365fb8eb22d94226c1d30157ab93a0ddc5b546554994eb35aed561e3a9`
+- Packages.gz: `152d478ad657dbef9eb9b61bc6764c513800681768f5eec09fe57747e9bbf667`
+
+The source map has 33 source-package mappings. 31 include the highest source
+version in this signed index and an exact immutable Git commit whose
+`debian/changelog` first line matches the source package and version.
+Additional mappings for `qemu-server`, `spiceterm` and `vncterm` were
+added. The exact changelog commit SHAs and paths are in
+`config/proxmox-source-repository-map.json`. The two still-pending
+Git-service sources are `novnc-pve 1.7.0-3` and
+`proxmox-mini-journalreader 1.7`. The other 47 Source names need filtering
+through a real APT-selected image profile before deciding whether they require
+Proxmox source checkouts.
+
+Current branch: `feat/arm64-platform-image-build`.
+PR: [Carbide #1](https://github.com/HelaFaye/Carbide/pull/1), still open and
+draft at the start of this work continuation. The exact source-validation CI
+run `47487475797` passed all 14 substantive steps on
+`3c09556d50036a563f54b7e04dc3e55ae27c8be3`. Later commits added the
+version-evidence map validator, three mapping entries, xterm layout alignment
+and updated docs, so verify new exact-head CI before reporting a fully green
+current head.
+
+### Next actions, in order
+
+1. Verify exact-head PR CI on the latest branch SHA; correct any regression
+   from the version-evidence validator and new source map entries.
+2. Use an isolated Debian Trixie APT configuration with the signed Proxmox
+   component and Debian Trixie base repositories to resolve
+   `pve-manager`, `pve-container`, and `qemu-server` for ARM64. Record the
+   actual selected binary versions and dependency clauses; replace the
+   conservative 324-node over-approximation with an APT-solver result. Keep
+   the resolver's status distinct from the source build-dependency graph.
+3. Clone the 35 already-inventoried upstream repositories into the maintainer's
+   chosen external workspace, preserving full history, tags, origins and the
+   `pve-qemu` nested submodule. Do not put clones inside Carbide and do not
+   force checkout the version commits until origin, ancestry, tags and full
+   source diffs are reviewed.
+4. Verify exact changelog/commit evidence for `novnc-pve` and
+   `proxmox-mini-journalreader` in their canonical Git-service clones.
+5. Reconcile all source packages actually selected by APT, plus the Debian
+   Build-Depends of each chosen source commit. Distinguish source repositories
+   to build from signed binary dependencies to consume; do not clone every
+   source name merely because it occurs somewhere in the index.
+6. Build a mutually compatible source snapshot only after all source diffs,
+   Debian packaging guidance, release/tag evidence and package tests pass.
+   Then build ARM64 .deb packages in isolated Trixie environments.
+7. Validate MI50 ROCm/HIP on Trixie before changing the current Resolute base;
+   do not claim Orange Pi/MI50 qualification before physical tests.
+
+The current conservative closure is not an APT solver result. The source
+version/changelog matches are evidence, not build pins. No Proxmox upstream
+workspace was cloned, no .deb package or Trixie image was built, and no
+hardware qualification was performed in this session.
