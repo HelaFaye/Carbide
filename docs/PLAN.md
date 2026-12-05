@@ -468,3 +468,37 @@ Proxmox-owned mobile build tools (`proxmox-biome` and
 then include them and their own Build-Depends in the source build DAG. Do not
 use their devel binary packages as build inputs. The package artifact auditor
 remains a post-build check; no dashboard .deb has been built yet.
+
+
+## 2026-12-05 — close dashboard build recipes and toolchain source inputs
+
+The dashboard plan now records source-specific build commands and **all** main binary outputs from multi-package sources, while separately marking which outputs are installed in the PVE image.
+
+- `proxmox-widget-toolkit`: `make deb` — emits `proxmox-widget-toolkit` and `proxmox-widget-toolkit-dev`.
+- `pve-docs`: `make deb` — emits `pve-docs`, `pve-doc-generator`, and `pve-docs-mediawiki`.
+- `pve-manager`: `make deb` — the debhelper install phase generates `pvemanagerlib.js` and `OnlineHelpInfo.js`; the empty `www/Makefile all` target is not a substitute.
+- `proxmox-i18n`: `make deb` — emits six product translation packages. Only `pve-i18n` and `pve-yew-mobile-i18n` are PVE image inputs; PMG/PBS/PDM translation outputs are retained as build artifacts but marked `image_install: false`.
+- `pve-xtermjs`: `make -C xterm.js deb` and `make -C termproxy deb` for the two separate source packages in that repository.
+- `pve-yew-mobile-gui`: `make deb`, compiling WASM with `proxmox-wasm-builder`, bundling JS with esbuild, and compiling CSS with rust-grass.
+- `spiceterm` and `vncterm`: `make deb` from their exact pinned source Makefiles.
+
+The output audit also includes `pve-docs-mediawiki`, `pmg-i18n`, `pbs-i18n`, `pdm-i18n`, and `pmg-yew-quarantine-i18n` source outputs while marking them not for installation into the PVE image. The artifact report carries `image_install`, `build_source`, and explanatory reason fields.
+
+Four classic dashboard package recipes remain unverified by remote-file inspection: `novnc-pve`, `libjs-extjs`, `libjs-qrcodejs`, and `fonts-font-logos`. Their exact detached worktrees must be inspected for `Makefile`/`debian/rules` before invoking a package target. The build manifest leaves their command unset and marks them `requires-exact-worktree-audit`.
+
+### Additional Proxmox-owned build tools
+
+The mobile UI and widget toolkit also require Proxmox-owned build tools outside the 52-source runtime APT set:
+
+| Binary build tool | Source repository candidate | Observed public devel index version | Status |
+| --- | --- | --- | --- |
+| `proxmox-biome` | `https://git.proxmox.com/git/proxmox-biome.git` | `2.4.6-2` | Candidate only; signed source version and exact commit must be resolved |
+| `proxmox-wasm-builder` | `https://git.proxmox.com/git/ui/proxmox-wasm-builder.git` | `0.3.0-2` | Candidate only; signed source version and exact commit must be resolved |
+
+The observed versions are from the public Proxmox devel Trixie ARM64 package index listing. They are **not** approved build pins and are not accepted as evidence from the main PVE no-subscription source map. No prebuilt copies may be used as build inputs.
+
+The clone helper now contains 50 root inspection candidates: 32 GitHub mirrors and 18 canonical Proxmox Git-service repositories, including these two build-only tools. Root clones retain full history and record branch-tip gitlinks without fetching submodules. Exact-version detached worktrees later initialize the `.gitmodules` graph at the selected source commits.
+
+The snapshot workflow has an isolated Proxmox devel Trixie APT configuration with both `deb` metadata and `deb-src` indexes. It uses the Proxmox Trixie archive keyring and does not add these build tools to the runtime PVE APT simulation. `scripts/inventory-proxmox-build-tool-sources.py` reads authenticated package/source metadata, checks that the binary candidate resolves from the devel origin, resolves source package/version, and checks the matching exact Debian changelog commit in the canonical Git inspection clone. It records source `Build-Depends`, index-file SHA-256 values, and a standard source-build-plan fragment for exact worktree preparation. It never downloads, installs or uses the build-tool `.deb`.
+
+These two source pins remain blockers until the signed devel index and upstream changelog checks pass. Once verified, prepare their detached worktrees and include their Build-Depends in the complete dashboard source-build DAG.
