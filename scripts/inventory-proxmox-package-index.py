@@ -275,11 +275,11 @@ def build_inventory(*, keyring: Path, output_dir: Path,
     }
     write_atomic(output_dir / "Packages.gz", packages_bytes)
     write_atomic(
-        output_dir / "proxmox-pve-trixie-arm64-sources.json",
+        output_dir / "proxmox-pve-trixie-arm64-package-source-inventory.json",
         (json.dumps(report, indent=2, sort_keys=True) + "\n").encode("utf-8"),
     )
     write_atomic(
-        output_dir / "proxmox-pve-trixie-arm64-sources.md",
+        output_dir / "proxmox-pve-trixie-arm64-package-source-inventory.md",
         render_markdown(report).encode("utf-8"),
     )
     return report
@@ -321,7 +321,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     print(f"InRelease SHA-256: {report['inrelease_sha256']}")
     print(f"Packages.gz SHA-256: {report['packages_gzip_sha256']}")
-    print(f"Inventory: {output_dir / 'proxmox-pve-trixie-arm64-sources.md'}")
+    print(f"Inventory: {output_dir / 'proxmox-pve-trixie-arm64-package-source-inventory.md'}")
     return 0
 
 
