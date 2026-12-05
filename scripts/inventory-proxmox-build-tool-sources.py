@@ -126,10 +126,23 @@ def candidate_devel_version(policy: str) -> str:
 
 
 def parse_source_field(value: str, default_name: str, default_version: str) -> tuple[str, str]:
+    if not value.strip():
+        return default_name, default_version
     match = SOURCE_RE.fullmatch(value.strip())
     if not match:
         raise BuildToolInventoryError(f"malformed Source field: {value!r}")
     return match.group(1), match.group(2) or default_version
+
+
+def canonical_git_url(url: str) -> str:
+    value = url.strip()
+    if value.startswith("git://"):
+        value = "https://" + value.removeprefix("git://")
+    if value.startswith("git@github.com:"):
+        value = "https://github.com/" + value.removeprefix("git@github.com:")
+    if value.endswith(".git"):
+        value = value[:-4]
+    return value.rstrip("/").lower()
 
 
 def exact_source_stanza(
@@ -232,7 +245,7 @@ def inspect_tool(
     remote = run(["git", "-C", str(checkout), "remote", "get-url", "origin"])
     if remote.returncode:
         raise BuildToolInventoryError(f"{source_name}: clone has no origin remote")
-    if remote.stdout.strip().removesuffix(".git") != url.strip().removesuffix(".git"):
+    if canonical_git_url(remote.stdout) != canonical_git_url(url):
         raise BuildToolInventoryError(
             f"{source_name}: source clone origin {remote.stdout.strip()!r} "
             f"does not match signed source Vcs-Git {url!r}"
