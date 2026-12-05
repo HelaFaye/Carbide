@@ -314,7 +314,6 @@ jobs:
           : > "$tools_root/status"
           cat > "$tools_root/sources.list" <<EOF
           deb [arch=arm64 signed-by=$RUNNER_TEMP/proxmox-archive-keyring-trixie.gpg] https://download.proxmox.com/debian/devel trixie main
-          deb-src [signed-by=$RUNNER_TEMP/proxmox-archive-keyring-trixie.gpg] https://download.proxmox.com/debian/devel trixie main
           EOF
           cat > "$tools_root/apt.conf" <<EOF
           Dir::Etc::sourcelist "$tools_root/sources.list";
