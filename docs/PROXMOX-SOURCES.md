@@ -19,10 +19,10 @@ image baseline.
 
 **Clone status: inventory and tooling only. No Proxmox repositories have
 been cloned by this session.** We will use full local clones of upstream
-repositories, not GitHub clones. The source checkouts will live outside the
+repositories, not GitHub forks. The source checkouts will live outside the
 Carbide Git working tree on a large local volume. Each clone keeps
 `https://github.com/proxmox/<name>.git` as `origin`; no source is pushed to
-`HelaFaye`, and no clone is required.
+`HelaFaye`, and no fork is required.
 
 ## Clone the upstream sources locally
 
@@ -56,7 +56,7 @@ records the exact commit it receives.
 ## Rules for local source checkouts
 
 1. Clone upstream `proxmox/<name>` repositories directly. Keep upstream as
-   `origin`; do not create or require `HelaFaye` clones.
+   `origin`; do not create or require `HelaFaye` forks.
 2. Keep these source working trees outside the Carbide repository. Carbide
    records the final, reviewed package source revisions in a separate
    immutable build manifest after release alignment.
@@ -231,7 +231,8 @@ constraints before building.
 
 ## Validation still required
 
-- No local Proxmox source workspace has been cloned yet; the clone utility is committed, but was not run from this session.
+- No local Proxmox source workspace has been cloned yet; the clone utility
+  is committed, but was not run from this session.
 - No PVE source package has been built by Carbide.
 - The package list is not yet a closed dependency graph; several package
   sources are unavailable or unverified on the GitHub organization.
