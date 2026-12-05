@@ -38,6 +38,8 @@ jobs:
         run: python3 tests/test_source_pin_releases.py
       - name: Pinned and standalone MI50 image-source adapter tests
         run: python3 tests/test_image_build_entrypoint.py -v
+      - name: Proxmox source fork helper safety tests
+        run: python3 -m unittest discover -s tools -p 'test_proxmox_fork_script.py' -v
       - name: ARM64 Linux cross-build
         working-directory: server
         run: |
