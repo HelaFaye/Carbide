@@ -250,14 +250,28 @@
     "proxmox-mini-journalreader": {
       "repository": "proxmox-mini-journalreader",
       "url": "https://git.proxmox.com/git/proxmox-mini-journalreader.git",
-      "mapping_status": "Git-service URL candidate; exact source version and commit pending",
-      "observed_signed_index_version": "1.7"
+      "mapping_status": "canonical Git-service origin, signed-index version and changelog line matched at exact commit; no tag points at the commit; full source diff and packaging review pending",
+      "observed_signed_index_version": "1.7",
+      "upstream_discovery_commit": "a5dca1a3044226df598b24aaec73f3fc707f4302",
+      "version_changelog_commit": "a5dca1a3044226df598b24aaec73f3fc707f4302",
+      "version_changelog_path": "debian/changelog",
+      "version_changelog_line": "proxmox-mini-journalreader (1.7) trixie; urgency=medium",
+      "index_max_source_version": "1.7",
+      "version_match_status": "exact signed-index source name/version line verified at immutable canonical Proxmox Git-service commit; no exact tag points to this commit",
+      "exact_tag": ""
     },
     "novnc-pve": {
       "repository": "novnc-pve",
       "url": "https://git.proxmox.com/git/novnc-pve.git",
-      "mapping_status": "Git-service URL candidate; exact source version and commit pending",
-      "observed_signed_index_version": "1.7.0-3"
+      "mapping_status": "canonical Git-service origin, signed-index version and changelog line matched at exact commit; no tag points at the commit; full source diff and packaging review pending",
+      "observed_signed_index_version": "1.7.0-3",
+      "upstream_discovery_commit": "25ef2ee4a26e6aa2c1c91e7b644c7297cc17894a",
+      "version_changelog_commit": "25ef2ee4a26e6aa2c1c91e7b644c7297cc17894a",
+      "version_changelog_path": "debian/changelog",
+      "version_changelog_line": "novnc-pve (1.7.0-3) trixie; urgency=medium",
+      "index_max_source_version": "1.7.0-3",
+      "version_match_status": "exact signed-index source name/version line verified at immutable canonical Proxmox Git-service commit; no exact tag points to this commit",
+      "exact_tag": ""
     },
     "pve-yew-mobile-gui": {
       "repository": "pve-yew-mobile-gui",
@@ -487,20 +501,17 @@
     "unique_source_package_count": 80,
     "note": "index_max_source_version is the highest version present for each Debian Source identity by dpkg version comparison; it is not an APT solver-selected build lock",
     "source_version_mapping_count": 40,
-    "source_version_verified_count": 37,
+    "source_version_verified_count": 39,
     "git_service_version_match_pending": [
-      "novnc-pve",
-      "proxmox-mini-journalreader"
+      "rust-proxmox-backup"
     ],
     "unmapped_source_package_name_count": 47,
     "source_map_sha256_at_snapshot": "1014842e8427b329314f47117e8b88a943ae45e3a389f86bd14403698b01ec2a",
     "snapshot_workflow_run": 47487470891,
     "snapshot_artifact_id": 15918946856,
     "no_recommends_proxmox_source_mapping_count": 37,
-    "no_recommends_exact_changelog_match_count": 34,
+    "no_recommends_exact_changelog_match_count": 36,
     "no_recommends_git_service_match_pending": [
-      "novnc-pve",
-      "proxmox-mini-journalreader",
       "rust-proxmox-backup"
     ],
     "no_recommends_proxmox_source_name_count": 52,
