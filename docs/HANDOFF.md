@@ -1203,7 +1203,7 @@ Exact-head CI [47520258691](https://github.com/HelaFaye/Carbide/actions/runs/475
 ### Next actions
 
 1. Resolve the six selected runtime Source origins using authoritative source archives, canonical VCS metadata and exact packaging revisions. Do not accept an upstream repository merely because it is reachable or has the same upstream version.
-2. Create the full-history source inspection workspace outside the Carbide checkout, including the 50 root repositories and required exact nested submodules. This environment cannot resolve `github.com` from its local container, so it has not created that workspace.
+2. Create the full-history source inspection workspace outside the Carbide checkout, including the 50 root repositories and required exact nested submodules. GitHub connector access is available and has been used to inspect repository metadata, files, changelogs and commit history. The limitation is narrower: the chat-side local shell cannot create a persistent full Git clone or execute package builds. Do not treat that shell limitation as a GitHub-access blocker. Run full-history clones, detached worktree preparation and build commands on a GitHub Actions runner (or another connected build runner), then retain manifests/logs/artifacts.
 3. Use artifact `15932890312`'s `proxmox-complete-source-build-plan.json` as the input to exact detached worktree preparation. Include all runtime, dashboard and build-only source entries.
 4. Inventory exact-revision `Build-Depends`, `Build-Depends-Arch`, `Build-Depends-Indep` and `Build-Conflicts`; solve them in isolated Trixie ARM64 roots and generate/review the real source-build DAG. The current runtime APT install plan is not a Build-Depends solve.
 5. Build the PVE runtime and dashboard source packages in dependency order. Build classic ExtJS, widget toolkit/themes, docs/help/API viewer, translations, noVNC/xterm and terminal backends, plus the separate mobile Yew/WASM frontend.
@@ -1232,3 +1232,26 @@ CI passed Go race tests, go vet, all existing repository checks, and ARM64 cross
 7. In parallel, resolve the six outstanding runtime source origins, inspect full-history source checkouts, solve exact Build-Depends, and build the PVE runtime/dashboard packages from source. No .deb has yet been built.
 
 Live PVE API validation, lifecycle control, worker images, accelerator passthrough, source-built PVE packages, signed local APT repository, PVE host image and physical MI50/RK3588 qualification remain outstanding.
+
+
+## 2026-12-05 — GitHub access correction and unresolved-source audit
+
+GitHub connector access is available. It was used directly to retrieve source files, repository metadata, changelogs, and commit history; local shell DNS failure is not a GitHub access limitation. The chat-side connector does not itself create a persistent local clone or run package builds, so the correct execution path for those operations is a connected GitHub Actions/build runner.
+
+### Six unresolved source candidates: additional GitHub evidence
+
+- `libtpms 0.10.2+pve1`: the accessible upstream repository `stefanberger/libtpms` has current HEAD `49284ed738df59ef25716a084d57e9d97c4a2702`; its current Debian changelog starts at upstream `0.10.0` and does not establish the selected Proxmox-patched version. Do not promote the upstream HEAD.
+- `swtpm 0.10.2+pve3`: `stefanberger/swtpm` has current HEAD `90bf06667ef5de2446da604c08a8baa93f8824ed`; its current Debian changelog starts at upstream `0.10.0`, not the selected Proxmox-patched version. Do not promote the upstream HEAD.
+- `lvm2 2.03.31-2+pmx1`: `proxmox/lvm` exists on GitHub, but its only branch is `master` at `fd50e84054cf6f3c13c874c2b5a66071b39e81a1` (2020). Its `changelog.Debian` blob `5db4261835967378cab44ce182b0e252076ed38b` tops out at `2.03.02-pve4`. This is a stale historical mirror, not the required source revision.
+- `libcrypt-openssl-rsa-perl 0.35-1.1`: an unrelated third-party GitHub workspace exposes Debian `debian/control` metadata whose Vcs-Git points to the Debian Perl team's Salsa repository. Its local changelog is `0.35-1.1+veforge1`, a custom fork version, not the selected Proxmox source. It is explicitly rejected as a source pin.
+- `rrdtool 1.7.2-4.2+pve5`: GitHub search surfaced generic upstream RRDTool repositories, but no authoritative Proxmox packaging commit matching the selected source version. Remains unresolved.
+- `proxmox-enterprise-support-keyring 1.1`: no authoritative GitHub source repository/commit matching the selected source package was established. Remains unresolved.
+
+These checks narrow the discovery space but do not close any of the six source-origin blockers. The exact source archives and canonical VCS metadata must still be retrieved and matched to the authenticated Trixie ARM64 source versions. A repository's existence, an upstream version, a third-party fork, or a nearby changelog entry is not sufficient evidence.
+
+### Correct next execution path
+
+1. Continue source-origin research using GitHub connector retrieval where the canonical source is mirrored there, and authenticated source archive/VCS metadata for Salsa and Proxmox Git-service origins.
+2. Do not try to create a persistent clone through the chat connector. Add/use a GitHub Actions runner job to execute `scripts/clone-proxmox-sources.py` in a temporary workspace and retain its manifest and logs.
+3. After exact origins and revisions are resolved, use the same runner (or a suitably sized self-hosted runner) for `scripts/prepare-proxmox-build-worktrees.py`, recursive submodule verification and exact-revision Build-Depends inventory.
+4. Keep package compilation blocked until the six origins are resolved and the complete source-build DAG is reviewed.

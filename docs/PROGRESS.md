@@ -1132,3 +1132,17 @@ The separate Proxmox management adapter now includes a one-shot inventory comman
 Exact-head CI 47520528316 passed on code head 7fe5506ede3fb8d505adf1d9221882e33f527599. This includes Go race tests, go vet, all existing Python/systemd/source-plan tests, and ARM64 Linux cross-builds of both carbide-gateway and carbide-proxmox-inventory, followed by a compile of all Go packages.
 
 The inventory command has not yet been exercised against a live PVE API. Exact ACLs, TLS trust deployment, live response schema, cluster permissions and partial-failure behavior still require validation against a disposable PVE 9.x host. No guest provisioning or accelerator assignment is implemented.
+
+
+## 2026-12-05 — GitHub connector access and six-source follow-up
+
+Corrected the previous handoff's overly broad statement about GitHub access. The GitHub connector can retrieve public repository metadata, file contents, changelogs, and commit history. The local chat-side shell's DNS/network limitation only prevents a local `git clone`; it does not prevent GitHub inspection. Full-history clones, detached worktrees and builds should run on a connected GitHub Actions/build runner.
+
+Additional direct GitHub checks did not yet resolve the six remaining sources:
+- `stefanberger/libtpms` current HEAD `49284ed738df59ef25716a084d57e9d97c4a2702`; upstream changelog starts at `0.10.0`, not `0.10.2+pve1`.
+- `stefanberger/swtpm` current HEAD `90bf06667ef5de2446da604c08a8baa93f8824ed`; upstream changelog starts at `0.10.0`, not `0.10.2+pve3`.
+- `proxmox/lvm` GitHub mirror has only its 2020 master history; `changelog.Debian` tops out at `2.03.02-pve4`, not `2.03.31-2+pmx1`.
+- A third-party `PVforge` workspace contains a custom `0.35-1.1+veforge1` package and points to Debian Salsa Vcs-Git; this is not the selected Proxmox `0.35-1.1` source and was rejected.
+- No authoritative GitHub source pin was found for the selected `rrdtool` or `proxmox-enterprise-support-keyring` versions.
+
+Do not promote these candidates. Continue resolving the exact source archives and canonical VCS revisions from authenticated package metadata. Run full-history clone/worktree/build operations on a connected runner rather than treating local shell DNS as a blocker.
