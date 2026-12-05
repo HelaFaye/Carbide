@@ -120,6 +120,7 @@ jobs:
           apt-get --simulate --no-remove install \
             pve-manager pve-container qemu-server 2>&1 | tee "$apt_root/recommended-plan.txt"
           python3 - "$apt_root" <<'PY'
+          import hashlib
           import json
           import os
           from pathlib import Path
@@ -130,7 +131,13 @@ jobs:
           root = Path(sys.argv[1])
           env = os.environ.copy()
           env["APT_CONFIG"] = str(root / "apt.conf")
-          inst_re = re.compile(r"^Inst (\S+)(?: \[[^]]+\])? \((\S+)")
+          inst_re = re.compile(
+              r"^Inst (\S+)(?: \[[^]]+\])? \((\S+)\s+(.*?)\s+\[([^]]+)\]\)"
+          )
+          source_map_path = Path("config/proxmox-source-repository-map.json")
+          source_map_bytes = source_map_path.read_bytes()
+          source_map = json.loads(source_map_bytes)["mappings"]
+
           def paragraphs(text):
               for block in text.strip().split("\n\n"):
                   fields = {}
@@ -149,7 +156,7 @@ jobs:
                   match = inst_re.match(line)
                   if not match:
                       continue
-                  package, version = match.groups()
+                  package, version, origin, package_arch = match.groups()
                   metadata = subprocess.run(
                       ["apt-cache", "show", f"{package}={version}"],
                       env=env, check=False, capture_output=True, text=True,
@@ -166,15 +173,59 @@ jobs:
                           source_match.groups() if source_match else (raw_source, version)
                       )
                       break
+                  mapping = source_map.get(source_name)
+                  if "Proxmox Debian Repository" in origin:
+                      repository_family = "proxmox"
+                  elif "Debian" in origin:
+                      repository_family = "debian"
+                  else:
+                      repository_family = "other"
                   selected.append({
                       "package": package,
                       "version": version,
+                      "architecture": package_arch,
+                      "repository_origin": origin,
+                      "repository_family": repository_family,
                       "source_package": source_name,
                       "source_version": source_version,
+                      "source_mapping": ({
+                          "repository": mapping.get("repository"),
+                          "url": mapping.get("url"),
+                          "subdirectory": mapping.get("subdirectory"),
+                          "mapping_status": mapping.get("mapping_status"),
+                          "index_max_source_version": mapping.get("index_max_source_version"),
+                          "version_changelog_commit": mapping.get("version_changelog_commit"),
+                          "version_changelog_path": mapping.get("version_changelog_path"),
+                          "version_match": (
+                              mapping.get("index_max_source_version") == source_version
+                              if mapping.get("index_max_source_version") else None
+                          ),
+                      } if mapping else None),
                   })
               if not selected:
                   raise SystemExit(f"APT simulation contained no Inst records: {path}")
               return selected
+
+          def summarize_sources(rows):
+              grouped = {}
+              for row in rows:
+                  key = (
+                      row["repository_family"],
+                      row["source_package"],
+                      row["source_version"],
+                  )
+                  item = grouped.setdefault(key, {
+                      "repository_family": row["repository_family"],
+                      "source_package": row["source_package"],
+                      "source_version": row["source_version"],
+                      "binary_packages": [],
+                      "source_mapping": row["source_mapping"],
+                  })
+                  item["binary_packages"].append(row["package"])
+              return [
+                  {**item, "binary_packages": sorted(set(item["binary_packages"]))}
+                  for _, item in sorted(grouped.items())
+              ]
 
           result = {
               "architecture": "arm64",
@@ -193,9 +244,55 @@ jobs:
                   "with_recommends": parse_plan(root / "recommended-plan.txt"),
               },
           }
+          result["source_map_sha256"] = hashlib.sha256(source_map_bytes).hexdigest()
+          result["source_summary"] = {}
           for name, rows in result["plans"].items():
-              sources = {(r["source_package"], r["source_version"]) for r in rows}
-              print(f"{name}: {len(rows)} binary packages; {len(sources)} source/version pairs")
+              source_rows = summarize_sources(rows)
+              proxmox_sources = [
+                  row for row in source_rows
+                  if row["repository_family"] == "proxmox"
+              ]
+              mapped = [row for row in proxmox_sources if row["source_mapping"]]
+              unmapped = [
+                  row["source_package"] for row in proxmox_sources
+                  if not row["source_mapping"]
+              ]
+              mismatched = [
+                  row["source_package"] for row in mapped
+                  if row["source_mapping"]["version_match"] is False
+              ]
+              result["source_summary"][name] = {
+                  "binary_package_count": len(rows),
+                  "source_version_pair_count": len(source_rows),
+                  "proxmox_binary_package_count": sum(
+                      row["repository_family"] == "proxmox" for row in rows
+                  ),
+                  "proxmox_source_version_pair_count": len(proxmox_sources),
+                  "mapped_proxmox_source_count": len(mapped),
+                  "unmapped_proxmox_sources": sorted(set(unmapped)),
+                  "proxmox_source_version_mismatches": sorted(set(mismatched)),
+                  "proxmox_sources": proxmox_sources,
+              }
+              print(
+                  f"{name}: {len(rows)} binaries, "
+                  f"{result['source_summary'][name]['proxmox_binary_package_count']} "
+                  f"from Proxmox; {len(proxmox_sources)} Proxmox source/version pairs"
+              )
+              print(f"  source mappings: {len(mapped)} mapped, {len(set(unmapped))} unmapped")
+              if unmapped:
+                  print("  unmapped: " + ", ".join(sorted(set(unmapped))))
+              if mismatched:
+                  print("  source-version mismatches: " + ", ".join(sorted(set(mismatched))))
+          recommended = result["source_summary"]["with_recommends"]
+          kernel_sources = [
+              row["source_package"] for row in recommended["proxmox_sources"]
+              if row["source_package"].startswith("proxmox-kernel")
+          ]
+          if kernel_sources:
+              print(
+                  "WARNING: the with-Recommends plan pulls Proxmox host-kernel "
+                  "packages; do not use it for the Armbian-kernel image profile."
+              )
           (root / "apt-resolution.json").write_text(
               json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8"
           )
