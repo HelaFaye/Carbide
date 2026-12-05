@@ -429,3 +429,18 @@ The mobile UI is deliberately a separate artifact. Its exact package source Buil
 The exact `proxmox-i18n 3.12.1` commit contains nine submodule gitlinks. The dashboard build plan records all nine paths and exact commit SHAs; the external clone helper now recursively clones and validates the `proxmox-i18n` submodules as well as the nested QEMU source. Relative `.gitmodules` URLs are recorded verbatim and must resolve against the exact clone origin; the cloned origin and each submodule remote/commit are captured in the workspace manifest.
 
 After ARM64 source package builds, use `scripts/audit-proxmox-dashboard-debs.py` to verify exact package name/version/architecture, generated JS/WASM/CSS/help assets, and output hashes for the classic dashboard, console backends and mobile UI. The build `.dsc`, `.buildinfo`, `.changes`, source archives, toolchain manifest and logs remain mandatory separate provenance. No dashboard package has been compiled yet; source closure and actual builds remain open.
+
+
+## 2026-12-05 — exact package-revision build worktrees
+
+The root source workspace is for full-history inspection only. Building from a repository's default branch, or using the default branch's initialized submodules, would risk compiling source different from the authenticated package version.
+
+`scripts/prepare-proxmox-build-worktrees.py` now creates a separate detached worktree for every mapped source package/version at the exact commit identified by the authenticated source plan. It checks origin, clean inspection checkout, commit availability, changelog header, Debian Source identity and package subdirectory. It then initializes and verifies the recursive gitlinks at that selected commit. It never checks out, resets or edits the inspection clone. Existing build worktrees are accepted only when they are linked to the expected clone and already at the exact selected commit.
+
+Sequence after the retained source-build-plan artifact is available:
+1. Clone the 48 root candidate repositories into an external full-history inspection workspace.
+2. Run `scripts/prepare-proxmox-build-worktrees.py` into a separate external build-worktree workspace. Review the generated manifest; all 46 mapped source candidates should have exact detached worktrees, while six unresolved candidates remain blockers. Some exact source commits/submodule URLs may still fail to fetch and must remain failed, not be replaced with a default-branch snapshot.
+3. Run the read-only Build-Depends inventory over the exact package commits in the inspection clones.
+4. Use the selected detached worktrees, including their exact recursive submodules, as build inputs when solving the complete Build-Depends graph and invoking each repository's source-specific `make dsc` / `make deb` packaging targets.
+
+This is source preparation only; no PVE .deb has been built. Dashboard classic/mobile targets remain separately tracked in `config/proxmox-dashboard-build-plan.json` and must use the exact pve-manager, PWT, pve-docs, i18n, terminal/VNC and Rust/WASM source worktrees, not default branch checkouts.
