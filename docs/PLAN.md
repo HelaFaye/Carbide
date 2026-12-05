@@ -202,8 +202,8 @@ See [PROXMOX-SOURCES.md](PROXMOX-SOURCES.md) and
 [config/proxmox-source-repository-map.json](../config/proxmox-source-repository-map.json)
 for the 39 candidate upstream checkouts (32 GitHub candidates plus seven
 official Proxmox Git-service repositories), 40 Debian Source-to-Git mappings,
-39 exact signed-version/changelog-commit matches, one unresolved canonical
-Git-service commit match, discovery SHAs, exclusions and remaining source gaps.
+40 exact signed-version/changelog-commit matches, no unresolved canonical
+Git-service commit matches, discovery SHAs, exclusions and remaining source gaps.
 
 Ordered work:
 1. Run `scripts/inventory-proxmox-package-index.py` with the installed Proxmox
@@ -247,8 +247,9 @@ or modify them. `pve-qemu` is cloned with its nested `mirror_qemu` submodule.
 The clone list deliberately excludes the stale public GitHub `proxmox-backup`
 mirror and instead uses the canonical Git-service URL. The `pve-xtermjs`
 checkout contains both `xterm.js/` and `termproxy/`; `proxmox-perl-rs`
-contains `common/pkg/` and `pve-rs/`. Exact changelog commits remain pending
-for `novnc-pve`, `proxmox-mini-journalreader`, and `rust-proxmox-backup`.
+contains `common/pkg/` and `pve-rs/`. Exact changelog commits are recorded for
+all three Git-service-only package families; no exact tag points to those
+three commits, so retain immutable commit SHAs and the changelog evidence.
 
 
 ## 2026-12-04 — live Proxmox Trixie source-version reconciliation
@@ -268,16 +269,15 @@ Verified index hashes:
 - InRelease: `435359365fb8eb22d94226c1d30157ab93a0ddc5b546554994eb35aed561e3a9`
 - Packages.gz: `152d478ad657dbef9eb9b61bc6764c513800681768f5eec09fe57747e9bbf667`
 
-The source map now covers 40 package names; 39 entries carry the highest
-source version from this index, the exact immutable Git commit whose Debian
+The source map now covers 40 package names; all 40 have the highest source
+version from this index, the exact immutable Git commit whose Debian
 changelog begins with that source/version, and the matching changelog path
 and line. The no-Recommends APT install plan selects 52 distinct Proxmox
-Source names: 37 are mapped (36 with exact matching commits and one canonical
-Git-service repository awaiting exact commit verification), while 15 selected
-Source names remain unmapped. The pending source is
-`rust-proxmox-backup 4.2.14-1`. Exact canonical matches are recorded for
-`novnc-pve 1.7.0-3` and `proxmox-mini-journalreader 1.7`; neither commit has
-an exact tag pointing to it. The snapshot's highest
+Source names: 37 are mapped and all 37 have exact matching commits. Fifteen
+selected Source names remain unmapped pending Debian Vcs/packaging review.
+The canonical matches include `novnc-pve 1.7.0-3`,
+`proxmox-mini-journalreader 1.7`, and `rust-proxmox-backup 4.2.14-1`; none
+has an exact tag pointing to its matched commit. The snapshot's highest
 versions include `pve-manager 9.3.1` and `proxmox-ve 9.3.0`, invalidating
 the old 9.2-only target assumption.
 
@@ -306,18 +306,17 @@ build-system guidance, dependency solving and source build tests remain gates.
 The current upstream clone plan is 39 checkouts: 32 GitHub repositories and
 seven canonical Proxmox Git-service repositories. The additional official
 sources are corosync-pve, kronosnet, proxmox-perl-rs and proxmox-backup,
-alongside pve-xtermjs, novnc-pve and proxmox-mini-journalreader. The latter
-three source families have exact version/commit work still pending; for
+alongside pve-xtermjs, novnc-pve and proxmox-mini-journalreader. All three Git-service-only source families now have exact changelog-matched
+commits recorded; none has an exact tag pointing to the matched commit. For
 proxmox-backup the public GitHub mirror is stale, so the clone plan uses the
-canonical Git-service URL.
+canonical Git-service URL and retains the canonical immutable commit SHA.
 
-The source map contains 40 entries, 37 with exact changelog version/commit
+The source map contains 40 entries, all with exact changelog version/commit
 evidence. From the no-Recommends APT plan, 52 distinct Proxmox source-package
-names are selected. There are 37 map entries for those selected names: 34
-exact commit matches and three pending canonical Git-service commit matches.
-Fifteen selected source names remain unmapped and must be classified using
-their Debian packaging Vcs metadata before deciding whether to source-build
-them or consume the signed binary package.
+names are selected. There are 37 map entries for those selected names, and
+all 37 have exact commit matches. Fifteen selected source names remain
+unmapped and must be classified using Debian Vcs and packaging metadata
+before deciding whether to source-build them or consume signed binary packages.
 
 APT resolved the selected ARM64 packages from Debian Trixie main/contrib/
 non-free-firmware, Trixie updates, Trixie security, and the authenticated
@@ -328,3 +327,20 @@ family. Because Carbide retains the Armbian kernel, the default-Recommends
 plan is diagnostic only; the no-Recommends plan is the candidate profile.
 The retained plans are simulations, not package installs and not source
 Build-Depends solves.
+
+
+### Canonical Git-service source matches
+
+The workflow found the signed-version changelog headers at these canonical
+Proxmox commits:
+- `novnc-pve 1.7.0-3`: `25ef2ee4a26e6aa2c1c91e7b644c7297cc17894a`
+- `proxmox-mini-journalreader 1.7`: `a5dca1a3044226df598b24aaec73f3fc707f4302`
+- `rust-proxmox-backup 4.2.14-1`: `b6aa2aa4f45c9bc5aa25b5239604e258bf0ab4cb`
+
+None has an exact tag pointing at its commit. The source map now has 40
+entries with 40 exact changelog commit matches. Of the 52 Proxmox source names
+selected by the no-Recommends APT simulation, 37 are mapped and all 37 have
+exact commits; the other 15 remain unmapped pending Debian Vcs/packaging
+provenance classification. This finishes source version-to-commit matching
+for the currently mapped install-profile sources, not source diff review,
+build-Depends resolution, package builds or hardware qualification.
