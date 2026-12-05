@@ -299,6 +299,74 @@ jobs:
               json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8"
           )
           PY
+      - name: Match canonical Proxmox Git-service source commits
+        shell: bash
+        run: |
+          python3 - "$RUNNER_TEMP/proxmox-git-service" <<'PY'
+          import json
+          from pathlib import Path
+          import re
+          import subprocess
+          import sys
+
+          root = Path(sys.argv[1])
+          root.mkdir(parents=True, exist_ok=True)
+          sources = [
+              {
+                  "source_package": "novnc-pve",
+                  "version": "1.7.0-3",
+                  "url": "https://git.proxmox.com/git/novnc-pve.git",
+              },
+              {
+                  "source_package": "proxmox-mini-journalreader",
+                  "version": "1.7",
+                  "url": "https://git.proxmox.com/git/proxmox-mini-journalreader.git",
+              },
+          ]
+          result = {"repositories": [], "all_matches_found": True}
+          for source in sources:
+              checkout = root / source["source_package"]
+              subprocess.run(
+                  ["git", "clone", "--quiet", "--filter=blob:none", source["url"], str(checkout)],
+                  check=True,
+              )
+              history = subprocess.run(
+                  ["git", "-C", str(checkout), "log", "--all", "--format=%H", "--", "debian/changelog"],
+                  check=True, capture_output=True, text=True,
+              ).stdout.splitlines()
+              prefix = f"{source['source_package']} ({source['version']}) "
+              matches = []
+              for commit in history:
+                  content = subprocess.run(
+                      ["git", "-C", str(checkout), "show", f"{commit}:debian/changelog"],
+                      check=False, capture_output=True, text=True,
+                  )
+                  if content.returncode:
+                      continue
+                  first_line = content.stdout.splitlines()[0] if content.stdout.splitlines() else ""
+                  if first_line.startswith(prefix):
+                      exact_tags = subprocess.run(
+                          ["git", "-C", str(checkout), "tag", "--points-at", commit],
+                          check=True, capture_output=True, text=True,
+                      ).stdout.splitlines()
+                      matches.append({
+                          "commit": commit,
+                          "changelog_path": "debian/changelog",
+                          "changelog_line": first_line,
+                          "exact_tags": exact_tags,
+                      })
+              if not matches:
+                  result["all_matches_found"] = False
+              result["repositories"].append({
+                  **source,
+                  "history_commit_count": len(history),
+                  "matches": matches,
+                  "matched": bool(matches),
+              })
+          output = root / "git-service-source-matches.json"
+          output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          print(json.dumps(result, indent=2))
+          PY
       - name: Retain authenticated repository snapshot
         uses: actions/upload-artifact@v4
         with:
@@ -312,5 +380,6 @@ jobs:
             ${{ runner.temp }}/proxmox-apt/update.log
             ${{ runner.temp }}/proxmox-apt/core-plan.txt
             ${{ runner.temp }}/proxmox-apt/recommended-plan.txt
+            ${{ runner.temp }}/proxmox-git-service/git-service-source-matches.json
           if-no-files-found: error
           retention-days: 30
