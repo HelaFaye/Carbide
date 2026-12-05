@@ -10,6 +10,7 @@ on:
       - config/proxmox-source-repository-map.json
       - scripts/inventory-proxmox-package-index.py
       - scripts/plan-proxmox-source-builds.py
+      - scripts/probe-proxmox-source-binaries.py
   workflow_dispatch:
 
 permissions:
@@ -300,6 +301,17 @@ jobs:
               json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8"
           )
           PY
+      - name: Extract provenance from signed Proxmox source-package binaries
+        shell: bash
+        run: |
+          python3 scripts/probe-proxmox-source-binaries.py \
+            --signed-inventory "$RUNNER_TEMP/proxmox-index/proxmox-pve-trixie-arm64-package-source-inventory.json" \
+            --apt-resolution "$RUNNER_TEMP/proxmox-apt/apt-resolution.json" \
+            --scratch-root "$RUNNER_TEMP/proxmox-unmapped-source-evidence" \
+            --output "$RUNNER_TEMP/proxmox-unmapped-source-evidence.json" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "The verified .deb files were inspected only for embedded source-provenance documentation; they were not installed or used as build inputs." >> "$GITHUB_STEP_SUMMARY"
       - name: Match canonical Proxmox Git-service source commits
         shell: bash
         run: |
@@ -651,5 +663,6 @@ jobs:
             ${{ runner.temp }}/proxmox-source-tags.json
             ${{ runner.temp }}/proxmox-source-probes.json
             ${{ runner.temp }}/proxmox-source-build-plan.json
+            ${{ runner.temp }}/proxmox-unmapped-source-evidence.json
           if-no-files-found: error
           retention-days: 30
