@@ -184,8 +184,8 @@ commits. Neither commit has a tag pointing to it. Retain the immutable commit
 SHA plus changelog line as the provenance evidence; do not invent a tag or
 claim full source-diff/build review is complete.
 
-The clone helper now includes **32 GitHub repositories plus sixteen canonical
-Proxmox Git-service repositories, 48 candidate checkouts total**. The `pve-xtermjs`
+The clone helper now includes **32 GitHub repositories plus eighteen canonical
+Proxmox Git-service repositories, 50 candidate checkouts total**. The `pve-xtermjs`
 checkout exposes both source package layouts in its manifest:
 `xterm.js/` and `termproxy/`. The `proxmox-perl-rs` checkout exposes both
 `common/pkg/` and `pve-rs/` package layouts. The canonical Proxmox Backup
@@ -519,8 +519,9 @@ The six unresolved Source names and probe results are:
 
 These six remain source-build blockers, not permission to fall back to the published Proxmox `.deb` files. The probe statuses are discovery evidence only; a reachable Git URL is not an approved source pin.
 
-The clone helper now plans **48 unique upstream checkouts**: 32 GitHub
-repositories plus 16 canonical Proxmox Git-service repositories. The nine
+The clone helper now plans **50 unique upstream checkouts**: 32 GitHub
+repositories plus 18 canonical Proxmox Git-service repositories, including the
+build-only `proxmox-biome` and `proxmox-wasm-builder` tool repositories. The nine
 new Git-service checkouts are `apparmor`, `fonts-font-logos`,
 `ifupdown2`, `extjs`, `libjs-qrcodejs`, `proxmox-acme`,
 `librados2-perl`, `lxcfs`, and `smartmontools`. This is an inspection
@@ -684,7 +685,7 @@ A full-history inspection clone at its default branch is not itself a reproducib
 
 `scripts/prepare-proxmox-build-worktrees.py` now creates a detached worktree per mapped Proxmox source package/version under a separate build workspace. It validates the inspection clone's canonical origin and clean state, verifies the exact commit object and changelog header, verifies the Debian `Source` field at the selected commit, then creates a detached worktree at that exact SHA. It initializes the exact commit's recursive submodules and verifies every submodule's gitlink SHA, checked-out HEAD, origin and cleanliness. The inspection clone's current branch/working tree is not checked out, reset or modified. Existing build directories are only reused when they are already linked worktrees of the correct inspection clone at the exact expected commit; unrelated directories or mismatched revisions are rejected and left untouched.
 
-Use it after cloning the 48 root candidate repositories and obtaining the retained source-build plan:
+Use it after cloning the 50 root candidate repositories and obtaining the retained source-build plan:
 
 ```bash
 python3 scripts/clone-proxmox-sources.py \
