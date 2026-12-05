@@ -331,14 +331,15 @@ No HelaFaye mirrors are required.
 
 ### Local clone workspace
 
-The tool `scripts/clone-proxmox-sources.py` now handles 36 checkouts:
-33 provisional GitHub candidates plus three official Proxmox Git-service
-sources. It preserves full history and upstream `origin`, and records exact
-commits in a manifest. It recursively initializes `pve-qemu`'s `qemu`
-submodule from `proxmox/mirror_qemu`. The added Git-service URLs are
-`novnc-pve.git`, `proxmox-mini-journalreader.git`, and
-`proxmox.git`; the package `proxmox-termproxy` maps provisionally to
-`proxmox/termproxy/`. The stale public `proxmox-backup` mirror and
+The tool `scripts/clone-proxmox-sources.py` now handles 35 checkouts:
+32 GitHub candidates plus three official Proxmox Git-service sources. It
+preserves full history and upstream `origin`, records exact commits in a
+manifest, and recursively initializes `pve-qemu`'s `qemu` submodule from
+`proxmox/mirror_qemu`. The three Git-service URLs are
+`pve-xtermjs.git`, `novnc-pve.git`, and
+`proxmox-mini-journalreader.git`. The `pve-xtermjs` checkout contains both
+the `xterm.js/` frontend package and the `termproxy/` source package. The
+stale public `proxmox-backup` mirror and
 `proxmox-yew-widget-toolkit-assets` are excluded pending source/version review.
 
 Run from the Carbide checkout on the workstation, using a directory on the
@@ -367,8 +368,11 @@ Proxmox Sources index from this feed.
 The new script is `scripts/inventory-proxmox-package-index.py`. It verifies
 the InRelease signature with the installed archive keyring, verifies the
 ARM64 Packages.gz digest/size against the signed Release file, and writes a
-source-package/version inventory without claiming that it contains source
-archives or VCS URLs.
+source-package/version inventory enriched from
+`config/proxmox-source-repository-map.json`. The map records source package
+names, candidate Git URLs, nested package directories and provenance blobs;
+unmapped source packages remain explicitly labelled. The report includes the
+map's SHA-256 so the mapping revision is traceable.
 
 Run it from the Carbide checkout with the official Proxmox keyring:
 
@@ -386,14 +390,15 @@ https://github.com/proxmox/pve-docs/blob/master/pve-package-repos.adoc
 
 1. Generate and retain the signed ARM64 package-index snapshot using the new
    inventory script. Record its Release date and both SHA-256 values.
-2. Clone the 36 provisional source checkouts into the external workspace with
+2. Clone the 35 provisional source checkouts into the external workspace with
    `scripts/clone-proxmox-sources.py`; review the exact-commit manifest and
    keep all source checkouts outside Carbide.
 3. Match each binary Source package/version to its upstream Git repository,
-   Debian changelog, tag and commit. The three non-GitHub repository mappings
-   are now candidates in the clone tool; verify the `termproxy/` subdirectory
-   and exact source versions. Resolve Proxmox Backup client from a current
-   source rather than its stale public GitHub mirror.
+   Debian changelog, tag and commit. The `pve-xtermjs` source has separately
+   packaged `xterm.js/` and `termproxy/` subdirectories; compare their
+   changelog versions to the signed index. Resolve exact tags/commits for
+   `novnc-pve` and `proxmox-mini-journalreader`. Resolve Proxmox Backup
+   client from a current source rather than its stale public GitHub mirror.
 4. Generate the single-node package dependency DAG and immutable source/build
    manifest from the selected profile. Do not combine unrelated latest branch
    heads or treat binary Source fields as VCS provenance.
