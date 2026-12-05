@@ -808,3 +808,43 @@ No Proxmox package has been built from source yet. No source checkout workspace 
 - Updated the source procedure to distinguish full-history inspection clones from exact-version build worktrees. This matters for `proxmox-i18n` (nine gitlinks) and `pve-qemu` (nested QEMU): submodules at a default branch commit must not be used to build an older signed package source version.
 
 This tool is implemented and CI coverage is pending. It has not been run against the real 48-repository source workspace because that external workspace does not exist in this environment. No Proxmox source package or dashboard package has been compiled.
+
+
+## 2026-12-05 — dashboard build-only package boundary
+
+Reviewed the exact pinned upstream Debian controls before finalizing the
+classic-dashboard install set:
+
+- `proxmox-widget-toolkit-dev` is described upstream as development utilities
+  and is a Build-Depends of `pve-docs`; the runtime dashboard uses
+  `proxmox-widget-toolkit`. The dev package remains a source-built output for
+  the isolated build environment but is not installed into the target image.
+- `pve-doc-generator` is a build helper. `pve-manager` uses
+  `/usr/bin/asciidoc-pve` while generating `OnlineHelpInfo.js` during its
+  package install phase; the generated JavaScript is shipped in the
+  `pve-manager` package. The generator is therefore not a target runtime
+  dependency and is not installed by default.
+- Confirmed these facts against exact source revisions:
+  `proxmox-widget-toolkit` `9aa9f1f9d0541dd4aafe0196e3beeaafb30ff037`,
+  `pve-docs` `fd588bc4d0273d6b1ea387254c6522acac433e11`, and
+  `pve-manager` `4cbab754a7da645d3da52ceb5f5276f03d38a126`.
+
+Updated `config/proxmox-dashboard-build-plan.json` to set
+`image_install: false` for both build helpers and record why. Updated
+`tests/test_proxmox_dashboard_build_plan.py` to enforce that the development
+and docs-generator packages stay out of the runtime image while the actual
+widget toolkit, docs and manager packages remain installable. Updated the
+integration plan with the corrected boundary and next gate.
+
+The mobile build still has two explicit Proxmox-owned build-tool blockers:
+`proxmox-biome` and `proxmox-wasm-builder`. Their binary versions seen in the
+devel index are discovery evidence only; exact signed source-version,
+changelog commit and Build-Depends closure must be verified before they can
+enter the immutable build plan. The current source snapshot workflow now
+attempts this provenance resolution without downloading or installing their
+binary packages.
+
+No Proxmox or dashboard .deb was built. The latest exact-head Carbide CI
+workflow was running when this update was made; verify its final result before
+claiming the new assertions passed. The authenticated snapshot/source audit
+and source-build readiness remain distinct from an actual ARM64 package build.
