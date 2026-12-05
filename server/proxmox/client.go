@@ -19,8 +19,8 @@ import (
 	"os"
 	"path"
 	"regexp"
-	"strings"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -106,11 +106,6 @@ type Client struct {
 	base   *url.URL
 	token  string
 	http   *http.Client
-}
-
-type apiEnvelope[T any] struct {
-	Data  T      `json:"data"`
-	Errors any   `json:"errors"`
 }
 
 type Version struct {
