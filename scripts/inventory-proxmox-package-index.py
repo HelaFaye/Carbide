@@ -486,7 +486,7 @@ def render_markdown(report: dict[str, object]) -> str:
         "",
         f"- Generated: {report['generated_at']}",
         f"- Repository: {report['repository']}",
-        f"- Suite/component: {report['suite']} / {report['component']}",
+        f"- Suite/codename/component: {report['suite']} / {report.get('codename', report['suite'])} / {report['component']}",
         f"- Architecture: {report['architecture']} (including all)",
         f"- Signature verified: {report['signature_verified']}",
         f"- InRelease SHA-256: {report['inrelease_sha256']}",
@@ -574,6 +574,20 @@ def write_atomic(path: Path, data: bytes) -> None:
     temporary.replace(path)
 
 
+def validate_release_codename(release: dict[str, str], expected_codename: str) -> None:
+    """Validate the distribution codename independently of its moving suite alias."""
+    codename = release.get("Codename")
+    suite = release.get("Suite")
+    if codename != expected_codename:
+        raise InventoryError(
+            f"expected Release Codename {expected_codename!r}, received {codename!r}"
+        )
+    if suite and suite not in {expected_codename, "stable"}:
+        raise InventoryError(
+            f"unexpected Release Suite {suite!r} for {expected_codename!r}"
+        )
+
+
 def build_inventory(*, keyring: Path, output_dir: Path,
                     source_map_path: Path = REPO_ROOT / "config/proxmox-source-repository-map.json",
                     inrelease_url: str = DEFAULT_INRELEASE_URL,
@@ -601,9 +615,9 @@ def build_inventory(*, keyring: Path, output_dir: Path,
     if len(release_records) != 1:
         raise InventoryError("InRelease must contain exactly one Release stanza")
     release = release_records[0]
-    suite = release.get("Suite") or release.get("Codename")
-    if suite != "trixie":
-        raise InventoryError(f"expected Trixie metadata, received {suite!r}")
+    suite = release.get("Suite")
+    codename = release.get("Codename")
+    validate_release_codename(release, "trixie")
     if component not in release.get("Components", "").split():
         raise InventoryError(f"component missing from Release: {component}")
     if architecture not in release.get("Architectures", "").split():
@@ -627,7 +641,8 @@ def build_inventory(*, keyring: Path, output_dir: Path,
         "schema_version": 1,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "repository": base_url,
-        "suite": suite,
+        "suite": suite or codename,
+        "codename": codename,
         "component": component,
         "architecture": architecture,
         "release_date": release.get("Date"),
