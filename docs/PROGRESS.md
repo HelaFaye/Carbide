@@ -503,3 +503,31 @@ This verifies the offline parser, manifest and renderer logic; the signed
 online repository retrieval/signature path has not been run here because no
 local Proxmox keyring or network-enabled workstation output is available in
 this execution environment.
+
+
+## 2026-12-04 — exact-head validation of Proxmox package closure
+
+The Proxmox package inventory/dependency-closure implementation passed the
+full Carbide PR CI workflow on exact branch head
+`42ab3e456b7907699835a3da77be56cde564e540`:
+[GitHub Actions run 47486792519](https://github.com/HelaFaye/Carbide/actions/runs/47486792519).
+
+All steps passed:
+- Go unit and race tests, plus `go vet`;
+- OmniCortex linked-host credential tests;
+- systemd identity/filesystem layout tests;
+- release-driven source-pin policy tests;
+- Proxmox clone inventory unit tests and dry-run CLI;
+- Proxmox signed-index inventory/parser tests and CLI-help smoke test;
+- pinned/standalone MI50 image adapter tests;
+- static Linux ARM64 gateway cross-build.
+
+The workflow's success validates the offline parser, clone-plan behavior and
+ARM64 gateway artifact. It does not attest to a live Proxmox InRelease
+signature/index fetch, any Proxmox source clone, a PVE .deb build, Trixie image
+assembly, or physical Orange Pi/MI50 runtime qualification.
+
+Current PR #1 remains open and draft, with mergeable=true. Exact head and PR
+head both match the CI-tested SHA above. The 35-source clone workspace and
+signed package inventory are still discovery/provenance tooling; the source
+version pins, APT-resolved install/build graph, and package builds remain open.
