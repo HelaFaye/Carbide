@@ -66,6 +66,16 @@ def source_url(name: str) -> str:
     return f"https://github.com/proxmox/{name}.git"
 
 
+def validate_workspace(destination: Path) -> Path:
+    workspace = destination.expanduser().resolve()
+    carbide_root = Path(__file__).resolve().parents[1]
+    if workspace == carbide_root or carbide_root in workspace.parents:
+        raise CloneError(
+            "Proxmox source clones must live outside the Carbide Git working tree"
+        )
+    return workspace
+
+
 def canonical_git_url(url: str) -> str:
     value = url.strip()
     if value.startswith("git@github.com:"):
@@ -238,7 +248,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    workspace = args.destination.expanduser().resolve()
+    try:
+        workspace = validate_workspace(args.destination)
+    except CloneError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
     selected = args.repos or list(SOURCE_REPOSITORIES)
 
     if args.dry_run:
