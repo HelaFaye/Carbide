@@ -234,12 +234,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="directory on a large local volume; clones are created beneath it",
     )
     parser.add_argument(
-        "--repos",
-        nargs="+",
-        choices=SOURCE_REPOSITORIES,
-        help="optional subset; defaults to all 33 inventory candidates",
-    )
-    parser.add_argument(
         "--dry-run", action="store_true",
         help="show clone destinations without creating or modifying anything",
     )
@@ -253,7 +247,7 @@ def main(argv: list[str] | None = None) -> int:
     except CloneError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
-    selected = args.repos or list(SOURCE_REPOSITORIES)
+    selected = list(SOURCE_REPOSITORIES)
 
     if args.dry_run:
         print(f"Workspace: {workspace}")
