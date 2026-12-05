@@ -685,3 +685,39 @@ The new planner `scripts/plan-proxmox-source-builds.py` creates a machine-readab
 7. Publish only the reviewed source-built Proxmox outputs to a local signed/versioned APT repository; then integrate into the Armbian rootfs and perform the image/rootfs audit.
 
 **No Proxmox source package has been built yet.** No external source workspace has been created in this environment, no complete Build-Depends solve/DAG exists, no ARM64 Proxmox .deb has been produced, and no Trixie image or physical Orange Pi/MI50 test has been completed.
+
+
+## 2026-12-05 — dashboard compilation handoff
+
+The user explicitly requires compiling the Proxmox dashboard as part of preparing the planned package set. This is now a first-class build target, described in `config/proxmox-dashboard-build-plan.json`.
+
+### Dashboard scopes
+
+1. **Classic ExtJS web UI:** source-build `pve-manager`, `proxmox-widget-toolkit`, `pve-docs` / `pve-doc-generator`, `proxmox-i18n` / `pve-i18n`, `libjs-extjs`, `libjs-qrcodejs`, `fonts-font-logos`, `novnc-pve`, `pve-xtermjs` and `proxmox-termproxy`.
+2. **Browser consoles:** also source-build `spiceterm` and `vncterm`; these are runtime backends, not frontend JS assets.
+3. **Mobile UI:** source-build `pve-yew-mobile-gui 0.8.0` and `pve-yew-mobile-i18n 3.12.1`. The PWA needs a distinct Rust/WASM dependency solve.
+
+### Build facts from exact source revisions
+
+- `proxmox-widget-toolkit 5.2.23` `src/Makefile` compiles `proxmoxlib.js`, its minified form and CSS/themes. It is a prerequisite of both the docs generator and pve-manager.
+- `pve-docs 9.3.1` produces `pve-doc-generator` and `/usr/bin/asciidoc-pve`; it Build-Depends on `proxmox-widget-toolkit-dev`.
+- `pve-manager 9.3.1` `www/manager6/Makefile` consumes the installed widget library and `asciidoc-pve scan-extjs`, generates `OnlineHelpInfo.js`, and concatenates the JS source files into `pvemanagerlib.js` at its install phase. `www/Makefile all` is empty; do not count `make -C www all` as a dashboard build.
+- `pve-yew-mobile-gui 0.8.0` uses `proxmox-wasm-builder`, then esbuild, and rust-grass. The .deb must include its JS bundle, WASM file and mobile CSS.
+- The `proxmox-i18n 3.12.1` commit has nine exact gitlink submodules. The dashboard plan records all nine paths/SHAs and raw `.gitmodules` URL declarations. Relative URLs must be resolved using the actual `proxmox-i18n` clone origin, and the actual submodule remotes must be retained in the clone manifest.
+
+### Build and acceptance
+
+The classic package build DAG starts with widget toolkit, then pve-docs, then pve-manager. Vendor assets, translations and noVNC/xterm packages are also source-built at their manifest pins. `pve-yew-mobile-gui` is a separate Rust/wasm build target; add all extra crate/source providers required by its Build-Depends to the full source-build graph before running it.
+
+After package builds, run:
+
+```bash
+python3 scripts/audit-proxmox-dashboard-debs.py \
+  --artifact-dir /path/to/carbide-proxmox-debs \
+  --target all \
+  --output /path/to/proxmox-dashboard-audit.json
+```
+
+It validates package name, version and architecture, checks mandatory generated JS/WASM/CSS/help assets and records hashes. It does not establish source provenance; also retain .dsc, source archives, .buildinfo, .changes, source commit/submodule manifest, toolchain inputs and logs.
+
+**Not done:** no classic dashboard .deb or mobile PWA .deb has been compiled, no browser smoke test has run, and no PVE package build has been performed. The next milestone is to clone the 48 root source candidates (including recursive i18n inputs), run the exact Build-Depends inventory, close the extra mobile Rust/wasm source dependency graph, and then build the dashboard packages in the documented order in isolated ARM64 Trixie roots.
