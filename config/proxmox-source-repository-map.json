@@ -274,7 +274,12 @@
       "url": "https://github.com/proxmox/proxmox-yew-widget-toolkit.git",
       "upstream_discovery_commit": "e4af828ec21e19c639739367ad0a0a8bf48143b8",
       "debian_control_blob": "54ab2199aee2089da15716c77f81347d36c10feb",
-      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+      "mapping_status": "repository and source layout verified; signed index source version and changelog line matched at exact commit; Git tag and full build-diff review pending",
+      "index_max_source_version": "0.8.28",
+      "version_changelog_commit": "e4af828ec21e19c639739367ad0a0a8bf48143b8",
+      "version_changelog_path": "debian/changelog",
+      "version_changelog_line": "rust-pwt (0.8.28) trixie; urgency=medium",
+      "version_match_status": "exact source name/version line verified at immutable Git commit against signed 2026-12-04 Trixie index"
     },
     "proxmox-firewall": {
       "repository": "proxmox-firewall",
@@ -317,7 +322,12 @@
       "url": "https://github.com/proxmox/pxar.git",
       "upstream_discovery_commit": "091a8a382d0d6fc71025351fb35c51b1f3b0074d",
       "debian_control_blob": "bf24900181729641cf0357a0ed43b51901fb55af",
-      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+      "mapping_status": "repository and source layout verified; signed index source version and changelog line matched at exact commit; Git tag and full build-diff review pending",
+      "index_max_source_version": "1.0.1-1",
+      "version_changelog_commit": "091a8a382d0d6fc71025351fb35c51b1f3b0074d",
+      "version_changelog_path": "debian/changelog",
+      "version_changelog_line": "rust-pxar (1.0.1-1) trixie; urgency=medium",
+      "version_match_status": "exact source name/version line verified at immutable Git commit against signed 2026-12-04 Trixie index"
     },
     "rust-proxmox-websocket-tunnel": {
       "repository": "proxmox-websocket-tunnel",
