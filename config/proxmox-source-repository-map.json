@@ -401,7 +401,8 @@
       "version_changelog_path": "debian/changelog",
       "version_changelog_line": "corosync (3.2.0-pve1) trixie; urgency=medium",
       "version_match_status": "exact source name/version line verified at immutable Git commit against signed 2026-12-04 Trixie index",
-      "mapping_status": "repository and source layout verified; signed-index version and changelog line matched at immutable commit"
+      "mapping_status": "repository and source layout verified; signed-index version and changelog line matched at immutable commit",
+      "declared_vcs_git": "git://git.proxmox.com/git/corosync-pve"
     },
     "kronosnet": {
       "repository": "kronosnet",
@@ -412,7 +413,8 @@
       "version_changelog_path": "debian/changelog",
       "version_changelog_line": "kronosnet (1.36-pve1) trixie; urgency=medium",
       "version_match_status": "exact source name/version line verified at immutable Git commit against signed 2026-12-04 Trixie index",
-      "mapping_status": "repository and source layout verified; signed-index version and changelog line matched at immutable commit"
+      "mapping_status": "repository and source layout verified; signed-index version and changelog line matched at immutable commit",
+      "declared_vcs_git": "git://git.proxmox.com/git/kronosnet"
     },
     "libproxmox-rs-perl": {
       "repository": "proxmox-perl-rs",
@@ -424,7 +426,8 @@
       "version_changelog_line": "libproxmox-rs-perl (0.4.4) trixie; urgency=medium",
       "index_max_source_version": "0.4.4",
       "version_match_status": "exact source name/version line verified at immutable Git commit against signed 2026-12-04 Trixie index",
-      "mapping_status": "repository, source layout and signed-index version/changelog line verified at exact commit; full source diff and tag review pending"
+      "mapping_status": "repository, source layout and signed-index version/changelog line verified at exact commit; full source diff and tag review pending",
+      "declared_vcs_git": "git://git.proxmox.com/git/proxmox-perl-rs.git"
     },
     "libpve-rs-perl": {
       "repository": "proxmox-perl-rs",
@@ -436,7 +439,8 @@
       "version_changelog_path": "pve-rs/debian/changelog",
       "version_changelog_line": "libpve-rs-perl (0.16.8) trixie; urgency=medium",
       "version_match_status": "exact source name/version line verified at immutable Git commit against signed 2026-12-04 Trixie index",
-      "mapping_status": "repository and pve-rs subdirectory verified; signed-index version and changelog line matched at immutable commit"
+      "mapping_status": "repository and pve-rs subdirectory verified; signed-index version and changelog line matched at immutable commit",
+      "declared_vcs_git": "git://git.proxmox.com/git/proxmox-perl-rs.git"
     },
     "proxmox-firewall-data": {
       "repository": "proxmox-firewall",
@@ -460,6 +464,12 @@
       "version_changelog_line": "ceph (20.2.4-pve4) trixie; urgency=medium",
       "version_match_status": "exact source name/version line verified at immutable Git commit against signed 2026-12-04 Trixie index",
       "mapping_status": "repository and source layout verified; signed-index version and changelog line matched at immutable commit; upstream branch has since advanced to 21.2.0-pve2"
+    },
+    "rust-proxmox-backup": {
+      "repository": "proxmox-backup",
+      "url": "https://git.proxmox.com/git/proxmox-backup.git",
+      "observed_signed_index_version": "4.2.14-1",
+      "mapping_status": "canonical Proxmox Git-service candidate; public GitHub mirror changelog is stale; exact Trixie version changelog/commit must be reconciled from canonical clone"
     }
   },
   "version_reconciliation": {
@@ -476,8 +486,8 @@
     "source_package_version_count": 290,
     "unique_source_package_count": 80,
     "note": "index_max_source_version is the highest version present for each Debian Source identity by dpkg version comparison; it is not an APT solver-selected build lock",
-    "source_version_mapping_count": 38,
-    "source_version_verified_count": 36,
+    "source_version_mapping_count": 40,
+    "source_version_verified_count": 37,
     "git_service_version_match_pending": [
       "novnc-pve",
       "proxmox-mini-journalreader"
@@ -486,11 +496,12 @@
     "source_map_sha256_at_snapshot": "1014842e8427b329314f47117e8b88a943ae45e3a389f86bd14403698b01ec2a",
     "snapshot_workflow_run": 47487470891,
     "snapshot_artifact_id": 15918946856,
-    "no_recommends_proxmox_source_mapping_count": 36,
+    "no_recommends_proxmox_source_mapping_count": 37,
     "no_recommends_exact_changelog_match_count": 34,
     "no_recommends_git_service_match_pending": [
       "novnc-pve",
-      "proxmox-mini-journalreader"
+      "proxmox-mini-journalreader",
+      "rust-proxmox-backup"
     ],
     "no_recommends_proxmox_source_name_count": 52,
     "no_recommends_unmapped_source_names": [
@@ -507,7 +518,6 @@
       "lxcfs",
       "proxmox-enterprise-support-keyring",
       "rrdtool",
-      "rust-proxmox-backup",
       "smartmontools",
       "swtpm"
     ],
