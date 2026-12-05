@@ -89,10 +89,12 @@ python3 scripts/inventory-proxmox-package-index.py \
 The output files are
 `proxmox-pve-trixie-arm64-package-source-inventory.json` and
 `proxmox-pve-trixie-arm64-package-source-inventory.md`. The generated report
-is an index snapshot, not a build lock. It does not infer a source Git URL
-from the Source field. Resolve each source package/version to a canonical
-Proxmox VCS URL and exact tag/commit, then compare the checkout's Debian
-changelog and packaging metadata against that version.
+is an index snapshot, not a build lock. The Source field is not treated as a
+VCS URL: the generator joins it to the explicit
+`config/proxmox-source-repository-map.json` map and records the map file SHA-256.
+Unmapped names stay labelled `UNMAPPED`. For every mapped source package,
+resolve the signed-index version to an exact upstream tag/commit and compare
+the checkout's Debian changelog and packaging metadata before approving a pin.
 
 The no-subscription repository is explicitly described by Proxmox as suitable
 for testing/non-production and as less extensively validated than the
@@ -149,8 +151,8 @@ checkout exposes both source package layouts in its manifest:
 
 ## Rules for local source checkouts
 
-1. Clone upstream `proxmox/<name>` repositories directly. Keep upstream as
-   `origin`; do not create or require `HelaFaye` forks.
+1. Clone each source from its canonical upstream URL in this inventory. Keep
+   that upstream as `origin`; do not create or require `HelaFaye` forks.
 2. Keep these source working trees outside the Carbide repository. Carbide
    records the final, reviewed package source revisions in a separate
    immutable build manifest after release alignment.
@@ -338,9 +340,10 @@ binary-only.
 - No PVE source package has been built by Carbide.
 - The package list is not yet a closed dependency graph. The signed Proxmox
   binary index can identify source package versions but does not supply source
-  archives or VCS URLs. The xterm.js/termproxy mappings are established from
-  nested packaging metadata; novnc-pve and mini-journalreader still need exact
-  tag/commit and package-version verification.
+  archives or VCS URLs. The explicit map currently covers 30 Debian Source
+  names; the nested xterm.js/termproxy mappings are established from packaging
+  metadata, while novnc-pve and mini-journalreader still need exact tag/commit
+  and package-version verification.
 - No Trixie MI50 ROCm compatibility result exists.
 - No Orange Pi KVM/LXC, Proxmox UI/API, firewall, storage or MI50 runtime
   qualification exists.
