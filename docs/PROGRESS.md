@@ -1124,3 +1124,11 @@ The new read-only Proxmox API client initially caused exact-head CI [47520147255
 Exact-head Carbide CI [47520258691](https://github.com/HelaFaye/Carbide/actions/runs/47520258691) passed on branch head `40b37c5484ba4ec15030fff5f32ea9f44ff0b8a2` (PR merge checkout `baaaa74`). Go race tests, `go vet`, service/credential checks, dashboard source-plan and auditor tests, source worktree/Build-Depends/provenance tests, CLI smoke tests, image-adapter tests and ARM64 Linux cross-build all passed.
 
 **Build boundary:** this validates the source-plan and tooling paths only. No Proxmox source package, dashboard .deb, mobile WASM bundle, source-build DAG, signed local APT repository or PVE host image has been produced. The six runtime source origins remain blockers. No browser smoke test or physical PVE/RK3588/MI50 qualification has run.
+
+## 2026-12-05 — read-only Proxmox inventory command
+
+The separate Proxmox management adapter now includes a one-shot inventory command at server/cmd/carbide-proxmox-inventory. It runs outside the PVE host OS, refuses root, reads the PVE token secret from a protected file or systemd credential directory, and emits JSON inventory for version, nodes, QEMU guests, LXC guests and storage. Offline or partially unavailable nodes remain visible with per-node errors. The client and command expose no guest lifecycle, shell, file, console or arbitrary API proxy operations.
+
+Exact-head CI 47520528316 passed on code head 7fe5506ede3fb8d505adf1d9221882e33f527599. This includes Go race tests, go vet, all existing Python/systemd/source-plan tests, and ARM64 Linux cross-builds of both carbide-gateway and carbide-proxmox-inventory, followed by a compile of all Go packages.
+
+The inventory command has not yet been exercised against a live PVE API. Exact ACLs, TLS trust deployment, live response schema, cluster permissions and partial-failure behavior still require validation against a disposable PVE 9.x host. No guest provisioning or accelerator assignment is implemented.
