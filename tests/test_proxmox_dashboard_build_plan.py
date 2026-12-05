@@ -71,7 +71,8 @@ class ProxmoxDashboardPlanTests(unittest.TestCase):
             sources["proxmox-termproxy"]["build_recipe"]["command"],
             "make -C termproxy deb",
         )
-        self.assertEqual(sources["pve-yew-mobile-gui"]["build_recipe"]["command"], "make deb")
+        mobile_sources = {row["name"]: row for row in self.plan["targets"]["mobile_web_ui"]["source_packages"]}
+        self.assertEqual(mobile_sources["pve-yew-mobile-gui"]["build_recipe"]["command"], "make deb")
         self.assertEqual(
             sources["novnc-pve"]["build_recipe"]["recipe_status"],
             "requires-exact-worktree-audit",
