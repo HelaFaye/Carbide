@@ -479,9 +479,9 @@ jobs:
               ("libcrypt-openssl-rsa-perl", "0.35-1.1", "https://salsa.debian.org/perl-team/modules/packages/libcrypt-openssl-rsa-perl.git"),
               ("libtpms", "0.10.2+pve1", "https://salsa.debian.org/debian/libtpms.git"),
               ("lvm2", "2.03.31-2+pmx1", "https://salsa.debian.org/lvm-team/lvm2.git"),
-              ("proxmox-enterprise-support-keyring", "1.0", "https://git.proxmox.com/git/proxmox-enterprise-support-keyring.git"),
-              ("rrdtool", "1.7.2-4.2+pve4", "https://salsa.debian.org/rrdtool-team/rrdtool.git"),
-              ("swtpm", "0.10.2+pve1", "https://salsa.debian.org/debian/swtpm.git"),
+              ("proxmox-enterprise-support-keyring", "1.1", "https://git.proxmox.com/git/proxmox-enterprise-support-keyring.git"),
+              ("rrdtool", "1.7.2-4.2+pve5", "https://salsa.debian.org/rrdtool-team/rrdtool.git"),
+              ("swtpm", "0.10.2+pve3", "https://salsa.debian.org/debian/swtpm.git"),
           ]
           root = Path(sys.argv[1]).parent / "unmapped-source-probes"
           root.mkdir(parents=True, exist_ok=True)
