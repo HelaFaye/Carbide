@@ -209,7 +209,8 @@
           "required_paths": [
             "usr/share/pve-manager/js/pvemanagerlib.js"
           ],
-          "image_install": true
+          "image_install": true,
+          "build_source": "pve-manager"
         },
         {
           "package": "proxmox-widget-toolkit",
@@ -219,7 +220,8 @@
             "usr/share/javascript/proxmox-widget-toolkit/proxmoxlib.js",
             "usr/share/javascript/proxmox-widget-toolkit/proxmoxlib.min.js"
           ],
-          "image_install": true
+          "image_install": true,
+          "build_source": "proxmox-widget-toolkit"
         },
         {
           "package": "proxmox-widget-toolkit-dev",
@@ -227,7 +229,8 @@
           "architecture": "all",
           "required_paths": [],
           "image_install": false,
-          "reason": "Build-time development helpers used by pve-docs; not required by the installed PVE dashboard runtime."
+          "reason": "Build-time development helpers used by pve-docs; not required by the installed PVE dashboard runtime.",
+          "build_source": "proxmox-widget-toolkit"
         },
         {
           "package": "pve-doc-generator",
@@ -237,7 +240,8 @@
             "usr/bin/asciidoc-pve"
           ],
           "image_install": false,
-          "reason": "Build-time documentation generator used to produce OnlineHelpInfo.js during pve-manager packaging; generated help index is shipped in pve-manager, so the generator is not a target runtime dependency."
+          "reason": "Build-time documentation generator used to produce OnlineHelpInfo.js during pve-manager packaging; generated help index is shipped in pve-manager, so the generator is not a target runtime dependency.",
+          "build_source": "pve-docs"
         },
         {
           "package": "pve-docs",
@@ -248,7 +252,8 @@
             "usr/share/pve-docs/api-viewer/apidoc.js"
           ],
           "image_install": true,
-          "reason": "The docs package installs the API viewer entrypoint and generated apidoc.js. APIViewer.js from the toolkit-dev build dependency is concatenated into apidoc.js during the pve-docs build; toolkit-dev itself is not a runtime dependency."
+          "reason": "The docs package installs the API viewer entrypoint and generated apidoc.js. APIViewer.js from the toolkit-dev build dependency is concatenated into apidoc.js during the pve-docs build; toolkit-dev itself is not a runtime dependency.",
+          "build_source": "pve-docs"
         },
         {
           "package": "pve-i18n",
@@ -257,42 +262,48 @@
           "required_paths": [
             "usr/share/pve-i18n/"
           ],
-          "image_install": true
+          "image_install": true,
+          "build_source": "proxmox-i18n"
         },
         {
           "package": "libjs-extjs",
           "version": "7.0.0-9",
           "architecture": "all",
           "required_paths": [],
-          "image_install": true
+          "image_install": true,
+          "build_source": "libjs-extjs"
         },
         {
           "package": "libjs-qrcodejs",
           "version": "1.20230525-pve1",
           "architecture": "all",
           "required_paths": [],
-          "image_install": true
+          "image_install": true,
+          "build_source": "libjs-qrcodejs"
         },
         {
           "package": "fonts-font-logos",
           "version": "1.0.1-3",
           "architecture": "all",
           "required_paths": [],
-          "image_install": true
+          "image_install": true,
+          "build_source": "fonts-font-logos"
         },
         {
           "package": "novnc-pve",
           "version": "1.7.0-3",
           "architecture": "all",
           "required_paths": [],
-          "image_install": true
+          "image_install": true,
+          "build_source": "novnc-pve"
         },
         {
           "package": "pve-xtermjs",
           "version": "6.0.0-3",
           "architecture": "all",
           "required_paths": [],
-          "image_install": true
+          "image_install": true,
+          "build_source": "pve-xtermjs"
         },
         {
           "package": "proxmox-termproxy",
@@ -301,7 +312,8 @@
           "required_paths": [
             "usr/libexec/proxmox/proxmox-termproxy"
           ],
-          "image_install": true
+          "image_install": true,
+          "build_source": "proxmox-termproxy"
         },
         {
           "package": "pve-docs-mediawiki",
@@ -403,14 +415,16 @@
           "version": "3.4.2",
           "architecture": "arm64",
           "required_paths": [],
-          "image_install": true
+          "image_install": true,
+          "build_source": "spiceterm"
         },
         {
           "package": "vncterm",
           "version": "1.9.2",
           "architecture": "arm64",
           "required_paths": [],
-          "image_install": true
+          "image_install": true,
+          "build_source": "vncterm"
         }
       ]
     },
@@ -583,7 +597,8 @@
             "usr/share/pve-yew-mobile-gui/css/mobile-yew-style.css",
             "usr/share/pve-yew-mobile-gui/css/crisp-yew-style.css"
           ],
-          "image_install": true
+          "image_install": true,
+          "build_source": "pve-yew-mobile-gui"
         },
         {
           "package": "pve-yew-mobile-i18n",
@@ -592,7 +607,8 @@
           "required_paths": [
             "usr/share/pve-yew-mobile-i18n/"
           ],
-          "image_install": true
+          "image_install": true,
+          "build_source": "proxmox-i18n"
         }
       ]
     }
