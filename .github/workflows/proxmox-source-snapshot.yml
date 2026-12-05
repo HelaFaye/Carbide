@@ -11,6 +11,7 @@ on:
       - scripts/inventory-proxmox-package-index.py
       - scripts/plan-proxmox-source-builds.py
       - scripts/probe-proxmox-source-binaries.py
+      - scripts/verify-proxmox-source-hints.py
   workflow_dispatch:
 
 permissions:
@@ -312,6 +313,16 @@ jobs:
             | tee -a "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "The verified .deb files were inspected only for embedded source-provenance documentation; they were not installed or used as build inputs." >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify embedded SOURCE repository commits and changelog versions
+        shell: bash
+        run: |
+          python3 scripts/verify-proxmox-source-hints.py \
+            --source-evidence "$RUNNER_TEMP/proxmox-unmapped-source-evidence.json" \
+            --scratch-root "$RUNNER_TEMP/proxmox-source-hint-checkouts" \
+            --output "$RUNNER_TEMP/proxmox-verified-source-hints.json" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Only repository/commit/changelog matches are eligible to become source mappings; a SOURCE pointer alone is not approval." >> "$GITHUB_STEP_SUMMARY"
       - name: Match canonical Proxmox Git-service source commits
         shell: bash
         run: |
@@ -664,5 +675,6 @@ jobs:
             ${{ runner.temp }}/proxmox-source-probes.json
             ${{ runner.temp }}/proxmox-source-build-plan.json
             ${{ runner.temp }}/proxmox-unmapped-source-evidence.json
+            ${{ runner.temp }}/proxmox-verified-source-hints.json
           if-no-files-found: error
           retention-days: 30
