@@ -250,12 +250,14 @@
     "proxmox-mini-journalreader": {
       "repository": "proxmox-mini-journalreader",
       "url": "https://git.proxmox.com/git/proxmox-mini-journalreader.git",
-      "mapping_status": "Git-service URL candidate; exact source version and commit pending"
+      "mapping_status": "Git-service URL candidate; exact source version and commit pending",
+      "observed_signed_index_version": "1.7"
     },
     "novnc-pve": {
       "repository": "novnc-pve",
       "url": "https://git.proxmox.com/git/novnc-pve.git",
-      "mapping_status": "Git-service URL candidate; exact source version and commit pending"
+      "mapping_status": "Git-service URL candidate; exact source version and commit pending",
+      "observed_signed_index_version": "1.7.0-3"
     },
     "pve-yew-mobile-gui": {
       "repository": "pve-yew-mobile-gui",
@@ -404,6 +406,13 @@
     "binary_package_count": 799,
     "source_package_version_count": 290,
     "unique_source_package_count": 80,
-    "note": "index_max_source_version is the highest version present for each Debian Source identity by dpkg version comparison; it is not an APT solver-selected build lock"
+    "note": "index_max_source_version is the highest version present for each Debian Source identity by dpkg version comparison; it is not an APT solver-selected build lock",
+    "source_version_mapping_count": 33,
+    "source_version_verified_count": 31,
+    "git_service_version_match_pending": [
+      "novnc-pve",
+      "proxmox-mini-journalreader"
+    ],
+    "unmapped_source_package_name_count": 47
   }
 }
