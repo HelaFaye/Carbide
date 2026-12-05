@@ -760,3 +760,91 @@ Next steps remain:
 5. Audit .deb metadata, payloads, ELF architecture and generated frontend assets; retain .dsc, orig/debian archives, .buildinfo, .changes, hashes, logs and toolchain manifests.
 
 No Proxmox source or dashboard package has yet been compiled.
+
+
+## 2026-12-05 — dashboard build-plan correction
+
+Current branch: `feat/arm64-platform-image-build`.
+Latest documented commit at handoff update: `09cd1454bad57d2154a69fb2cd336bbb249e69d7`.
+
+This continuation corrected a packaging boundary in
+`config/proxmox-dashboard-build-plan.json`:
+
+- `proxmox-widget-toolkit-dev` is a development-helper package. The exact
+  toolkit control file describes its contents as development utilities, and
+  `pve-docs` lists it in Build-Depends. Keep its source-built .deb available
+  to the build roots, but do not install it in the target runtime image.
+- `pve-doc-generator` supplies `asciidoc-pve` for generating
+  `OnlineHelpInfo.js` during `pve-manager` packaging. The generated help
+  index is included in the manager package, so the generator is a build-time
+  dependency rather than a default runtime package.
+- The runtime packages remain `proxmox-widget-toolkit`, `pve-docs`,
+  `pve-manager`, and their actual UI/runtime dependencies.
+
+The correction is backed by the exact upstream control files at:
+- `proxmox-widget-toolkit`:
+  `9aa9f1f9d0541dd4aafe0196e3beeaafb30ff037`
+- `pve-docs`:
+  `fd588bc4d0273d6b1ea387254c6522acac433e11`
+- `pve-manager`:
+  `4cbab754a7da645d3da52ceb5f5276f03d38a126`
+
+Changed paths in this continuation:
+- `config/proxmox-dashboard-build-plan.json`
+- `tests/test_proxmox_dashboard_build_plan.py`
+- `docs/PLAN.md`
+- `docs/PROGRESS.md`
+- `docs/HANDOFF.md`
+
+Commits created sequentially on the feature branch:
+- `ba7ab3ce7df62e11521d3317d07a63cb92fea0b6` — dashboard build helpers
+  excluded from runtime image plan.
+- `70b24ed89caa4488f211a5b56c928773b9c9f0df` — regression assertions.
+- `48d0527341cc133f442b137960a362ce0cd2d7f2` — integration plan.
+- `09cd1454bad57d2154a69fb2cd336bbb249e69d7` — progress record.
+
+### Ordered next steps
+
+1. Verify the exact-head CI for the updated branch. The run observed before
+   these edits was still in progress on the earlier head
+   `1fbfb36736801a3763326218003a2f9752c37281`; it does not cover these commits.
+   GitHub did not return a workflow run for the documentation-only update
+   commit. If the contents-API pushes did not trigger CI, explicitly dispatch
+   the existing Carbide CI workflow or push a normal branch commit from the
+   maintainer checkout, then wait for completion and inspect every job.
+2. Review the current snapshot artifact and signed devel source metadata for
+   `proxmox-biome` and `proxmox-wasm-builder`. Accept only exact source
+   package/version/changelog commit matches from authenticated metadata; keep
+   both blocked if the devel source index or canonical source checkout cannot
+   be verified. Do not consume their binary packages as build inputs.
+3. Add those build tools and their complete source Build-Depends to the
+   mobile UI source-build DAG, including their source submodules and build
+   recipes. Keep runtime and build-only dependencies in separate sets.
+4. Finish the source checkout workspace on the maintainer's large-volume
+   builder, validate all selected package worktrees and gitlinks, and run the
+   exact-revision Build-Depends inventory across the complete selected set.
+5. Resolve the six still-unmapped Proxmox Source entries and complete the
+   APT-solver-backed package/build DAG. The conservative runtime closure is
+   not a solver and cannot drive package builds by itself.
+6. Build packages in isolated Debian Trixie ARM64 roots. Build the widget
+   toolkit, docs generator/docs, translations, and manager in dependency
+   order; build browser console components and the mobile WASM frontend as
+   separate targets. Capture .dsc/.buildinfo/.changes, logs, exact source and
+   toolchain manifests, and SHA-256 values.
+7. Run `scripts/audit-proxmox-dashboard-debs.py` on the actual source-built
+   .deb output directory. Confirm `pvemanagerlib.js`, widget JS/themes,
+   translations, noVNC/xterm assets, terminal helper and mobile JS/WASM/CSS
+   assets. Do not treat synthetic unit fixtures as artifact evidence.
+8. Publish a signed local ARM64 APT repository from the audited source-built
+   packages and integrate the same package set into the headless server and
+   KDE Plasma image profiles.
+
+### Evidence boundary
+
+Carbide CI run `47517054814` was in progress on earlier head
+`1fbfb36736801a3763326218003a2f9752c37281` when inspected. It was not a
+completed result for the correction commits. No Proxmox source package,
+dashboard package, mobile WASM bundle, Trixie image, or physical target
+qualification has been produced in this continuation. The source map,
+package plan and artifact auditor remain planning/verification tools until
+run against real exact-source builds.
