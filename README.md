@@ -24,8 +24,8 @@ guidance:
 
 | Component | Pinned source | Revision | State |
 | --- | --- | --- | --- |
-| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `52a37357d840fc19b8a9145d1bcde96322a4c88a` | Default branch head at integration review |
-| OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `c310dbcb5194d4208024ae04e85b53da75ee555b` | PR #12 head; exact-head CI passed, PR remains open |
+| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `5e3a328d34dfed43a975381967cc2d2a59d57e16` | Reviewed Resolute local image builder from PR #5; exact-head source and gfx906 compile CI passed |
+| OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; pin unchanged pending a stable release or integration need |
 
 Clone with submodules:
 
@@ -92,16 +92,15 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 
 ## Current status
 
-- The repository was empty at the start of integration; this commit establishes
-  the monorepo structure and source pins.
+- The repository began as an integration skeleton. The MI50 platform pin now includes the reviewed local Resolute image-builder path; the OmniCortex pin remains unchanged because neither source project has published a stable GitHub Release.
 - The OmniCortex PR #12 head passed its exact-head CI run
   [47003800221](https://github.com/HelaFaye/OmniCortex/actions/runs/47003800221).
   That is software/CPU integration evidence, not MI50/HIP qualification.
-- MI50 image PR #3 is open but currently non-mergeable against its stated base.
-  Carbide does not silently depend on that unmerged branch.
-- Gateway source tests, `go vet`, and the static ARM64 Linux cross-build pass
-  in GitHub CI run [47020892546](https://github.com/HelaFaye/Carbide/actions/runs/47020892546).
-  This run validates the gateway source and cross-build, not an engine/GPU runtime.
+- MI50 image-builder PR #3 was stale and non-mergeable; its replacement, [PR #5](https://github.com/HelaFaye/mi50-arm/pull/5), is based on the current platform tip and has passed exact-head source and gfx906 compile CI. Carbide pins its exact builder commit. The expensive full ROCm/image build and physical hardware tests remain outstanding.
+- Carbide CI run [47023158723](https://github.com/HelaFaye/Carbide/actions/runs/47023158723)
+  passed Go race tests, `go vet`, Studio linked-host credential tests, systemd
+  provisioning tests, and the static ARM64 Linux gateway cross-build. This is
+  software/compile evidence, not an engine or GPU runtime test.
 - `carbide-engine.service` is an integration template for a Unix-socket,
   API-key-protected MX llama-server. The MX fork is a reviewed candidate, not
   yet an accepted release dependency; see [ENGINE-REVIEW.md](docs/ENGINE-REVIEW.md).
@@ -114,3 +113,24 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
   penetration result is claimed.
 
 The ordered engineering plan and handoff are maintained in `docs/`.
+
+
+## Build entry point
+
+Carbide's thin platform-base adapter is
+[`image/build-platform-base.sh`](image/build-platform-base.sh), with its
+requirements and scope documented in [`image/README.md`](image/README.md).
+Once the reviewed local builder is present in the pinned MI50 platform
+submodule, run:
+
+```bash
+git submodule update --init --recursive
+sudo -v
+export MI50_BUILDER_ROOT=/path/to/large-volume/mi50-builder
+bash image/build-platform-base.sh all --check-only
+bash image/build-platform-base.sh all
+```
+
+This first builds the MI50/Resolute platform base, not the finished Carbide
+product image. The gateway, separately pinned inference engine, and
+OmniCortex Studio still need to be packaged and audited in the target rootfs.

@@ -34,6 +34,34 @@ jobs:
         run: python3 -m unittest discover -s tools -p 'test_*.py' -v
       - name: Validate service identities and protected filesystem layout
         run: sudo python3 tests/test_systemd_layout.py
+      - name: Release-driven source pin policy tests
+        run: python3 tests/test_source_pin_releases.py
+      - name: Proxmox dashboard build-plan and package auditor tests
+        run: python3 -m unittest discover -s tests -p 'test_proxmox_dashboard_build_plan.py' -v
+      - name: Proxmox dashboard package auditor CLI smoke test
+        run: python3 scripts/audit-proxmox-dashboard-debs.py --help
+      - name: Exact Proxmox build worktree preparation tests
+        run: python3 -m unittest discover -s tests -p 'test_prepare_proxmox_build_worktrees.py' -v
+      - name: Proxmox build worktree CLI smoke test
+        run: python3 scripts/prepare-proxmox-build-worktrees.py --help
+      - name: Exact Proxmox Build-Depends inventory tests
+        run: python3 -m unittest discover -s tests -p 'test_inventory_proxmox_build_depends.py' -v
+      - name: Proxmox embedded source-hint tests
+        run: python3 -m unittest discover -s tests -p 'test_verify_proxmox_source_hints.py' -v
+      - name: Proxmox binary source-evidence tests
+        run: python3 -m unittest discover -s tests -p 'test_probe_proxmox_source_binaries.py' -v
+      - name: Proxmox source-only build-plan tests
+        run: python3 -m unittest discover -s tests -p 'test_plan_proxmox_source_builds.py' -v
+      - name: Proxmox source clone utility tests
+        run: python3 tests/test_clone_proxmox_sources.py -v
+      - name: Proxmox source clone utility CLI smoke test
+        run: python3 scripts/clone-proxmox-sources.py --destination "$RUNNER_TEMP/proxmox-source-plan" --dry-run
+      - name: Proxmox package index inventory tests
+        run: python3 tests/test_inventory_proxmox_package_index.py -v
+      - name: Proxmox package index inventory CLI smoke test
+        run: python3 scripts/inventory-proxmox-package-index.py --help
+      - name: Pinned and standalone MI50 image-source adapter tests
+        run: python3 tests/test_image_build_entrypoint.py -v
       - name: ARM64 Linux cross-build
         working-directory: server
         run: |

@@ -1,6 +1,6 @@
 # Progress
 
-Updated: 2026-12-02
+Updated: 2026-12-05
 
 ## Integration structure and source pins
 
@@ -11,8 +11,8 @@ so their commit histories and component-specific instructions stay authoritative
 
 | Component | Gitlink revision | Current status |
 | --- | --- | --- |
-| `platform/mi50-arm` | `52a37357d840fc19b8a9145d1bcde96322a4c88a` | Default branch head inspected; image-builder PR #3 remains open and non-mergeable |
-| `workbench/omnicortex` | `c310dbcb5194d4208024ae04e85b53da75ee555b` | PR #12 head; exact-head CI 47003800221 passed, CPU/x86 only |
+| `platform/mi50-arm` | `5e3a328d34dfed43a975381967cc2d2a59d57e16` | Exact builder pin from platform PR #5; source CI and gfx906 compile CI passed; full image build outstanding |
+| `workbench/omnicortex` | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; CPU/x86 CI evidence only |
 
 A local recursive clone/submodule checkout has not yet been performed; the
 GitHub recursive tree was used to verify the two mode-`160000` gitlinks.
@@ -91,25 +91,22 @@ engine yet.
 
 ## CI evidence
 
-- Exact-head run
-  [47022397609](https://github.com/HelaFaye/Carbide/actions/runs/47022397609)
-  completed successfully on commit `91630ad23c1352b5c8bfcb40fdf26583a6de0be9`.
+- Main CI run
+  [47023158723](https://github.com/HelaFaye/Carbide/actions/runs/47023158723)
+  completed successfully on commit `0b619eb80e3d75f49455b55387a021552d93bbfb`.
   It passed Go race tests, `go vet`, OmniCortex linked-host credential
-  tests, and the ARM64 Linux cross-build.
-- The systemd provisioning regression and expanded service-group changes
-  were added after that run. The next exact-head run must complete before
-  those additions are marked CI-verified.
+  tests, systemd sysusers/tmpfiles provisioning tests, and the static ARM64
+  Linux gateway cross-build. This does not prove engine/GPU runtime behaviour.
 - Earlier local Go 1.23.2 validation also passed the gateway race suite,
   vet and static ARM64 cross-build.
 
 ## Other source and hardware findings
 
-- MI50 PR #3 remains open and non-mergeable against its recorded base. Its
-  head is `af3b4e1f57c5011fde5a749b05d52ebe06f8ebcb`; do not merge it
-  blindly. Port or rebase image-builder improvements after review.
-- OmniCortex PR #12 remains open at
-  `c310dbcb5194d4208024ae04e85b53da75ee555b`; its exact-head CI was CPU/x86
-  evidence, not MI50/HIP.
+- MI50 PR #3 remains stale/non-mergeable against its older base. Do not merge
+  it blindly; the replacement PR #5 contains the rebased builder changes.
+- OmniCortex PR #12 merged on 2026-12-04. Carbide continues to pin its
+  integration revision `c310dbcb5194d4208024ae04e85b53da75ee555b` because no
+  stable release has been published and no update is currently required.
 - The supplied rowhammer patch archive hash is verified:
   `e8dc329652b93265284ea6a01f32de851af91d84764bde33568ebf1f49595058`.
   Its RK3588 SPL refresh offsets/bitfields conflict with the extracted RK3588
@@ -127,3 +124,686 @@ engine yet.
 - No target-rootfs audit, physical RK3588 boot, MI50 enumeration, HIP
   correctness/parity, inference soak, memory/thermal qualification, or
   complete security assessment.
+
+## 2026-12-04 — release pin automation and image build enablement
+
+- Carbide HEAD before this work: `0b619eb80e3d75f49455b55387a021552d93bbfb`.
+- Current work branch: `feat/arm64-platform-image-build`.
+- Added `scripts/update-source-pins.py` and
+  `.github/workflows/source-release-pins.yml`. The daily/manual check
+  selects the latest published stable GitHub Release, resolves annotated or
+  lightweight tags to exact commits, rejects downgrades/divergent histories,
+  and stages eligible gitlink updates for a pull request. Deterministic policy
+  tests were added to root CI.
+- Current source release survey: neither
+  [mi50-arm](https://github.com/HelaFaye/mi50-arm) nor
+  [OmniCortex](https://github.com/HelaFaye/OmniCortex) has a published
+  GitHub Release. Existing pins were therefore left unchanged.
+- OmniCortex PR #12 merged on 2026-12-04. Current repository main is
+  `50b6cfac0bb34229803904aeb24eb325d1436944`; Carbide continues to pin the
+  previously validated integration commit until a stable release or an
+  explicit compatibility-driven pin review justifies changing it.
+- The current platform base revision before the image-builder feature was
+  `52a37357d840fc19b8a9145d1bcde96322a4c88a`; Carbide now intentionally pins
+  the tested feature commit `5e3a328d34dfed43a975381967cc2d2a59d57e16`.
+- MI50 image-builder PR #3 is stale/non-mergeable and is superseded by
+  [platform PR #5](https://github.com/HelaFaye/mi50-arm/pull/5), based on
+  current platform tip. PR #5 head `5e3a328d34dfed43a975381967cc2d2a59d57e16`
+  passed exact-head source CI `47408882866` and gfx906 compile CI `47408882865`.
+  The self-hosted MI50 runtime build was skipped; no full image is produced.
+- The proposed platform builder uses a local x86-64 host and Armbian's
+  Docker build path, then audits and checksums an alpha (70/100) core
+  Resolute image. It does not yet include Carbide server or Studio packaging.
+- Carbide root CI at previous main head
+  [47023158723](https://github.com/HelaFaye/Carbide/actions/runs/47023158723)
+  passed gateway race tests, vet, Studio linked-host credential tests,
+  systemd sysusers/tmpfiles layout tests, and the static ARM64 gateway build.
+- No complete image build, ARM64 engine build, target-rootfs integration,
+  Orange Pi boot, MI50 PCIe/KFD detection, HIP inference, parity, or soak has
+  been performed.
+
+## 2026-12-04 — exact platform builder pin
+
+Carbide's `platform/mi50-arm` gitlink on this integration branch now points
+to `5e3a328d34dfed43a975381967cc2d2a59d57e16` (MI50 platform PR #5, ready for review).
+This is a reviewed feature pin required by Carbide's platform image adapter;
+it is not a floating branch reference and it is not represented as a published
+stable release. The pin was advanced only after the platform's exact-head
+normal CI run `47408882866` completed successfully, including ShellCheck,
+image preparation/rootfs fixtures, ROCm cross-build regression tests, the
+native ARM64 Resolute customizer, and the ARM64 Linux 6.18 AMDGPU TTM compile.
+
+The separate exact-head gfx906 compile workflow `47408882865` is still
+in progress. Its self-hosted MI50 build is skipped because no compatible
+self-hosted runner is available. No full ARM64 ROCm prefix, Armbian image,
+physical board boot, MI50 runtime, HIP parity or soak has been completed.
+
+Carbide image adapter paths are now present:
+`image/build-platform-base.sh`, `image/README.md`, and
+`image/AGENTS.md`. The wrapper calls the pinned platform builder and fails
+closed if it is missing. It does not yet install Carbide's gateway, inference
+engine, or OmniCortex Studio into the platform image.
+
+The stable-release source pin workflow is in
+`.github/workflows/source-release-pins.yml`; it now handles shallow
+submodule history, refuses divergent or downgrade moves, suppresses duplicate
+open pin-update PRs, and explicitly dispatches/waits for exact-head CI because
+token-generated PRs do not reliably trigger the normal PR workflow.
+
+
+## Final verification — 2026-12-04
+
+Carbide PR #1 head `5a710b030a117d0690affa6c077688a0050a535a` passed exact-head
+CI run [47411384805](https://github.com/HelaFaye/Carbide/actions/runs/47411384805).
+All steps passed: Go race tests, `go vet`, OmniCortex linked-host credential
+tests, real systemd sysusers/tmpfiles layout checks, and the static ARM64
+Linux gateway cross-build. The release-pin and image-adapter policy tests are
+included in that run.
+
+The daily/manual stable-release pin workflow is now configured for
+06:17 UTC daily. Both MI50 platform and OmniCortex currently have zero
+published stable GitHub Releases; therefore no release-driven gitlink update
+was due. The MI50 platform feature pin at `5e3a328d34dfed43a975381967cc2d2a59d57e16`
+is a separate image-builder dependency from ready-for-review platform PR #5.
+
+No local full ROCm prefix build or Resolute image assembly was run in this
+turn. No physical Orange Pi boot or MI50 runtime qualification is claimed.
+
+
+## 2026-12-04 — standalone MI50 checkout support
+
+- Verified the remote `feat/resolute-image-local-build` branch in
+  `HelaFaye/mi50-arm` resolves to
+  `5e3a328d34dfed43a975381967cc2d2a59d57e16`.
+- Verified Carbide branch `feat/arm64-platform-image-build` already records
+  that exact SHA as its `platform/mi50-arm` gitlink. No gitlink change was
+  necessary; the pin already matched the requested latest builder branch.
+- Extended `image/build-platform-base.sh` to accept
+  `--platform-source DIR` or `MI50_PLATFORM_SOURCE_DIR`. The default
+  remains the pinned submodule. External paths must be the root of a Git
+  checkout and their `HEAD` must exactly match Carbide's committed gitlink.
+  All remaining arguments are forwarded to the selected platform builder.
+- Added deterministic adapter tests for an uninitialized submodule with an
+  external checkout, the environment-variable form, argument forwarding, and
+  rejection of a mismatched external SHA. Added both image-adapter and source
+  pin policy tests to the existing Carbide CI workflow.
+- This supports using a separate local MI50 checkout without mutating it or
+  weakening pin checks. The external checkout's worktree must still satisfy
+  the platform builder's clean-checkout requirement before a real build.
+- No local build was run in this environment: the maintainer's
+  `/run/media/hela/...` mount is not exposed to this execution environment.
+  Exact-head CI is required to validate the adapter changes.
+
+
+## External MI50 source checkout verification — 2026-12-04
+
+The remote MI50 branch `feat/resolute-image-local-build` and Carbide's
+`platform/mi50-arm` gitlink both resolve to
+`5e3a328d34dfed43a975381967cc2d2a59d57e16`. The pin was already current.
+The Carbide adapter now supports `--platform-source DIR` and
+`MI50_PLATFORM_SOURCE_DIR` while requiring the selected checkout's exact
+`HEAD` to match the committed gitlink. No submodule initialization is needed
+when an external checkout is supplied.
+
+Exact-head Carbide CI
+[47426980019](https://github.com/HelaFaye/Carbide/actions/runs/47426980019)
+passed on `6fe115578931b20469072b8c8f01bb65407e0a48`, including:
+Go race tests, `go vet`, Studio credential tests, systemd provisioning,
+source-pin policy tests, standalone/pinned image-adapter tests, and the
+static ARM64 gateway cross-build.
+
+The external source-path tests cover CLI and environment-variable selection
+with the nested submodule absent, argument forwarding, and rejection of an
+external checkout whose SHA differs from the Carbide gitlink. The workstation
+image preflight and full ROCm/Armbian build remain to be run locally.
+
+
+## 2026-12-04 — Proxmox VE source-build inventory
+
+Carbide's Proxmox direction is now explicitly an **Armbian image containing
+source-built Proxmox VE ARM64 Debian packages**, not a Proxmox ISO installer.
+Armbian continues to own the Orange Pi 5 Plus board, U-Boot, device trees and
+host kernel. The Proxmox kernel and installer repositories are not in the
+initial clone scope.
+
+Created `docs/PROXMOX-SOURCES.md` on branch
+`feat/arm64-platform-image-build`. It records source-head discovery SHAs,
+package-control dependency relationships, provisional clone candidate set, deliberate
+exclusions, unresolved source mirrors and the proposed build sequence.
+
+Verified directly from upstream package metadata:
+- `pve-manager` declares dependencies on the PVE cluster, container, QEMU,
+  firewall, HA, documentation, UI, network, access-control and common modules.
+- `pve-container` requires the Proxmox LXC package and
+  `pve-lxc-syscalld`.
+- `qemu-server` requires `pve-qemu-kvm` and declares
+  `pve-edk2-firmware-aarch64` for ARM64.
+- `pve-qemu` uses the nested `mirror_qemu` submodule and has a build
+  dependency on `proxmox-backup-qemu`.
+- `pve-docs` also produces `pve-doc-generator`; `proxmox-i18n` produces
+  both PVE and mobile-Yew localization packages.
+- The `proxmox-rs` repository is a large Rust workspace; ACME and apt crates
+  should not be cloned as separate moved repositories. `pve-rs` and
+  `proxmox-acme-rs` have moved to current successor repositories.
+
+Important blockers:
+- No Proxmox sources have been cloned yet. The previous approach depended on
+  GitHub forks; that is no longer required. The local clone utility is now
+  committed and targets the 33 upstream candidates directly.
+- The GitHub `proxmox-backup` repository's observed default-branch head is
+  from 2024-06-05; it is not approved as a current PVE 9.2 client source.
+- The current pve-manager package metadata requires `proxmox-termproxy`,
+  `proxmox-mini-journalreader`, and `novnc-pve`. Their Proxmox Git-service
+  source URLs are now recorded as clone candidates; exact version/tag/commit
+  matches remain pending. The public `proxmox/novnc` GitHub repository is empty.
+- A combined latest-`master` snapshot is not a compatible release lock.
+  Source versions must be reconciled against the signed PVE 9.2 Trixie package
+  repository before creating the package DAG.
+- No Proxmox package has been built, no Trixie image has been produced, and no
+  MI50 ROCm compatibility or Orange Pi KVM/LXC hardware test has been run.
+
+The complete repository-by-repository evidence and next actions are in
+[PROXMOX-SOURCES.md](PROXMOX-SOURCES.md).
+
+
+
+## 2026-12-04 — switch Proxmox source acquisition to local clones
+
+The fork workflow has been dropped. Carbide now uses direct, full-history
+clones from `https://github.com/proxmox`; no `HelaFaye` forks and no
+GitHub CLI operation are part of this workflow.
+
+Added:
+- `scripts/clone-proxmox-sources.py` — clones 32 GitHub candidates plus three
+  Proxmox Git-service repositories (35 source checkouts total) into
+  a workspace outside the Carbide checkout, retains upstream as `origin`,
+  recursively initializes the `pve-qemu/qemu` mirror submodule, and writes
+  `proxmox-source-manifest.json` with exact commits and checkout state.
+- `tests/test_clone_proxmox_sources.py` — offline coverage for all 33
+  candidates, recursive QEMU submodule selection, upstream-origin validation,
+  non-destructive reuse, workspace-outside-Carbide enforcement, and manifest
+  content.
+- A CI step that runs the source-clone unit tests and a no-network CLI dry run.
+- `docs/PROXMOX-SOURCES.md` — replaces the former fork inventory with the
+  clone workflow, source candidates, unresolved dependencies, and package
+  build sequence.
+
+The helper does not fetch or advance an existing clone, overwrite an existing
+directory, change its remote, or push source to another account. It clones
+the upstream's current default branch and records the exact resulting SHA;
+those commits remain discovery inputs until reconciled against the signed
+PVE 9.2/Trixie source package versions. The stale GitHub `proxmox-backup` head and
+`proxmox-yew-widget-toolkit-assets` remain outside the clone set. The three
+non-GitHub package sources are now included as Proxmox Git-service candidates:
+`novnc-pve`, `proxmox-mini-journalreader`, and the `termproxy/`
+subdirectory in `proxmox`.
+
+No local Proxmox clone was completed in this turn: the isolated command
+environment cannot resolve `github.com` and does not expose the maintainer's
+large-volume workstation mount. The local clone tool is prepared for execution
+from the Carbide checkout on that workstation. Exact-head Carbide CI run
+[47483472539](https://github.com/HelaFaye/Carbide/actions/runs/47483472539)
+passed on code commit `ac9827d7365022b8704810c6fd717013f6c1714f`. The run passed
+Go race tests, static analysis, Studio credential tests, systemd provisioning,
+source-pin policy tests, the new Proxmox clone utility unit tests and CLI dry
+run, pinned/external MI50 image-adapter tests, and the static ARM64 gateway
+cross-build.
+
+No Proxmox source package has been built, no Trixie image has been produced,
+and no MI50 ROCm compatibility or Orange Pi KVM/LXC hardware test has been
+run.
+
+
+
+## 2026-12-04 — Proxmox signed package-index source inventory
+
+A repository inspection corrected the source-closure assumption: Proxmox's
+public Trixie no-subscription component publishes binary indexes, not a
+matching APT Sources index. Its official repository guide configures the PVE
+repository with `Types: deb`, while the Debian base source uses
+`Types: deb deb-src`. The live official Trixie directory listing inspected
+on 2026-12-04 contains `binary-amd64` and `binary-arm64` beneath
+`pve-no-subscription`; it has no `source/` directory. The no-subscription
+feed is described by Proxmox as a testing/non-production repository with less
+validation than enterprise, so it is a public version-discovery source, not
+the final product release baseline.
+
+Added `scripts/inventory-proxmox-package-index.py`. It:
+- downloads the official InRelease over HTTPS and verifies its OpenPGP
+  signature with the supplied Proxmox archive keyring;
+- selects the ARM64 Packages.gz path from the signed Release SHA256 section;
+- verifies the compressed package index's exact size and SHA-256 before parsing;
+- groups ARM64 and architecture-independent binary records by the explicit
+  Source package/version (or binary package identity when Source is omitted);
+- retains dependency/provides and binary package hash/filename data in the
+  generated JSON/Markdown inventory;
+- preserves the signed InRelease and Packages.gz snapshot outside the Carbide
+  checkout, without treating a Source field as a source archive or VCS URL.
+
+Added `tests/test_inventory_proxmox_package_index.py` and wired unit tests plus
+a CLI-help smoke test into the existing CI job. The generated inventory is
+intended to be reconciled with Proxmox Git remotes, changelog versions, tags
+and exact commits before any build pin is accepted. It is not a dependency DAG
+yet, and it does not invent source URLs.
+
+No online index snapshot was downloaded from this isolated session, and no
+Proxmox source clone/package build or Trixie image build was performed. The
+workstation-side inventory command is documented in
+`docs/PROXMOX-SOURCES.md`. Source mapping for packages whose Git origin is
+not represented by the 35 candidate checkouts remains open.
+
+
+## 2026-12-04 — resolve Proxmox xterm.js and termproxy source mapping
+
+Reviewed the current `proxmox/pve-xtermjs` GitHub mirror at commit
+`57c1ad7c6937b7a6e42733c4938330866c36ba5c` (2026-11-30). Its root README
+describes the xterm.js frontend and terminal helper, and its source tree has
+two separately packaged subdirectories:
+
+- `xterm.js/debian/control` (blob
+  `71cf01f64790841cb396831d0d58c0fc97d96324`) declares Source
+  `pve-xtermjs`, Vcs-Git `git://git.proxmox.com/git/pve-xtermjs.git`,
+  and binary package `pve-xtermjs`. Its changelog blob
+  `747f9d2c56503eab6736ae71c5d8fad033143f76` begins at
+  `pve-xtermjs 6.0.0-4` for Trixie (2026-11-30).
+- `termproxy/debian/control` (blob
+  `1a26f1c17615d0acb3c6d967dff1457fe04bd540`) declares Source
+  `proxmox-termproxy`, the same Vcs-Git URL, and binary package
+  `proxmox-termproxy`. Its changelog blob
+  `e689da5c0429056b81dfb80a061d6d42bc007131` begins at
+  `proxmox-termproxy 2.1.0` for Trixie (2026-04-21). Its Cargo manifest
+  is blob `0b696bff8db6b7f1f57d8f6f7a7b0cdbe19c2f40`.
+
+This corrects the earlier provisional assumption that termproxy lived in a
+separate `proxmox.git` monorepo. The actual package source is
+`pve-xtermjs/termproxy/`; the xterm frontend is
+`pve-xtermjs/xterm.js/`. The official upstream Vcs-Git URL is
+`https://git.proxmox.com/git/pve-xtermjs.git`. The clone helper now uses this
+canonical source, with these two subdirectory mappings recorded in its
+manifest.
+
+The clone workspace now contains 35 source checkouts: 32 GitHub candidates
+and three official Proxmox Git-service repositories (`pve-xtermjs`,
+`novnc-pve`, and `proxmox-mini-journalreader`). The previous
+`https://git.proxmox.com/git/proxmox.git` candidate has been removed. The
+source map `config/proxmox-source-repository-map.json` now contains 30
+Debian Source package-to-repository mappings, with discovery commit/control
+blob provenance and explicit statuses; it does not claim an exact PVE package
+release commit until matched against the signed binary index.
+
+The signed-index inventory tool now enriches each Debian Source package/version
+with its candidate Git mapping, prints `UNMAPPED` where no mapping is present,
+and records the source-map file SHA-256 in its JSON and Markdown output. This
+keeps repository-name differences visible, including
+`libpve-storage-perl -> pve-storage`,
+`rust-proxmox-mail-forward -> proxmox-mail-forward`,
+`rust-pxar -> pxar`, and
+`rust-proxmox-websocket-tunnel -> proxmox-websocket-tunnel`.
+
+Dependency review correction: `pve-manager`'s current direct runtime Depends
+list does not itself name `pve-ha-manager`. The current `pve-container` and
+`qemu-server` package metadata do depend on it, so HA appears in the selected
+guest-management package closure transitively; do not describe it as a direct
+pve-manager dependency.
+
+Still outstanding: retrieve and verify the signed ARM64 binary index locally,
+then compare the exact Source package versions against these source changelogs
+and tags. `novnc-pve` and `proxmox-mini-journalreader` source URLs are
+identified but their exact source-version/tag matches remain pending.
+No source clones or PVE packages were built in this session.
+
+
+## 2026-12-04 — conservative Proxmox package dependency closure
+
+Extended `scripts/inventory-proxmox-package-index.py` beyond the binary-to-source
+inventory. It now parses the runtime `Pre-Depends` and `Depends` relationship
+syntax from the signed ARM64/all binary records, retaining comma-separated
+clauses, OR alternatives, architecture qualifiers, version constraints,
+architecture restrictions and build-profile text. It also reads virtual
+package `Provides` and follows those provider records in the closure.
+
+Default closure roots are `pve-manager`, `pve-container`, and
+`qemu-server`; repeated `--seed-package` arguments allow the profile to
+choose different roots. The JSON output contains the selected binary package
+nodes, Debian Source names/versions, source-map status, clause alternatives,
+available providers and clauses with no candidate in this Proxmox component.
+The Markdown report lists the selected package nodes and candidate source
+mapping. The package source inventory itself still records the complete index.
+
+This is intentionally a **conservative component closure, not an APT solver**:
+all alternatives found in the component are expanded, and the implementation
+does not evaluate version constraints, architecture restrictions, Multi-Arch,
+versioned Provides or build profiles. A clause with no candidate in this
+component may be satisfied by Debian base repositories or another Proxmox
+component. Do not use this graph as a final package lock or build DAG.
+
+Added offline tests for relationship parsing (including `>=` and `<<`
+version operators, architecture qualifiers and build profiles), malformed
+groups, virtual Provides expansion, source-map propagation into closure nodes,
+missing seed packages, and Markdown output. Exact-head CI verification for
+this addition is pending; the preceding exact-head run
+[47485752433](https://github.com/HelaFaye/Carbide/actions/runs/47485752433)
+passed on `eb981f8f2a66639faadd28d4ee75e62bbb945486` before the dependency
+closure changes.
+
+No signed Proxmox index snapshot was downloaded in this session. No upstream
+source repositories were cloned, and no Proxmox .deb package or Trixie image
+was built.
+
+
+Exact-head Carbide CI
+[47486602343](https://github.com/HelaFaye/Carbide/actions/runs/47486602343)
+passed on the current PR head
+`68dbec82bda1ff08ddb2bf45bd6d17bbb61822d0`. The run passed the Go race
+suite, static analysis, Studio credential and systemd provisioning tests,
+source-pin policy, both Proxmox clone-tool tests and dry run, all Proxmox
+package-index/source-map/dependency-closure tests, the CLI help smoke test,
+pinned/external MI50 adapter tests, and the static ARM64 gateway cross-build.
+This verifies the offline parser, manifest and renderer logic; the signed
+online repository retrieval/signature path has not been run here because no
+local Proxmox keyring or network-enabled workstation output is available in
+this execution environment.
+
+
+## 2026-12-04 — exact-head validation of Proxmox package closure
+
+The Proxmox package inventory/dependency-closure implementation passed the
+full Carbide PR CI workflow on exact branch head
+`42ab3e456b7907699835a3da77be56cde564e540`:
+[GitHub Actions run 47486792519](https://github.com/HelaFaye/Carbide/actions/runs/47486792519).
+
+All steps passed:
+- Go unit and race tests, plus `go vet`;
+- OmniCortex linked-host credential tests;
+- systemd identity/filesystem layout tests;
+- release-driven source-pin policy tests;
+- Proxmox clone inventory unit tests and dry-run CLI;
+- Proxmox signed-index inventory/parser tests and CLI-help smoke test;
+- pinned/standalone MI50 image adapter tests;
+- static Linux ARM64 gateway cross-build.
+
+The workflow's success validates the offline parser, clone-plan behavior and
+ARM64 gateway artifact. It does not attest to a live Proxmox InRelease
+signature/index fetch, any Proxmox source clone, a PVE .deb build, Trixie image
+assembly, or physical Orange Pi/MI50 runtime qualification.
+
+Current PR #1 remains open and draft, with mergeable=true. Exact head and PR
+head both match the CI-tested SHA above. The 35-source clone workspace and
+signed package inventory are still discovery/provenance tooling; the source
+version pins, APT-resolved install/build graph, and package builds remain open.
+
+
+## 2026-12-04 — authenticated live Trixie package snapshot and version reconciliation
+
+Added a separate workflow, `.github/workflows/proxmox-source-snapshot.yml`, so
+live archive retrieval does not make routine unit/compile CI nondeterministic.
+The first run exposed a metadata-validation bug: the signed Release had
+`Suite: stable` with `Codename: trixie`, but the validator treated Suite as
+the codename. The inventory code now validates the explicit codename and
+accepts the expected `stable` alias; regression tests cover both the valid
+alias and wrong/missing codename cases.
+
+Live snapshot workflow
+[47487470891](https://github.com/HelaFaye/Carbide/actions/runs/47487470891)
+passed. The workflow fetched the official Proxmox Trixie archive keyring and
+checked its published SHA-256
+`136673be77aba35dcce385b28737689ad64fd785a797e57897589aed08db6e45` and
+Trixie signing-key fingerprint
+`24B30F06ECC1836A4E5EFECBA7BCD1420BFE778E`. It verified the InRelease
+signature, then verified the compressed ARM64 Packages index size and SHA-256
+against the signed Release metadata, and retained the complete snapshot
+artifact (ID `15918946856`).
+
+Snapshot:
+- Release date: `Fri, 04 Dec 2026 01:29:30 +0000`
+- Repository: `https://download.proxmox.com/debian/pve/dists/trixie`
+- Suite/codename: `stable / trixie`
+- Component/architecture: `pve-no-subscription / arm64`
+- InRelease SHA-256: `435359365fb8eb22d94226c1d30157ab93a0ddc5b546554994eb35aed561e3a9`
+- Packages.gz SHA-256: `152d478ad657dbef9eb9b61bc6764c513800681768f5eec09fe57747e9bbf667`
+- Binary package records: `799`
+- Source package/version pairs: `290`
+- Unique source-package names: `80`
+- Conservative component closure: `324` binary package/version nodes
+
+Debian version ordering over the authenticated index shows that the PVE 9.2-only
+target description was stale: highest source versions include
+`pve-manager 9.3.1`, `proxmox-ve 9.3.0`, and `pve-docs 9.3.1`. This does
+not approve PVE 9.3 as the final production set: this is the public
+no-subscription/testing component, and the current closure is still an
+over-approximation rather than an APT solver result.
+
+The source map now has 33 mappings; 31 have:
+- the highest source version present in the signed index;
+- an exact immutable Git commit identified by changelog history;
+- the exact `debian/changelog` path and first line fetched from that commit.
+
+All 31 commit paths were checked against the expected package source name and
+version. Added missing mappings for `qemu-server`, `spiceterm`, and
+`vncterm`. The two Git-service-only cases still needing exact commit checks
+are `novnc-pve 1.7.0-3` and
+`proxmox-mini-journalreader 1.7`. The other 47 source names are not
+automatically Proxmox source-clone gaps; many are Debian base, kernel,
+firmware, toolchain, or optional package sources, and the actual APT-selected
+profile must determine which are required.
+
+The `pve-xtermjs` mirror head now shows xterm.js `6.0.0-4`, but the signed
+index's highest `pve-xtermjs` version is `6.0.0-3`. The map records the
+exact `6.0.0-3` changelog commit rather than blindly pinning the later mirror
+head. `proxmox-termproxy 2.1.0` was independently matched to its
+`termproxy/debian/changelog` version commit. The clone helper's layout
+metadata is aligned with these signed-index versions.
+
+Updated the package map validator to reject incomplete version evidence,
+unsafe changelog paths and changelog lines that do not match the source name
+and version. Tests now assert the additional source mappings and malformed
+reconciliation evidence.
+
+The standard Carbide CI run
+[47487475797](https://github.com/HelaFaye/Carbide/actions/runs/47487475797)
+passed all 14 substantive steps on commit
+`3c09556d50036a563f54b7e04dc3e55ae27c8be3`, including inventory tests,
+clone tests and ARM64 cross-build. That run predates the subsequent source-map
+metadata validator, three map additions and documentation updates; exact-head
+CI for the current branch must be checked before treating those newest changes
+as validated.
+
+No local source repositories were cloned, no full source diff/tag review or
+APT solver run has been completed, and no Proxmox .deb package, Trixie image
+or Orange Pi/MI50 hardware qualification has been performed.
+
+
+## 2026-12-05 — APT-resolved ARM64 profile and source-workspace expansion
+
+The live Proxmox snapshot workflow now does more than the signed binary-to-source
+inventory. It uses a private APT state/cache with APT architecture fixed to
+arm64 and no installed-package status, configures the authenticated Proxmox
+Trixie no-subscription component plus Debian Trixie main/contrib/
+non-free-firmware, Trixie updates and Trixie security, and simulates two
+install profiles for the roots pve-manager, pve-container and qemu-server:
+- no Recommends, with no removals;
+- normal Recommends, with no removals.
+
+Successful APT run:
+[47489445120](https://github.com/HelaFaye/Carbide/actions/runs/47489445120).
+The first retained APT result selected 531 binaries in the no-Recommends plan
+(89 from the Proxmox repository) and 836 in the default-Recommends plan
+(124 from Proxmox). The default-Recommends plan pulls the Proxmox host-kernel
+family. Since the target image must retain the Armbian kernel, the
+no-Recommends profile is the current candidate; the default-Recommends plan
+is retained as a warning/reference and must not be applied unchanged.
+
+The solver selects 52 distinct Proxmox Source names in the no-Recommends plan.
+The current source map has 40 entries, 37 exact source-version/changelog-commit
+matches overall. For the selected 52:
+- 37 now have a map entry;
+- 34 have exact immutable changelog-version commit evidence;
+- three Git-service sources still need exact commit verification:
+  novnc-pve 1.7.0-3, proxmox-mini-journalreader 1.7, and
+  rust-proxmox-backup 4.2.14-1;
+- 15 selected source names are still unmapped and must be classified through
+  Debian packaging/Vcs evidence before deciding to source-build or consume
+  signed binaries.
+
+The map was expanded with exact version/commit evidence for Ceph
+20.2.4-pve4, Corosync 3.2.0-pve1, Kronosnet 1.36-pve1,
+libproxmox-rs-perl 0.4.4, libpve-rs-perl 0.16.8, and
+proxmox-firewall-data 0.1. The two Perl/Rust packages live in the same
+proxmox-perl-rs monorepo under common/pkg/ and pve-rs/ respectively. The
+official Vcs-Git URLs for Corosync, Kronosnet and proxmox-perl-rs are now
+recorded in the source map.
+
+The local clone plan has expanded from 35 to 39 repositories: 32 GitHub
+repositories and seven canonical Proxmox Git-service repositories. New
+official Git-service clone candidates are corosync-pve, kronosnet,
+proxmox-perl-rs and proxmox-backup. The last replaces the stale public
+proxmox/proxmox-backup GitHub mirror; its exact Trixie changelog commit remains
+pending until the canonical Git-service clone is inspected. The clone helper
+now records the two nested proxmox-perl-rs package layouts, and tests assert
+the additional URLs, inventory size and manifest layout records.
+
+The APT workflow's push paths now include the source-map JSON and inventory
+script, so changes to the source mapping trigger a fresh signed snapshot and
+APT solve. The first successful APT artifact predates the latest map
+expansion; its mapping counts must not be reused as current. A newer exact-map
+artifact is required and is being checked against the current branch head.
+
+No Proxmox source workspace has been cloned in this environment, no PVE .deb
+has been built, and no Trixie image or Orange Pi/MI50 hardware qualification
+has been performed. The 37 changelog commit matches remain source-version
+evidence, not approved immutable build pins: full source-diff review, tag
+review, build-system guidance and source Build-Depends solves remain open.
+
+
+## 2026-12-05 — final 49-source reconciliation and APT/tag audit
+
+The authenticated Trixie snapshot remains the discovery baseline. It verified
+the official Proxmox archive keyring, InRelease signature and ARM64 Packages.gz
+size/digest. The Release identifies `Codename: trixie` under the moving
+`Suite: stable` alias. It contains 799 binary records, 290 source/version
+pairs and 80 Source names. The package index includes `pve-manager 9.3.1`
+and `proxmox-ve 9.3.0`; the old PVE 9.2-only target description is stale.
+
+The source map contains **49 Debian Source-to-upstream mappings**, all with
+exact immutable commits whose first Debian changelog line matches the signed
+index source name/version. The 49 commits include the three canonical
+Git-service-only source matches:
+- `novnc-pve 1.7.0-3`: `25ef2ee4a26e6aa2c1c91e7b644c7297cc17894a`;
+- `proxmox-mini-journalreader 1.7`:
+  `a5dca1a3044226df598b24aaec73f3fc707f4302`;
+- `rust-proxmox-backup 4.2.14-1`:
+  `b6aa2aa4f45c9bc5aa25b5239604e258bf0ab4cb`.
+
+The selected-source probe found nine more exact source-version/changelog
+matches and added their canonical origins to the map and clone plan:
+`apparmor`, `fonts-font-logos`, `ifupdown2`, `libjs-extjs`,
+`libjs-qrcodejs`, `libproxmox-acme`, `librados2-perl`, `lxcfs`,
+and `smartmontools`. AppArmor's matching commit has the exact tag
+`proxmox/4.1.1-pmx1`. Three changelog distribution labels differ from
+Trixie despite exact signed-index package name/version matches: AppArmor
+reports `unstable`, fonts-font-logos reports `bookworm`, and qrcodejs
+reports `stable`. Preserve these caveats for source compatibility review.
+
+The final 49-entry snapshot/tag/probe workflow
+[47492933490](https://github.com/HelaFaye/Carbide/actions/runs/47492933490)
+passed every stage. Its retained artifact is
+`proxmox-trixie-arm64-source-inventory` (artifact ID `15921676782`,
+SHA-256 `4efc804fb3e0d5159ac7354c8fbfa59981525eb586a0119d389d55ea8aa7bc95`).
+The artifact's APT source-map SHA-256 is
+`36d0b915fe37321b0f550908055b46b84953a8627309587c4b41f3e84d16811f`.
+
+APT simulated the ARM64 installation of `pve-manager`, `pve-container`
+and `qemu-server` against Debian Trixie main/contrib/non-free-firmware,
+updates/security, and the authenticated Proxmox no-subscription component:
+- no Recommends: 531 binaries, 89 from Proxmox, 52 distinct Proxmox Source
+  names; 46 mapped and all 46 exact-version matched, six unresolved, and
+  zero mapped source-version mismatches;
+- normal Recommends: 836 binaries, 124 from Proxmox, 71 Proxmox Source names;
+  this profile pulls the Proxmox host-kernel family.
+
+Because Carbide retains the Armbian kernel, keep the no-Recommends simulation
+as the install-profile candidate; do not apply the normal-Recommends plan
+unchanged. The simulations do not install packages or resolve source
+Build-Depends. The conservative 324-node closure remains an over-approximation,
+not the APT-selected install plan or a source build DAG.
+
+The complete tag audit checked all 49 mapped source commits across 46 unique
+Git remotes. All lookups completed without error. **One exact tag match** was
+found: AppArmor `proxmox/4.1.1-pmx1`. The other 48 commits have no tag
+resolving exactly to the selected changelog-version commit. The Proxmox Backup
+remote advertised 77 tag refs, none pointing at its `4.2.14-1` commit.
+This result does not establish that those commits lack tagged ancestors or
+that their repositories contain no other releases; ancestry review remains
+required.
+
+Six Source names selected by the no-Recommends APT plan remain unresolved:
+`libcrypt-openssl-rsa-perl`, `libtpms`, `lvm2`,
+`proxmox-enterprise-support-keyring`, `rrdtool`, and `swtpm`.
+The candidate probe did not find three proposed Proxmox Git-service origins;
+two third-party candidate repositories were reachable without an exact
+package changelog match, and the LVM candidate likewise did not contain the
+exact signed package changelog. Determine their Debian Vcs, package history,
+provenance and license before choosing source builds versus signed binaries.
+Do not invent repository URLs or assume all six are PVE-owned.
+
+The clone helper now plans **48 unique upstream checkouts**: 32 GitHub
+repositories and 16 canonical Proxmox Git-service repositories. No local
+source workspace has been cloned in this environment. No source diff/ancestry
+review has approved the 49 commit candidates as build pins, no source
+Build-Depends graph has been resolved, no PVE .deb package has been built, and
+no Trixie image or Orange Pi/MI50 hardware qualification has been completed.
+
+
+## 2026-12-05 — source-only Proxmox build plan
+
+- Starting exact-head: `7d5bb1a6efa5ead7f21a1ccedfe3a28990333708`; both exact-head workflows passed: Carbide CI [47493766817](https://github.com/HelaFaye/Carbide/actions/runs/47493766817) and Proxmox snapshot [47493761886](https://github.com/HelaFaye/Carbide/actions/runs/47493761886).
+- Confirmed package policy: all Proxmox Source packages selected by the Trixie ARM64 no-Recommends APT plan are to be built from source. Prebuilt Proxmox `.deb` files are not a fallback. Authenticated Debian Trixie binary packages remain acceptable for non-Proxmox build/runtime dependencies.
+- Verified from the latest retained APT artifact: 531 selected binaries total, 89 from Proxmox, 52 selected Proxmox Source package/version pairs; 46 have exact version/changelog commit mappings, and six source origins remain unresolved.
+- Added `scripts/plan-proxmox-source-builds.py`. It ties the APT-selected Proxmox source set to the authenticated InRelease inventory and source-map SHA-256, rejects mismatched source versions, records exact mapped source commits, and leaves unresolved sources as blockers rather than selecting binaries.
+- Added `tests/test_plan_proxmox_source_builds.py` covering source selection, no-binary-fallback policy, unsigned-inventory rejection, source-map digest drift and selected-version mismatches.
+- Integrated the planner into the snapshot workflow artifact and root CI test suite. The planner output is an inventory/provenance plan, not a source build result.
+- Corrected the source clone manifest's stale count/selection note: it now describes 32 GitHub plus 16 canonical Proxmox Git-service candidates (48 total); `proxmox-backup` is no longer incorrectly listed as pending clone.
+- Updated `docs/PROXMOX-SOURCES.md` with the source-build requirement and latest unresolved-source probe evidence. Six sources remain blocked: `libcrypt-openssl-rsa-perl`, `libtpms`, `lvm2`, `proxmox-enterprise-support-keyring`, `rrdtool`, and `swtpm`.
+
+No Proxmox package has been built from source yet. No source checkout workspace has been cloned in this environment, no full source diff/license/ancestry audit is complete, no Build-Depends graph or source-build DAG exists, no ARM64 `.deb` has been produced, and no Trixie rootfs or physical board/GPU qualification has been completed. The next task is provenance resolution and exact-commit packaging review, then isolated Trixie Build-Depends resolution and staged ARM64 builds.
+
+
+## 2026-12-05 — source provenance and Build-Depends tooling
+
+- Exact-head Carbide CI [47513313680](https://github.com/HelaFaye/Carbide/actions/runs/47513313680) passed on code head `5b3729a561217a2410474dfd7be8c3ef4ed1b949`. This includes all new source-plan, binary-provenance, embedded SOURCE-hint and exact-revision Build-Depends inventory tests, existing gateway/systemd/source-pin/image-adapter tests, and the ARM64 gateway cross-build.
+- Proxmox snapshot workflow [47513108788](https://github.com/HelaFaye/Carbide/actions/runs/47513108788) passed. Artifact `15930270437`, SHA-256 `261d8e59a6c7266ed7c2179281206d32e17ccaca89604a1dcfe16aeded6adf3f`, retains the signed InRelease/Packages index, APT resolution, source-only plan and source provenance artifacts.
+- The plan covers 52 selected Proxmox Source package/version entries and 89 Proxmox binary outputs. Forty-six mapped source entries have exact changelog-version commits across 44 upstream repositories; six still lack accepted exact source revisions.
+- The six selected sources' 15 binary artifacts were downloaded only as provenance evidence after matching their signed ARM64 Packages-index filename, exact size and SHA-256. Their documentation was extracted only; none was installed or used as a source input. One binary included a SOURCE pointer for `proxmox-enterprise-support-keyring 1.1` at commit `7fd29dcfaa137b2ab927bacd7c6d2407a3f492aa`, but both git:// and HTTPS access failed. It remains unresolved.
+- Confirmed PVE-specific changes from the authenticated binary changelogs for libcrypt/OpenSSL PSS padding, libtpms security/correctness backports, LVM thin-provisioning build dependency, RRDtool socket permissions/Breaks, and swtpm live-migration state handoff. These deltas must be reproduced in source builds.
+- Added `scripts/verify-proxmox-source-hints.py` and offline tests. It validates a package SOURCE hint only after the canonical remote, full commit SHA, and Debian changelog source/version all match; it did not promote the inaccessible keyring source.
+- Added `scripts/inventory-proxmox-build-depends.py` and tests. With an external full-history clone workspace, it reads exact selected commits without modifying them, verifies origin/cleanliness/commit/changelog/Source identity, and records Build-Depends fields, parsed alternatives, preliminary selected-PVE-source edges, metadata hashes/previews and submodule gitlinks. It does not solve APT Build-Depends or build packages.
+- Manually checked 22 exact-revision `debian/control` files. The results show build-only PVE dependencies, substantial Rust/wasm crates, docs generators, EDK2 cross-compilers and differing source conventions; the actual full source build DAG must be solved separately.
+- Updated `docs/PROXMOX-SOURCES.md`, `docs/PLAN.md` and `docs/HANDOFF.md` with the latest provenance result, unresolved keyring blocker, exact-revision Build-Depends inventory procedure and ordered next steps.
+
+**Build status is unchanged: no Proxmox package has been built from source.** The external workspace has not been cloned in this environment, only 22 of 52 package controls have been manually inspected so far, the machine-generated full Build-Depends inventory has not been run against the 48 clones, no source-build DAG exists, no ARM64 .deb has been emitted, and no Trixie image or physical hardware test has been completed.
+
+
+## 2026-12-05 — Proxmox dashboard build scope and artifact gates
+
+- Inspected the exact selected source commits for `pve-manager 9.3.1`, `proxmox-widget-toolkit 5.2.23`, `pve-docs 9.3.1`, `proxmox-i18n 3.12.1`, `pve-yew-mobile-gui 0.8.0`, `pve-xtermjs 6.0.0-3`, and their static frontend/console packages.
+- Confirmed the classic UI build chain from exact upstream Makefiles: widget toolkit builds `proxmoxlib.js`/minified JS and theme/style assets; pve-docs produces `pve-doc-generator` and `/usr/bin/asciidoc-pve`; pve-manager uses both to generate `OnlineHelpInfo.js` and `pvemanagerlib.js` in `www/manager6` during `make install`.
+- Confirmed `pve-manager/www/Makefile all` is empty, so a no-op `make -C www all` is not evidence of compilation. The packaged `pve-manager` .deb must contain `/usr/share/pve-manager/js/pvemanagerlib.js`.
+- Confirmed the mobile web UI is separate: its exact Makefile invokes `proxmox-wasm-builder`, esbuild and rust-grass to produce the JS bundle, WASM binary and CSS files. Its Rust/wasm Build-Depends graph extends beyond the runtime-selected 52 source packages.
+- Added `config/proxmox-dashboard-build-plan.json`: classic dashboard, browser-console backend and mobile PWA targets; exact source revisions/versions; dependency order; nine pinned `proxmox-i18n` submodule gitlinks; expected output .deb names/versions/architectures; and required generated assets.
+- Added `scripts/audit-proxmox-dashboard-debs.py` to check built artifact package metadata, required assets, file sizes and SHA-256 without installing or trusting upstream prebuilt Proxmox binaries.
+- Added `tests/test_proxmox_dashboard_build_plan.py` for source-map pin consistency, dashboard dependency ordering, mobile WASM outputs, console backend separation, fallback prohibition and artifact auditor logic.
+- Added the dashboard tests and CLI help smoke check to Carbide CI.
+- Updated `scripts/clone-proxmox-sources.py` to clone full-history root repositories only and record branch-tip gitlink SHAs/declared URLs without fetching submodules from a moving default branch. `scripts/prepare-proxmox-build-worktrees.py` now initializes and verifies recursive submodules at each selected package-version commit. Its fixture tests prove exact pinned gitlinks are populated in the detached worktree while the inspection clone remains untouched.
+
+**No Proxmox dashboard or mobile UI package has been compiled yet.** The package-content auditor has not been run against source-built artifacts because none exist. The actual 52-source clone/build graph, full source review, extra mobile Rust/wasm crate closure, source-built ARM64 .deb set, local APT repo, and image assembly remain open.
+
+
+## 2026-12-05 — exact source-version build worktree preparation
+
+- Added `scripts/prepare-proxmox-build-worktrees.py`. It prepares a detached linked Git worktree for each mapped source package/version at its exact changelog-version commit, validates the source origin, selected changelog line, Debian Source field and package subdirectory, and initializes/verifies that commit's recursive submodule gitlinks.
+- The preparation tool refuses dirty inspection clones, absent commits, wrong origins, changed build worktrees, non-worktree destination directories and mismatched/conflicted/dirty submodules. It does not check out or reset the source inspection clones; failed worktrees remain present for inspection.
+- Added `tests/test_prepare_proxmox_build_worktrees.py` covering exact detached revisions, untouched source clone HEAD, selected-commit submodule initialization, rejection of unrelated existing destination clones and bad origins.
+- Added the worktree-preparation test and CLI smoke check to Carbide CI.
+- Updated the source procedure to distinguish full-history inspection clones from exact-version build worktrees. This matters for `proxmox-i18n` (nine gitlinks) and `pve-qemu` (nested QEMU): submodules at a default branch commit must not be used to build an older signed package source version.
+
+This tool is implemented and CI coverage is pending. It has not been run against the real 48-repository source workspace because that external workspace does not exist in this environment. No Proxmox source package or dashboard package has been compiled.
