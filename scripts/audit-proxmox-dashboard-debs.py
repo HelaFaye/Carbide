@@ -184,6 +184,9 @@ def audit_target(
             "sha256": sha256(path),
             "required_paths": expected.get("required_paths", []),
             "required_paths_present": not missing,
+            "image_install": expected.get("image_install", True),
+            "build_source": expected.get("build_source"),
+            "reason": expected.get("reason"),
         })
     return {
         "target": target_name,
