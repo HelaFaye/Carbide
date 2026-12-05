@@ -384,7 +384,7 @@ binary-only.
 - No local Proxmox source workspace has been cloned yet; the clone utility
   is committed, but was not run from this session.
 - No PVE source package has been built by Carbide.
-- The selected-source version/commit reconciliation is now complete for the 37 mapped Proxmox sources in the ARM64 no-Recommends APT plan. The overall map contains 40 entries, all with exact immutable changelog-version commits. The solver selects 52 distinct Proxmox Source names; 37 are mapped and 15 remain unmapped. The three canonical Git-service commits are novnc-pve `25ef2ee4a26e6aa2c1c91e7b644c7297cc17894a`, proxmox-mini-journalreader `a5dca1a3044226df598b24aaec73f3fc707f4302`, and rust-proxmox-backup `b6aa2aa4f45c9bc5aa25b5239604e258bf0ab4cb`. None has an exact tag pointing to its commit. The remaining 15 source names still need Debian Vcs/packaging classification; do not invent URLs or assume they must be source-built.
+- The current source map has 49 entries with exact immutable changelog-version commits. The no-Recommends APT plan selects 52 Proxmox Source names; 46 are mapped and six remain unresolved. The nine additional canonical sources and the six remaining candidates are documented below. Do not infer the six unresolved VCS URLs or assume they must be source-built.
 - No Trixie MI50 ROCm compatibility result exists.
 - No Orange Pi KVM/LXC, Proxmox UI/API, firewall, storage or MI50 runtime
   qualification exists.
@@ -420,25 +420,9 @@ versions include `pve-manager 9.3.1`, `proxmox-ve 9.3.0`, and
 `pve-docs 9.3.1`. This is a live no-subscription snapshot, not an approved
 enterprise production baseline or a mutually compatible source lock.
 
-The initial signed-snapshot source-map revision contained 33 package-name mappings. For 31 of them,
-`index_max_source_version`, exact `version_changelog_commit`, changelog path
-and exact first-line text are recorded. Each recorded version is the highest
-version for that Debian Source identity in this index under dpkg version
-ordering. Its changelog first line was fetched from the immutable commit and
-matched exactly. This is source-version evidence, not a claim that a Git tag
-exists or that the full source diff has been reviewed. Key matches include
-`pve-manager 9.3.1`, `pve-container 6.1.28`, `qemu-server 9.2.24`,
-`pve-qemu-kvm 11.1.3-4`, `pve-docs 9.3.1`,
-`pve-xtermjs 6.0.0-3`, `proxmox-termproxy 2.1.0`,
-`spiceterm 3.4.2`, and `vncterm 1.9.2`.
+The initial signed-snapshot source-map revision contained 33 package-name mappings; the early reconciliation pass matched 31. Subsequent selected-source analysis expanded the map to 49 entries, all of which now have exact source/version changelog commits. Each `index_max_source_version` is the highest version for that Debian Source identity in the authenticated index under dpkg version ordering. Matching the changelog line is source-version evidence, not approval of a build pin or proof that a tagged release exists.
 
-The later 2026-12-05 continuation resolved the canonical changelog commits for
-all three Git-service-only sources: `novnc-pve 1.7.0-3`,
-`proxmox-mini-journalreader 1.7`, and `rust-proxmox-backup 4.2.14-1`.
-See the current source-map section below for exact SHAs and tag status. The other 47 source-package names are not automatically missing
-Proxmox source repositories: they include Debian base-system, kernel,
-firmware and other source packages. Use an actual APT solve and the intended
-server/UI profile before expanding the source clone set.
+The later 2026-12-05 continuation resolved the canonical changelog commits for `novnc-pve 1.7.0-3`, `proxmox-mini-journalreader 1.7`, and `rust-proxmox-backup 4.2.14-1`. Nine more previously unmapped selected Source names were matched in their canonical Proxmox Git-service repositories; their exact commits and changelog headers are in the source map and in the selected-source audit below. The no-Recommends APT profile now has 46 mapped of 52 Source names. Six still need provenance classification.
 
 The conservative inventory closure contains 324 binary package/version nodes.
 It remains explicitly **not an APT solver result**: it expands available
