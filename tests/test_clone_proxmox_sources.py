@@ -150,7 +150,9 @@ class SourceInventoryTests(unittest.TestCase):
             )
             manifest = __import__("json").loads(manifest_path.read_text())
             self.assertEqual(manifest["sources"]["pve-manager"]["commit"], "a" * 40)
-            self.assertIn("proxmox-backup",
+            self.assertNotIn("proxmox-backup",
+                             manifest["not_cloned_pending_source_resolution"])
+            self.assertIn("proxmox-yew-widget-toolkit-assets",
                           manifest["not_cloned_pending_source_resolution"])
             self.assertEqual(
                 manifest["source_package_layouts"]["proxmox-termproxy"]["subdirectory"],
