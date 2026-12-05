@@ -1259,3 +1259,27 @@ LVM2 and RRDtool changelog entries:
 These patch references have been added to `docs/PROXMOX-SOURCES.md`.
 They do not close the source blockers: no complete Proxmox package-rebuilds
 tree has yet been fetched, compared, or built.
+
+
+## 2026-12-05 — RRDtool pve5 security implications
+
+The exact package changelog in the authenticated Proxmox source-evidence
+artifact records pve5 as a change to systemd socket activation permissions
+(`SocketMode=0644`) plus a `Breaks` relation against older `pmg-api`
+versions whose `pmg-smtp-filter` process writes to rrdcached.
+
+Proxmox advisory PSA-2026-00108-1 (published 2026-11-26) identifies
+`rrdcached < 1.7.2-4.2+pve5` as vulnerable to local arbitrary file writes
+through a world-writable socket combined with the privileged daemon lacking
+a basepath restriction. This upgrades the RRDtool audit from package
+compatibility to a security-critical acceptance gate. The detailed validation
+requirements are now in `docs/PROXMOX-SOURCES.md`: inspect the actual service
+and socket units; test unprivileged socket denial; test authorized Proxmox
+writer behavior; constrain and test filesystem write paths; and verify the
+Breaks relationship. Do not infer that pve5 adds `-B` from its changelog;
+the exact Proxmox source tree must establish the service configuration.
+
+CI #400 passed on prior exact head
+`0a167c626fbde89261cd97dd5dc81ec78e2f902f`; the current docs change requires
+its own exact-head CI run. RRDtool source remains unresolved until the complete
+pve1–pve5 packaging tree and final build outputs are reconciled.
