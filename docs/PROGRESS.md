@@ -793,7 +793,7 @@ No Proxmox package has been built from source yet. No source checkout workspace 
 - Added `scripts/audit-proxmox-dashboard-debs.py` to check built artifact package metadata, required assets, file sizes and SHA-256 without installing or trusting upstream prebuilt Proxmox binaries.
 - Added `tests/test_proxmox_dashboard_build_plan.py` for source-map pin consistency, dashboard dependency ordering, mobile WASM outputs, console backend separation, fallback prohibition and artifact auditor logic.
 - Added the dashboard tests and CLI help smoke check to Carbide CI.
-- Updated `scripts/clone-proxmox-sources.py` so `proxmox-i18n` is cloned with all recursive submodules, and the manifest records each submodule's resolved origin and exact commit. The clone helper rejects missing/mismatched/conflicted/dirty submodules; tests cover the nine direct i18n gitlinks.
+- Updated `scripts/clone-proxmox-sources.py` to clone full-history root repositories only and record branch-tip gitlink SHAs/declared URLs without fetching submodules from a moving default branch. `scripts/prepare-proxmox-build-worktrees.py` now initializes and verifies recursive submodules at each selected package-version commit. Its fixture tests prove exact pinned gitlinks are populated in the detached worktree while the inspection clone remains untouched.
 
 **No Proxmox dashboard or mobile UI package has been compiled yet.** The package-content auditor has not been run against source-built artifacts because none exist. The actual 52-source clone/build graph, full source review, extra mobile Rust/wasm crate closure, source-built ARM64 .deb set, local APT repo, and image assembly remain open.
 
