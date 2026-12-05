@@ -166,7 +166,8 @@ def load_source_repository_map(path: Path) -> tuple[dict[str, dict[str, str]], s
                 )
             if (Path(version_path).is_absolute()
                     or ".." in Path(version_path).parts
-                    or not (version_path.endswith("debian/changelog")\n                            or version_path.endswith("changelog.Debian"))):
+                    or not (version_path.endswith("debian/changelog")
+                            or version_path.endswith("changelog.Debian"))):
                 raise InventoryError(
                     f"unsafe version changelog path for {source_name!r}"
                 )
