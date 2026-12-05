@@ -97,7 +97,7 @@ jobs:
             sudo apt-get install --no-install-recommends -y debian-archive-keyring
           fi
           apt_root="$RUNNER_TEMP/proxmox-apt"
-          mkdir -p "$apt_root/lists/partial" "$apt_root/cache/archives/partial"
+          mkdir -p "$apt_root/lists/partial" "$apt_root/cache/archives/partial" "$apt_root/sourceparts"
           : > "$apt_root/status"
           cat > "$apt_root/sources.list" <<EOF
           deb [arch=arm64 signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://deb.debian.org/debian trixie main contrib non-free-firmware
@@ -107,7 +107,7 @@ jobs:
           EOF
           cat > "$apt_root/apt.conf" <<EOF
           Dir::Etc::sourcelist "$apt_root/sources.list";
-          Dir::Etc::sourceparts "$tools_root/sourceparts";
+          Dir::Etc::sourceparts "$apt_root/sourceparts";
           Dir::Etc::main "/dev/null";
           Dir::Etc::parts "-";
           Dir::Etc::trusted "/dev/null";
@@ -317,7 +317,7 @@ jobs:
           EOF
           cat > "$tools_root/apt.conf" <<EOF
           Dir::Etc::sourcelist "$tools_root/sources.list";
-          Dir::Etc::sourceparts "-";
+          Dir::Etc::sourceparts "$tools_root/sourceparts";
           Dir::Etc::main "/dev/null";
           Dir::Etc::parts "-";
           Dir::Etc::trusted "/dev/null";
