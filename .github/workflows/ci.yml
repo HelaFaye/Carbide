@@ -36,10 +36,14 @@ jobs:
         run: sudo python3 tests/test_systemd_layout.py
       - name: Release-driven source pin policy tests
         run: python3 tests/test_source_pin_releases.py
+      - name: Combined Proxmox source-plan merge tests
+        run: python3 -m unittest discover -s tests -p 'test_merge_proxmox_source_build_plans.py' -v
       - name: Proxmox dashboard build-tool source inventory tests
         run: python3 -m unittest discover -s tests -p 'test_inventory_proxmox_build_tool_sources.py' -v
       - name: Proxmox dashboard build-plan and package auditor tests
         run: python3 -m unittest discover -s tests -p 'test_proxmox_dashboard_build_plan.py' -v
+      - name: Combined Proxmox source-plan merge CLI smoke test
+        run: python3 scripts/merge-proxmox-source-build-plans.py --help
       - name: Proxmox dashboard build-tool source inventory CLI smoke test
         run: python3 scripts/inventory-proxmox-build-tool-sources.py --help
       - name: Proxmox dashboard package auditor CLI smoke test
