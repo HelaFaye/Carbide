@@ -14,6 +14,8 @@ on:
       - scripts/verify-proxmox-source-hints.py
       - scripts/inventory-proxmox-build-tool-sources.py
       - scripts/merge-proxmox-source-build-plans.py
+      - scripts/plan-proxmox-dashboard-sources.py
+      - config/proxmox-dashboard-build-plan.json
       - scripts/clone-proxmox-sources.py
       - config/proxmox-dashboard-build-plan.json
   workflow_dispatch:
@@ -710,11 +712,20 @@ jobs:
             | tee -a "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "Proxmox source packages are build-from-source requirements; this plan does not substitute prebuilt Proxmox binaries or claim that builds have run." >> "$GITHUB_STEP_SUMMARY"
+      - name: Create exact-source plan for every dashboard package
+        shell: bash
+        run: |
+          python3 scripts/plan-proxmox-dashboard-sources.py \
+            --dashboard-plan config/proxmox-dashboard-build-plan.json \
+            --source-map config/proxmox-source-repository-map.json \
+            --output "$RUNNER_TEMP/proxmox-dashboard-source-build-plan.json" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Merge runtime and dashboard tool source plans
         shell: bash
         run: |
           python3 scripts/merge-proxmox-source-build-plans.py \
             --runtime-source-plan "$RUNNER_TEMP/proxmox-source-build-plan.json" \
+            --dashboard-source-plan "$RUNNER_TEMP/proxmox-dashboard-source-build-plan.json" \
             --dashboard-tool-inventory "$RUNNER_TEMP/proxmox-dashboard-build-tools/proxmox-dashboard-build-tool-sources.json" \
             --output "$RUNNER_TEMP/proxmox-complete-source-build-plan.json" \
             | tee -a "$GITHUB_STEP_SUMMARY"
@@ -737,6 +748,7 @@ jobs:
             ${{ runner.temp }}/proxmox-source-tags.json
             ${{ runner.temp }}/proxmox-source-probes.json
             ${{ runner.temp }}/proxmox-source-build-plan.json
+            ${{ runner.temp }}/proxmox-dashboard-source-build-plan.json
             ${{ runner.temp }}/proxmox-complete-source-build-plan.json
             ${{ runner.temp }}/proxmox-unmapped-source-evidence.json
             ${{ runner.temp }}/proxmox-verified-source-hints.json
