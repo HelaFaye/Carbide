@@ -17,6 +17,7 @@ from urllib.request import Request, urlopen
 DEFAULT_INRELEASE_URL = "https://download.proxmox.com/debian/pve/dists/trixie/InRelease"
 DEFAULT_COMPONENT = "pve-no-subscription"
 DEFAULT_ARCHITECTURE = "arm64"
+DEFAULT_SEED_PACKAGES = ("pve-manager", "pve-container", "qemu-server")
 USER_AGENT = "Carbide-Proxmox-Source-Inventory/1.0"
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -171,6 +172,182 @@ def attach_source_repository_mappings(
     return result
 
 
+def split_debian_relationships(value: str, separator: str) -> list[str]:
+    """Split a Debian relationship field outside version/arch/profile groups."""
+    if separator not in {",", "|"}:
+        raise InventoryError(f"unsupported Debian relationship separator: {separator!r}")
+    pairs = {"(": ")", "[": "]", "<": ">"}
+    closing = {value: key for key, value in pairs.items()}
+    stack: list[str] = []
+    parts: list[str] = []
+    start = 0
+    for index, char in enumerate(value):
+        if char in pairs:
+            stack.append(pairs[char])
+        elif char in closing:
+            if not stack or stack.pop() != char:
+                raise InventoryError("unbalanced Debian dependency relationship")
+        elif char == separator and not stack:
+            part = value[start:index].strip()
+            if not part:
+                raise InventoryError("empty item in Debian dependency relationship")
+            parts.append(part)
+            start = index + 1
+    if stack:
+        raise InventoryError("unterminated group in Debian dependency relationship")
+    tail = value[start:].strip()
+    if tail:
+        parts.append(tail)
+    elif value.strip():
+        raise InventoryError("trailing separator in Debian dependency relationship")
+    return parts
+
+
+def parse_dependency_field(value: str) -> list[list[dict[str, str | None]]]:
+    """Parse Depends/Pre-Depends into clauses and alternatives.
+
+    Version constraints, architecture restrictions and build profiles are
+    retained as source text. They are deliberately not evaluated here.
+    """
+    if not value.strip():
+        return []
+    clauses: list[list[dict[str, str | None]]] = []
+    pattern = re.compile(
+        r"^([a-z0-9][a-z0-9+.-]*)(?::([a-z0-9][a-z0-9-]*))?(?=\\s|$|[([]<])"
+    )
+    for clause_text in split_debian_relationships(value, ","):
+        alternatives: list[dict[str, str | None]] = []
+        for alternative_text in split_debian_relationships(clause_text, "|"):
+            match = pattern.match(alternative_text)
+            if not match:
+                raise InventoryError(
+                    f"invalid Debian dependency alternative: {alternative_text!r}"
+                )
+            package_name, architecture_qualifier = match.groups()
+            remainder = alternative_text[match.end():].strip()
+            version_match = re.search(r"\\(([^()]*)\\)", remainder)
+            architecture_match = re.search(r"\\[([^\\]]*)\\]", remainder)
+            profiles = re.findall(r"<([^<>]*)>", remainder)
+            alternatives.append({
+                "package": package_name,
+                "architecture_qualifier": architecture_qualifier,
+                "version_constraint": version_match.group(1).strip() if version_match else None,
+                "architecture_restrictions": architecture_match.group(1).strip() if architecture_match else None,
+                "build_profiles": " ".join(profiles) if profiles else None,
+                "qualifiers": remainder or None,
+            })
+        clauses.append(alternatives)
+    return clauses
+
+
+def binary_identity(package: dict[str, str]) -> str:
+    return "|".join((package["Package"], package["Version"], package["Architecture"]))
+
+
+def build_dependency_closure(
+    binary_packages: list[dict[str, str]],
+    seed_packages: tuple[str, ...] | list[str] = DEFAULT_SEED_PACKAGES,
+) -> dict[str, object]:
+    """Build a conservative closure over binary packages in this one component.
+
+    Every alternative that is present in the component is expanded. This is an
+    over-approximation, not an APT solver: version constraints, architecture
+    restrictions, Multi-Arch rules, build profiles and provider versions are
+    retained but not evaluated.
+    """
+    by_name: dict[str, list[dict[str, str]]] = {}
+    by_provider: dict[str, list[dict[str, str]]] = {}
+    for package in binary_packages:
+        by_name.setdefault(package["Package"], []).append(package)
+    for package in binary_packages:
+        for clause in parse_dependency_field(package.get("Provides", "")):
+            for provided in clause:
+                by_provider.setdefault(provided["package"], []).append(package)
+
+    nodes: dict[str, dict[str, object]] = {}
+    pending: list[dict[str, str]] = []
+    missing_seeds: list[str] = []
+    for name in seed_packages:
+        matches = by_name.get(name, [])
+        if not matches:
+            missing_seeds.append(name)
+        else:
+            pending.extend(matches)
+
+    while pending:
+        package = pending.pop()
+        identity = binary_identity(package)
+        if identity in nodes:
+            continue
+        source_name, source_version = source_identity(package)
+        dependencies: list[dict[str, object]] = []
+        for field in ("Pre-Depends", "Depends"):
+            clauses = parse_dependency_field(package.get(field, ""))
+            for alternatives in clauses:
+                candidates: list[dict[str, str]] = []
+                candidate_ids: set[str] = set()
+                for alternative in alternatives:
+                    name = alternative["package"]
+                    matches = list(by_name.get(name, []))
+                    matches.extend(by_provider.get(name, []))
+                    for match in matches:
+                        candidate_id = binary_identity(match)
+                        if candidate_id in candidate_ids:
+                            continue
+                        candidate_ids.add(candidate_id)
+                        via_provider = match["Package"] != name
+                        candidates.append({
+                            "package": match["Package"],
+                            "version": match["Version"],
+                            "architecture": match["Architecture"],
+                            "provided_virtual_package": name if via_provider else "",
+                        })
+                        pending.append(match)
+                dependencies.append({
+                    "field": field,
+                    "alternatives": alternatives,
+                    "available_in_component": candidates,
+                    "has_candidate_in_component": bool(candidates),
+                })
+        nodes[identity] = {
+            "package": package["Package"],
+            "version": package["Version"],
+            "architecture": package["Architecture"],
+            "source_package": source_name,
+            "source_version": source_version,
+            "dependencies": dependencies,
+        }
+
+    ordered_nodes = [nodes[key] for key in sorted(nodes)]
+    unresolved = []
+    for node in ordered_nodes:
+        for dependency in node["dependencies"]:
+            if not dependency["has_candidate_in_component"]:
+                unresolved.append({
+                    "from_package": node["package"],
+                    "from_version": node["version"],
+                    "field": dependency["field"],
+                    "alternatives": dependency["alternatives"],
+                    "status": "not-present-in-this-component",
+                })
+
+    return {
+        "seed_packages": list(seed_packages),
+        "missing_seed_packages": missing_seeds,
+        "package_count": len(ordered_nodes),
+        "unresolved_clause_count": len(unresolved),
+        "packages": ordered_nodes,
+        "unresolved_clauses": unresolved,
+        "resolution_method": "conservative expansion of every available alternative in this component",
+        "not_an_apt_solver": True,
+        "version_constraints_evaluated": False,
+        "architecture_restrictions_evaluated": False,
+        "multi_arch_rules_evaluated": False,
+        "versioned_provides_evaluated": False,
+        "build_profiles_evaluated": False,
+    }
+
+
 def parse_packages_index(
     raw_gzip: bytes,
     architecture: str,
@@ -206,6 +383,8 @@ def parse_packages_index(
             )
             if field in package
         }
+        compact["Source-Package"] = source_name
+        compact["Source-Version"] = source_version
         groups.setdefault((source_name, source_version), []).append(compact)
 
     sources = []
@@ -222,8 +401,17 @@ def parse_packages_index(
         "source_package_version_count": len(sources),
         "source_packages": sources,
         "architecture": architecture,
+        "binary_packages": [
+            package
+            for source in sources
+            for package in source["binaries"]
+        ],
     }
-    return attach_source_repository_mappings(result, source_mappings or {})
+    enriched = attach_source_repository_mappings(result, source_mappings or {})
+    enriched["dependency_closure"] = build_dependency_closure(
+        enriched["binary_packages"], DEFAULT_SEED_PACKAGES
+    )
+    return enriched
 
 
 def verify_inrelease(path: Path, keyring: Path) -> None:
@@ -270,11 +458,20 @@ def render_markdown(report: dict[str, object]) -> str:
         f"- Source map SHA-256: {report['source_repository_map_sha256']}",
         f"- Binary records: {report['binary_package_count']}",
         f"- Source package/version pairs: {report['source_package_version_count']}",
+        f"- Seeded dependency-closure packages: {report['dependency_closure']['package_count']}",
+        f"- Dependency clauses outside this component: {report['dependency_closure']['unresolved_clause_count']}",
+        f"- Dependency closure is an APT solver result: {not report['dependency_closure']['not_an_apt_solver']}",
         "",
         "This inventory is derived from the signed binary Packages index. It does",
         "not include source archives or an approved source-code pin. Candidate",
         "Git URLs are attached from the checked-in source map; each Source package",
         "version must still be matched to an exact upstream tag and commit.",
+        "",
+        "The dependency closure conservatively expands every available alternative",
+        "inside this component. It does not evaluate version constraints, architecture",
+        "restrictions, Multi-Arch, versioned Provides or build profiles; unresolved",
+        "clauses may be satisfied by Debian base repositories or other Proxmox",
+        "components. It is not an APT solver or a closed build dependency graph.",
         "",
         "| Debian source package | Source version | Candidate Git source | Binary packages |",
         "| --- | --- | --- | --- |",
@@ -309,7 +506,8 @@ def build_inventory(*, keyring: Path, output_dir: Path,
                     source_map_path: Path = REPO_ROOT / "config/proxmox-source-repository-map.json",
                     inrelease_url: str = DEFAULT_INRELEASE_URL,
                     component: str = DEFAULT_COMPONENT,
-                    architecture: str = DEFAULT_ARCHITECTURE) -> dict[str, object]:
+                    architecture: str = DEFAULT_ARCHITECTURE,
+                    seed_packages: tuple[str, ...] = DEFAULT_SEED_PACKAGES) -> dict[str, object]:
     base_url = inrelease_url.rsplit("/", 1)[0]
     source_mappings, source_map_sha256 = load_source_repository_map(source_map_path)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -350,6 +548,9 @@ def build_inventory(*, keyring: Path, output_dir: Path,
         raise InventoryError("Packages.gz size or SHA256 does not match signed Release")
 
     index = parse_packages_index(packages_bytes, architecture, source_mappings)
+    index["dependency_closure"] = build_dependency_closure(
+        index["binary_packages"], seed_packages
+    )
     report: dict[str, object] = {
         "schema_version": 1,
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -368,6 +569,7 @@ def build_inventory(*, keyring: Path, output_dir: Path,
         "signature_verified": True,
         "source_repository_map": source_map_path.name,
         "source_repository_map_sha256": source_map_sha256,
+        "dependency_seed_packages": list(seed_packages),
         **index,
     }
     write_atomic(output_dir / "Packages.gz", packages_bytes)
@@ -397,6 +599,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--inrelease-url", default=DEFAULT_INRELEASE_URL)
     parser.add_argument("--component", default=DEFAULT_COMPONENT)
     parser.add_argument("--architecture", default=DEFAULT_ARCHITECTURE)
+    parser.add_argument(
+        "--seed-package", action="append", dest="seed_packages",
+        help="binary package root for the conservative dependency closure "
+             "(repeatable; defaults to pve-manager, pve-container, qemu-server)",
+    )
     return parser.parse_args(argv)
 
 
@@ -414,6 +621,7 @@ def main(argv: list[str] | None = None) -> int:
             inrelease_url=args.inrelease_url,
             component=args.component,
             architecture=args.architecture,
+            seed_packages=tuple(args.seed_packages or DEFAULT_SEED_PACKAGES),
         )
     except (InventoryError, OSError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
