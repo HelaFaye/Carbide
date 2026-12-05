@@ -39,7 +39,6 @@ GITHUB_SOURCE_REPOSITORIES = (
     "pxar",
     "proxmox-widget-toolkit",
     "pve-yew-mobile-gui",
-    "pve-xtermjs",
     "pve-docs",
     "proxmox-i18n",
     "proxmox-yew-widget-toolkit",
@@ -52,9 +51,11 @@ GITHUB_SOURCE_REPOSITORIES = (
     "vncterm",
 )
 
-# These two source repositories are hosted on Proxmox's Git service and do
-# not have matching GitHub organization mirrors.
+# These three source repositories are cloned from their official Proxmox
+# Git-service URLs. pve-xtermjs is one upstream repository containing both
+# the xterm.js frontend and the proxmox-termproxy Debian source subdirectory.
 ADDITIONAL_SOURCE_URLS = {
+    "pve-xtermjs": "https://git.proxmox.com/git/pve-xtermjs.git",
     "proxmox-mini-journalreader": (
         "https://git.proxmox.com/git/proxmox-mini-journalreader.git"
     ),
