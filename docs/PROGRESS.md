@@ -705,12 +705,12 @@ reports `unstable`, fonts-font-logos reports `bookworm`, and qrcodejs
 reports `stable`. Preserve these caveats for source compatibility review.
 
 The final 49-entry snapshot/tag/probe workflow
-[47492453042](https://github.com/HelaFaye/Carbide/actions/runs/47492453042)
+[47492933490](https://github.com/HelaFaye/Carbide/actions/runs/47492933490)
 passed every stage. Its retained artifact is
-`proxmox-trixie-arm64-source-inventory` (artifact ID `15921561131`,
-SHA-256 `d5a8bc74c2fd2075b709ab66bb6700764574163ea48276121ad4313248825bda`).
+`proxmox-trixie-arm64-source-inventory` (artifact ID `15921676782`,
+SHA-256 `4efc804fb3e0d5159ac7354c8fbfa59981525eb586a0119d389d55ea8aa7bc95`).
 The artifact's APT source-map SHA-256 is
-`bd4af7ac75ecbbb1de9809909540d7ca5789d2ff7c3f9902e7c0fa1e4ddbb694`.
+`36d0b915fe37321b0f550908055b46b84953a8627309587c4b41f3e84d16811f`.
 
 APT simulated the ARM64 installation of `pve-manager`, `pve-container`
 and `qemu-server` against Debian Trixie main/contrib/non-free-firmware,
