@@ -58,8 +58,16 @@ Pre-Depends: adduser
 Provides: pve-api
 
 """
-        index = MODULE.parse_packages_index(gzip.compress(control.encode()), "arm64")
+        index = MODULE.parse_packages_index(
+            gzip.compress(control.encode()), "arm64",
+            {"pve-common": {
+                "repository": "pve-common",
+                "url": "https://github.com/proxmox/pve-common.git",
+                "mapping_status": "repository verified; exact source commit pending",
+            }},
+        )
         self.assertEqual(index["binary_package_count"], 3)
+        self.assertEqual(len(index["binary_packages"]), 3)
         grouped = {(row["source_package"], row["source_version"]): row
                    for row in index["source_packages"]}
         self.assertEqual(grouped[("pve-common", "9.2.3")]["binary_count"], 1)
@@ -93,6 +101,9 @@ Provides: pve-api
             {
                 "Package": "pve-manager", "Version": "9.2.4", "Architecture": "all",
                 "Source-Package": "pve-manager", "Source-Version": "9.2.4",
+                "Vcs-Repository": "pve-manager",
+                "Vcs-URL": "https://github.com/proxmox/pve-manager.git",
+                "Vcs-Mapping-Status": "source map verified; release match pending",
                 "Pre-Depends": "adduser",
                 "Depends": "pve-container (>= 5) | pve-container-compat, "
                            "pve-guest-api, libc6 (>= 2.38)",
@@ -118,6 +129,12 @@ Provides: pve-api
         by_name = {item["package"]: item for item in closure["packages"]}
         self.assertEqual(closure["package_count"], 5)
         self.assertEqual(closure["missing_seed_packages"], [])
+        self.assertEqual(by_name["pve-manager"]["source_package"], "pve-manager")
+        self.assertEqual(by_name["pve-manager"]["vcs_mapping"]["repository"], "pve-manager")
+        self.assertEqual(
+            by_name["pve-manager"]["vcs_mapping"]["mapping_status"],
+            "source map verified; release match pending",
+        )
         self.assertIn("pve-container", by_name)
         self.assertIn("pve-container-compat", by_name)
         self.assertIn("lxc-pve", by_name)
