@@ -181,3 +181,12 @@ full-capability OmniCortex Studio and worker integration still need to be
 packaged and audited in the target rootfs. This is the default product path;
 Proxmox VE and its separately source-built dashboard are optional profile
 components, not a prerequisite for complete standalone installation.
+
+## Optional Proxmox management adapter
+
+The optional PVE integration is separate from the inference API. Its initial
+read-only API client lives in server/proxmox and is designed to run from a
+management guest on the same PVE machine or from another machine. It inventories
+PVE version, nodes, QEMU/LXC guests and storage over verified HTTPS using a
+dedicated protected API token. It cannot mutate guests or execute commands.
+See docs/PROXMOX-CONTROL-PLANE.md.
