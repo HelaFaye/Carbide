@@ -239,7 +239,7 @@ def write_manifest(workspace: Path, records: dict[str, Any],
         "upstream_organization": "https://github.com/proxmox",
         "workspace": str(workspace),
         "selection_note": (
-            "The 33 GitHub candidates plus two additional official Proxmox Git-service "
+            "The 32 GitHub candidates plus three official Proxmox Git-service "
             "sources. This is not yet a closed or mutually compatible PVE source set."
         ),
         "sources": records,
