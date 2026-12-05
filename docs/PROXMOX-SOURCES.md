@@ -476,12 +476,12 @@ must not be installed unchanged because it pulls the Proxmox host kernel.
 
 The map-triggered final APT snapshot and canonical source/tag audit
 completed in workflow run
-[47491481716](https://github.com/HelaFaye/Carbide/actions/runs/47491481716).
+[47491717897](https://github.com/HelaFaye/Carbide/actions/runs/47491717897).
 The retained artifact is `proxmox-trixie-arm64-source-inventory`
-(artifact ID `15921035511`, SHA-256
-`4808992ce76cc750267d763cb612814e3e803823ce014fc4ed7ab83acfefdc82`).
+(artifact ID `15921165482`, SHA-256
+`f75f4404a3743cc319978aaee25f58a528173b715412c602175fed00cc927ee3`).
 Its APT resolver used source-map SHA-256
-`3182f4b97e3f21cc14ad1d794542d293b5ea176a3c4e8927b9345c1ad38a86a0`.
+`12265d9242ce920b12090247fae398dd0352331fc6a170aca88d418a99e59a77`.
 
 The source map has 40 entries and all 40 have exact immutable
 source/version changelog commits. The no-Recommends APT plan selects 52
