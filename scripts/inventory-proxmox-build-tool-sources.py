@@ -2,9 +2,12 @@
 """Resolve Proxmox-owned dashboard build tools from the signed devel APT index.
 
 The workflow supplies an isolated APT_CONFIG containing only the signed
-Proxmox devel Trixie repository. This tool selects the candidate binary
-versions from that index, resolves their source package stanzas, then verifies
-the exact Debian changelog-version commit in the configured upstream clone.
+Proxmox devel Trixie binary index. This tool selects candidate binary versions
+from that index, reads each signed binary stanza's Source field, then verifies
+the exact Debian changelog-version commit and debian/control at the configured
+upstream Git repository. Proxmox devel currently does not publish a Sources
+index; the source name/version comes from the signed binary stanza and the
+packaging evidence comes from the exact Git commit.
 
 It never downloads or installs a prebuilt Proxmox .deb. The binary index is
 used only to discover the exact source package/version metadata.
@@ -145,24 +148,6 @@ def canonical_git_url(url: str) -> str:
     return value.rstrip("/").lower()
 
 
-def exact_source_stanza(
-    source_name: str,
-    source_version: str,
-    apt_config: Path,
-) -> dict[str, str]:
-    text = apt_cache("showsrc", f"{source_name}={source_version}", apt_config=apt_config)
-    matches = [
-        row for row in parse_deb822(text)
-        if row.get("Package") == source_name and row.get("Version") == source_version
-    ]
-    if len(matches) != 1:
-        raise BuildToolInventoryError(
-            f"expected one signed source stanza for {source_name}={source_version}, "
-            f"found {len(matches)}"
-        )
-    return matches[0]
-
-
 def find_exact_changelog_commit(
     checkout: Path,
     source_name: str,
@@ -229,13 +214,11 @@ def inspect_tool(
         binary,
         binary_version,
     )
-    source_record = exact_source_stanza(source_name, source_version, apt_config)
-
     repository = tool["repository"]
-    url = source_record.get("Vcs-Git") or tool["url"]
+    url = tool["url"]
     if not url.startswith(("https://git.proxmox.com/", "git://git.proxmox.com/")):
         raise BuildToolInventoryError(
-            f"{source_name}: source Vcs-Git is not a canonical Proxmox Git URL: {url}"
+            f"{source_name}: candidate origin is not a canonical Proxmox Git URL: {url}"
         )
     checkout = source_workspace / repository
     if checkout.is_symlink() or not checkout.is_dir():
@@ -256,6 +239,28 @@ def inspect_tool(
 
     exact = find_exact_changelog_commit(checkout, source_name, source_version)
     matches = exact["matches"]
+    source_control_path = None
+    source_control = {}
+    if len(matches) == 1:
+        for candidate in ("debian/control", "rust-proxmox-wasm-builder/debian/control"):
+            shown = run(
+                ["git", "-C", str(checkout), "show", f"{matches[0]['commit']}:{candidate}"]
+            )
+            if shown.returncode == 0:
+                records = parse_deb822(shown.stdout)
+                if records:
+                    source_control_path = candidate
+                    source_control = records[0]
+                    break
+        if not source_control_path:
+            raise BuildToolInventoryError(
+                f"{source_name}: debian/control is missing at exact source commit {matches[0]['commit']}"
+            )
+        declared_source = source_control.get("Source", source_name)
+        if declared_source != source_name:
+            raise BuildToolInventoryError(
+                f"{source_name}: exact source control declares Source {declared_source!r}"
+            )
     source = {
         "source_package": source_name,
         "source_version": source_version,
@@ -279,13 +284,15 @@ def inspect_tool(
         "devel_binary_candidate": binary_version,
         "devel_binary_architecture": binary_record.get("Architecture"),
         "source_package_metadata": {
-            key: source_record.get(key)
-            for key in (
-                "Directory", "Files", "Checksums-Sha256",
-                "Build-Depends", "Build-Depends-Arch", "Build-Depends-Indep",
-                "Vcs-Git", "Vcs-Browser",
-            )
-            if key in source_record
+            "control_path": source_control_path,
+            **{
+                key: source_control.get(key)
+                for key in (
+                    "Source", "Build-Depends", "Build-Depends-Arch",
+                    "Build-Depends-Indep", "Build-Conflicts", "Standards-Version",
+                )
+                if key in source_control
+            },
         },
         "build_plan_source": source,
     }
@@ -355,7 +362,7 @@ def inventory(
         ),
         "evidence": {
             "apt_config_origin": DEVEL_ORIGIN,
-            "source_index_signature_verification": "APT accepted the configured Release/InRelease metadata using the Proxmox archive keyring; each package candidate is also required to resolve from the devel origin.",
+            "source_index_signature_verification": "APT accepted the configured Release/InRelease metadata using the Proxmox archive keyring; each package candidate is required to resolve from the devel origin. The current devel archive has no Sources index, so Source name/version is taken from its signed Packages stanza and checked against Git.",
             "apt_index_files": apt_index_evidence(apt_config),
             "binary_packages_used_as_inputs": False,
         },
