@@ -22,12 +22,12 @@ def git(*args, cwd=None):
 class SourceInventoryTests(unittest.TestCase):
     def test_contains_32_github_candidates_and_three_proxmox_git_sources(self):
         self.assertEqual(len(MODULE.GITHUB_SOURCE_REPOSITORIES), 35)
-        self.assertEqual(len(MODULE.SOURCE_REPOSITORIES), 38)
-        self.assertEqual(len(set(MODULE.SOURCE_REPOSITORIES)), 38)
-        self.assertNotIn("proxmox-backup", MODULE.SOURCE_REPOSITORIES)
+        self.assertEqual(len(MODULE.SOURCE_REPOSITORIES), 39)
+        self.assertEqual(len(set(MODULE.SOURCE_REPOSITORIES)), 39)
+        self.assertIn("proxmox-backup", MODULE.ADDITIONAL_SOURCE_URLS)
         self.assertIn("pve-qemu", MODULE.SOURCE_REPOSITORIES)
         self.assertIn("pve-xtermjs", MODULE.SOURCE_REPOSITORIES)
-        self.assertEqual(len(MODULE.ADDITIONAL_SOURCE_URLS), 6)
+        self.assertEqual(len(MODULE.ADDITIONAL_SOURCE_URLS), 7)
         self.assertIn("corosync-pve", MODULE.SOURCE_REPOSITORIES)
         self.assertIn("kronosnet", MODULE.SOURCE_REPOSITORIES)
         self.assertIn("proxmox-perl-rs", MODULE.SOURCE_REPOSITORIES)
@@ -74,6 +74,10 @@ class SourceInventoryTests(unittest.TestCase):
         self.assertEqual(
             MODULE.source_url("proxmox-perl-rs"),
             "https://git.proxmox.com/git/proxmox-perl-rs.git",
+        )
+        self.assertEqual(
+            MODULE.source_url("proxmox-backup"),
+            "https://git.proxmox.com/git/proxmox-backup.git",
         )
         with self.assertRaises(MODULE.CloneError):
             MODULE.source_url("not-a-source")
