@@ -395,14 +395,19 @@ jobs:
               by_url.setdefault(url, []).append((source, commit))
           result = {"repositories": [], "source_packages": {}}
           for url, packages in sorted(by_url.items()):
-              probe = subprocess.run(
-                  ["git", "ls-remote", "--tags", url],
-                  check=False, capture_output=True, text=True, timeout=90,
-              )
-              if probe.returncode:
+              try:
+                  probe = subprocess.run(
+                      ["git", "ls-remote", "--tags", url],
+                      check=False, capture_output=True, text=True, timeout=20,
+                  )
+                  probe_error = probe.stderr.strip()[-1000:] if probe.returncode else ""
+              except (OSError, subprocess.TimeoutExpired) as exc:
+                  probe = None
+                  probe_error = str(exc)
+              if probe is None or probe.returncode:
                   result["repositories"].append({
                       "url": url, "status": "lookup-failed",
-                      "error": probe.stderr.strip()[-1000:],
+                      "error": probe_error,
                   })
                   for source, commit in packages:
                       result["source_packages"][source] = {
