@@ -226,7 +226,7 @@ def inspect_gitlinks(path: Path, commit: str) -> list[dict[str, str]]:
 
     records = []
     for line in tree.stdout.splitlines():
-        if "\\t" not in line:
+        if "\t" not in line:
             continue
         header, submodule_path = line.split("\t", 1)
         fields = header.split()
