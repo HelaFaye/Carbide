@@ -1348,3 +1348,25 @@ upstream fix; they are not treated as exact pve2 commits.
 
 These are upstream patch candidates, not verified inclusion in PVE source.
 No source map status changed and both packages remain blocked.
+
+
+## 2026-12-05 — inspectable libcrypt RSA baseline and delta
+
+Debian Sources exposes the complete `libcrypt-openssl-rsa-perl 0.35-1`
+tree. The packaging patch series contains only the Makefile linker patch;
+the PKCS#1 v1.5 disable is directly in `RSA.xs` and the `RSA.pm`
+documentation. The exact relevant baseline behaviors are recorded in
+`docs/PROXMOX-SOURCES.md` with source links.
+
+The PVE changelog's three changes now have a concrete reconstruction target:
+restore explicit `RSA_PKCS1_PADDING` in `use_pkcs1_padding()`; preserve PSS;
+and avoid passing a key object's implicit OAEP encryption default into
+OpenSSL 3 signing/verifying unless the caller explicitly selected that
+padding. The source-level details explain why the fix cannot be represented
+as a packaging-only `debian/patches` change.
+
+Still do not map this to an official Proxmox revision: the final PVE
+`0.35-1.1` source tree or immutable Proxmox patch is not yet available.
+A Carbide-owned overlay on the exact Debian tag is possible only after
+reviewed patch content, regression tests and transparent downstream
+reconstruction provenance are committed.
