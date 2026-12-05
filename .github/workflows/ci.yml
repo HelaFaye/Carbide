@@ -40,6 +40,10 @@ jobs:
         run: python3 tests/test_clone_proxmox_sources.py -v
       - name: Proxmox source clone utility CLI smoke test
         run: python3 scripts/clone-proxmox-sources.py --destination "$RUNNER_TEMP/proxmox-source-plan" --dry-run
+      - name: Proxmox package index inventory tests
+        run: python3 tests/test_inventory_proxmox_package_index.py -v
+      - name: Proxmox package index inventory CLI smoke test
+        run: python3 scripts/inventory-proxmox-package-index.py --help
       - name: Pinned and standalone MI50 image-source adapter tests
         run: python3 tests/test_image_build_entrypoint.py -v
       - name: ARM64 Linux cross-build
