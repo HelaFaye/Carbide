@@ -323,71 +323,65 @@ platform build only after that preflight passes.
 ## 2026-12-04 — Proxmox VE source-build continuation
 
 Carbide feature branch: `feat/arm64-platform-image-build`.
-The Proxmox source inventory is in
-`docs/PROXMOX-SOURCE-FORKS.md`.
 
-**Do not claim that forks exist:** none have been created. The current GitHub
-integration does not expose the Create Fork operation. The checked
-`HelaFaye/pve-manager`, `HelaFaye/pve-qemu` and
-`HelaFaye/proxmox-rs` target repositories returned 404.
+The Proxmox package-source inventory and local clone procedure are in
+[`docs/PROXMOX-SOURCES.md`](PROXMOX-SOURCES.md). The previous GitHub-fork
+approach has been dropped: clone the public upstream repositories directly.
+No HelaFaye mirrors are required.
 
-The source inventory is based on current public package metadata and the
-observed upstream default-branch SHAs recorded in the new document. It is
-not yet a frozen PVE release set. First reconcile every required source
-package with the signed PVE 9.2 Trixie package index and authoritative
-VCS-Git/Vcs-Browser locations.
+### Local clone workspace
+
+The new tool is `scripts/clone-proxmox-sources.py`. It handles the 33
+provisional public GitHub candidates, full history, upstream `origin`
+preservation, and an exact-commit manifest. It recursively initializes the
+`pve-qemu` repository's `qemu` submodule, which should remain sourced from
+`proxmox/mirror_qemu`. The stale `proxmox-backup` mirror and unresolved
+`novnc-pve`, `proxmox-termproxy`, and `proxmox-mini-journalreader`
+sources are deliberately not in the clone list.
+
+Run from the Carbide checkout on the workstation, using a directory on the
+large external volume and keeping the checkouts outside the Carbide tree:
+
+```bash
+python3 scripts/clone-proxmox-sources.py --destination /path/on/large-volume/proxmox-sources --dry-run
+python3 scripts/clone-proxmox-sources.py --destination /path/on/large-volume/proxmox-sources
+```
+
+The helper does not update or overwrite existing directories. It reuses an
+existing repository only when its `origin` matches the expected Proxmox URL,
+and records its current HEAD without fetching. The resulting
+`proxmox-source-manifest.json` is local workspace metadata, not a Carbide
+gitlink or approved PVE release lock. Review the exact SHAs against the signed
+PVE 9.2/Trixie package metadata before selecting a mutually compatible source
+snapshot.
 
 ### Next actions, in order
 
-1. Obtain/inspect the signed PVE 9.2 Trixie source and binary package indexes.
-   Generate the package dependency DAG for the intended single-node host
-   profile, including packages whose sources are not mirrored on GitHub.
-2. Locate authoritative sources for `proxmox-termproxy`,
-   `proxmox-mini-journalreader`, and `novnc-pve`. Confirm the matching
+1. Run the clone tool on the workstation's large-volume mount. Check free
+   space first; the full `pve-qemu` and nested QEMU source history is expected
+   to be the heaviest part of this initial source workspace.
+2. Review the generated manifest and source package versions. Build the
+   dependency DAG from the signed PVE 9.2/Trixie Packages and Sources metadata.
+3. Locate authoritative sources for `proxmox-termproxy`,
+   `proxmox-mini-journalreader`, and `novnc-pve`. Confirm the current
    Proxmox Backup client source; do not use the stale 2024 GitHub mirror
    without version reconciliation.
-3. Create upstream-preserving forks under `HelaFaye` for the closed source
-   set. Keep forks unmodified initially, verify fork HEAD equals upstream,
-   and record fork URLs and immutable SHAs. Do not fork the whole Proxmox
-   organization.
-4. Fork `pve-qemu` but initially keep `mirror_qemu` read-only upstream;
-   correct the nested relative submodule URL to the absolute Proxmox URL so a
-   fork clone does not resolve to `HelaFaye/mirror_qemu`.
-5. Lock one compatible PVE 9.2/Trixie source snapshot; build isolated ARM64
-   Debian packages and publish a signed local APT repository with .dsc,
-   .buildinfo, .changes, package hashes, compiler/toolchain versions and logs.
+4. Lock one compatible PVE 9.2/Trixie source snapshot and create a separate
+   immutable package build manifest. Do not combine unrelated latest branch
+   heads.
+5. Build isolated ARM64 Debian packages and publish a signed local APT
+   repository with .dsc, .buildinfo, .changes, package hashes,
+   compiler/toolchain versions and logs.
 6. Validate Armbian KVM, LXC, web UI, storage, firewall and networking on
    Orange Pi 5 Plus while retaining the Armbian kernel.
 7. Test MI50 ROCm/HIP compatibility on Trixie before migrating away from the
    currently configured Resolute base. Then use the same PVE package set in
    headless-server and KDE Plasma desktop variants.
 
-No forks, source package builds, Trixie image builds, or physical hardware
-qualification were completed in this work turn.
+### Verification limits
 
-
-### Proxmox fork creation — GitHub web UI only
-
-The source inventory is
-[`docs/PROXMOX-SOURCE-FORKS.md`](PROXMOX-SOURCE-FORKS.md). It has a **create
-fork** link next to every selected upstream repository.
-
-No GitHub CLI is required or expected. For each repository approved by the
-closed package-source review:
-
-1. Open its **create fork** link in the inventory.
-2. Select `HelaFaye` as the owner and keep the upstream repository name.
-3. Create a default-branch-only fork, leaving its content unchanged.
-4. Verify the new repository says it is forked from `proxmox/<name>`.
-5. Verify its default branch resolves to the same commit SHA as the recorded
-   upstream snapshot before any Carbide patches are applied.
-
-The connected GitHub actions available to this session cannot invoke
-GitHub's Create Fork operation. No forks have been created yet. Do not mark
-the inventory as forked until each repository has been checked.
-
-The initial 33 candidates are not yet a closed source set. Locate the
-authoritative source of `proxmox-termproxy`,
-`proxmox-mini-journalreader`, and `novnc-pve`; verify the matching
-Proxmox Backup client source; and reconcile package versions against the
-signed PVE 9.2 Trixie repository before finalizing the list.
+The isolated execution container used for this session cannot resolve
+`github.com` and does not expose the maintainer's workstation mount. No
+Proxmox clone, package build, Trixie image build, or physical hardware
+qualification was completed here. The clone tool and offline unit tests have
+been added to Carbide; its new exact-head CI result still needs to be checked.
