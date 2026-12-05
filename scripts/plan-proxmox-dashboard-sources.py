@@ -43,20 +43,34 @@ def create_fragment(
     if source_map.get("schema_version") != 1:
         raise DashboardSourcePlanError("unsupported source-map schema")
     target = dashboard.get("target")
-    if target != {"suite": "trixie", "architecture": "arm64", "release": "Proxmox VE 9.3.1"}:
+    if not isinstance(target, dict) or (
+        target.get("suite") != "trixie"
+        or target.get("architecture") != "arm64"
+        or target.get("release") != "Proxmox VE 9.3.1"
+    ):
         raise DashboardSourcePlanError("dashboard manifest target is not the reviewed Trixie ARM64 target")
+    if target.get("deployment_target") != "proxmox_ve_host":
+        raise DashboardSourcePlanError("dashboard packages must target the Proxmox VE host")
     policy = dashboard.get("policy", {})
     if (
         policy.get("proxmox_packages_must_be_built_from_source") is not True
         or policy.get("prebuilt_proxmox_binary_fallback") is not False
     ):
         raise DashboardSourcePlanError("dashboard manifest permits Proxmox binary fallback")
+    if (
+        policy.get("install_on_proxmox_ve_host") is not True
+        or policy.get("include_in_carbide_standalone_image") is not False
+        or policy.get("include_in_proxmox_worker_image") is not False
+    ):
+        raise DashboardSourcePlanError("dashboard manifest has an invalid Proxmox host/worker installation policy")
     mappings = source_map.get("mappings")
     if not isinstance(mappings, dict):
         raise DashboardSourcePlanError("source map has no mappings object")
 
     requirements: dict[str, dict[str, Any]] = {}
     for target_name, target_data in dashboard.get("targets", {}).items():
+        if not isinstance(target_data, dict) or target_data.get("deployment_target") != "proxmox_ve_host":
+            raise DashboardSourcePlanError(f"{target_name}: dashboard target must install on the Proxmox VE host")
         source_rows = target_data.get("source_packages")
         outputs = target_data.get("expected_binary_packages")
         if not isinstance(source_rows, list) or not isinstance(outputs, list):
@@ -200,7 +214,7 @@ def create_fragment(
             "from the dashboard build manifest and checked against the signed "
             "Trixie source repository map."
         ),
-        "target": {"suite": "trixie", "architecture": "arm64"},
+        "target": {"suite": "trixie", "architecture": "arm64", "deployment_target": "proxmox_ve_host"},
         "evidence": {
             "dashboard_build_plan_sha256": dashboard_sha256,
             "signed_source_map_sha256": source_map_sha256,
@@ -208,6 +222,9 @@ def create_fragment(
         "policy": {
             "proxmox_source_packages_must_be_built_from_source": True,
             "prebuilt_proxmox_binary_fallback": False,
+            "install_on_proxmox_ve_host": True,
+            "include_in_carbide_standalone_image": False,
+            "include_in_proxmox_worker_image": False,
         },
         "summary": {
             "dashboard_source_package_count": len(sources),

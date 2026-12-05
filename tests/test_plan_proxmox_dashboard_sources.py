@@ -17,13 +17,20 @@ class DashboardSourcePlanTests(unittest.TestCase):
     def dashboard(self):
         return {
             "schema_version": 1,
-            "target": {"suite": "trixie", "architecture": "arm64", "release": "Proxmox VE 9.3.1"},
+            "target": {
+                "suite": "trixie", "architecture": "arm64",
+                "release": "Proxmox VE 9.3.1", "deployment_target": "proxmox_ve_host",
+            },
             "policy": {
                 "proxmox_packages_must_be_built_from_source": True,
                 "prebuilt_proxmox_binary_fallback": False,
+                "install_on_proxmox_ve_host": True,
+                "include_in_carbide_standalone_image": False,
+                "include_in_proxmox_worker_image": False,
             },
             "targets": {
                 "classic_web_dashboard": {
+                    "deployment_target": "proxmox_ve_host",
                     "source_packages": [
                         {"name": "pve-manager", "version": "9.3.1", "repository": "pve-manager", "commit": "1" * 40},
                         {"name": "pve-docs", "version": "9.3.1", "repository": "pve-docs", "commit": "2" * 40},
@@ -35,6 +42,7 @@ class DashboardSourcePlanTests(unittest.TestCase):
                     ],
                 },
                 "mobile_web_ui": {
+                    "deployment_target": "proxmox_ve_host",
                     "source_packages": [
                         {"name": "pve-yew-mobile-gui", "version": "0.8.0", "repository": "pve-yew-mobile-gui", "commit": "3" * 40}
                     ],
@@ -64,6 +72,27 @@ class DashboardSourcePlanTests(unittest.TestCase):
                 "pve-yew-mobile-gui": mapping("pve-yew-mobile-gui", "0.8.0", "pve-yew-mobile-gui", "3" * 40),
             },
         }
+
+    def test_fragment_records_host_install_destination(self):
+        out = MODULE.create_fragment(
+            self.dashboard(), "a" * 64, self.source_map(), "b" * 64
+        )
+        self.assertEqual(out["target"]["deployment_target"], "proxmox_ve_host")
+        self.assertTrue(out["policy"]["install_on_proxmox_ve_host"])
+        self.assertFalse(out["policy"]["include_in_carbide_standalone_image"])
+        self.assertFalse(out["policy"]["include_in_proxmox_worker_image"])
+
+    def test_rejects_dashboard_manifest_targeting_non_host(self):
+        dashboard = self.dashboard()
+        dashboard["target"]["deployment_target"] = "proxmox_worker_guest"
+        with self.assertRaises(MODULE.DashboardSourcePlanError):
+            MODULE.create_fragment(dashboard, "a" * 64, self.source_map(), "b" * 64)
+
+    def test_rejects_target_with_non_host_destination(self):
+        dashboard = self.dashboard()
+        dashboard["targets"]["classic_web_dashboard"]["deployment_target"] = "carbide_standalone"
+        with self.assertRaises(MODULE.DashboardSourcePlanError):
+            MODULE.create_fragment(dashboard, "a" * 64, self.source_map(), "b" * 64)
 
     def test_fragments_include_all_dashboard_sources_even_if_not_runtime_selected(self):
         out = MODULE.create_fragment(
