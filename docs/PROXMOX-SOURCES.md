@@ -474,19 +474,49 @@ family. For the Armbian-kernel target, the no-Recommends plan is the relevant
 candidate; the default-Recommends plan is retained as a warning/reference and
 must not be installed unchanged because it pulls the Proxmox host kernel.
 
-The APT workflow now reruns when the signed source map changes, so the
-previous artifact's pre-expansion map counts are not treated as current. The
-updated map has 40 entries overall, 39 of them with exact immutable
-changelog-version commit evidence. For the no-Recommends plan, 37 of the 52
-selected Proxmox Source names are now mapped: 36 exact source/version commit
-matches and one pending mapping (`rust-proxmox-backup 4.2.14-1`). The
-canonical novnc-pve and proxmox-mini-journalreader matches are
-`25ef2ee4a26e6aa2c1c91e7b644c7297cc17894a` and
-`a5dca1a3044226df598b24aaec73f3fc707f4302`; neither has an exact tag pointing
-to it. The Proxmox Backup source is now a canonical Git-service clone
-candidate because the public GitHub mirror is stale; its exact commit remains
-unverified until the canonical checkout is inspected. The final APT snapshot
-rerun must refresh these counts against the current map SHA.
+The map-triggered final APT snapshot and canonical source/tag audit
+completed in workflow run
+[47491481716](https://github.com/HelaFaye/Carbide/actions/runs/47491481716).
+The retained artifact is `proxmox-trixie-arm64-source-inventory`
+(artifact ID `15921035511`, SHA-256
+`4808992ce76cc750267d763cb612814e3e803823ce014fc4ed7ab83acfefdc82`).
+Its APT resolver used source-map SHA-256
+`3182f4b97e3f21cc14ad1d794542d293b5ea176a3c4e8927b9345c1ad38a86a0`.
+
+The source map has 40 entries and all 40 have exact immutable
+source/version changelog commits. The no-Recommends APT plan selects 52
+distinct Proxmox Source names: 37 are mapped and all 37 have exact
+source-version matches; the remaining 15 are explicitly unmapped. There are
+no selected mapped-source version mismatches. The plan contains 531 binary
+packages, 89 from the Proxmox repository. The normal-Recommends plan contains
+836 binaries, 124 from Proxmox, and pulls in the Proxmox host-kernel family;
+retain the no-Recommends plan as the Armbian-kernel candidate and do not apply
+the default-Recommends plan unchanged.
+
+The canonical Git-service commits for the three previously pending packages
+are:
+- `novnc-pve 1.7.0-3`: `25ef2ee4a26e6aa2c1c91e7b644c7297cc17894a`;
+- `proxmox-mini-journalreader 1.7`:
+  `a5dca1a3044226df598b24aaec73f3fc707f4302`;
+- `rust-proxmox-backup 4.2.14-1`:
+  `b6aa2aa4f45c9bc5aa25b5239604e258bf0ab4cb`.
+
+The tag audit checked 40 source-package commits across 37 unique Git remotes.
+All 37 remote tag lookups completed without error; zero tags resolved exactly
+to the corresponding changelog-version commit. The Proxmox Backup remote
+advertised 77 tag refs, but none pointed at its `4.2.14-1` commit. The other
+remotes returned no tag refs in this scan. This is an exact-tag-at-commit
+result only: it does not establish that the commits have no tagged ancestors
+or that the repositories contain no other releases. Review ancestry and the
+full source diff before approving immutable build pins.
+
+The 15 unmapped selected Source names remain:
+apparmor, fonts-font-logos, ifupdown2, libcrypt-openssl-rsa-perl,
+libjs-extjs, libjs-qrcodejs, libproxmox-acme, librados2-perl, libtpms, lvm2,
+lxcfs, proxmox-enterprise-support-keyring, rrdtool, smartmontools, and swtpm.
+Classify these from Debian control/changelog/Vcs evidence and licensing.
+Some may be consumed from the signed binary repository or Debian base rather
+than source-built; they are not automatically 15 missing Proxmox Git repos.
 
 The other 15 currently unmapped selected source names are
 apparmor, fonts-font-logos, ifupdown2, libcrypt-openssl-rsa-perl,
@@ -505,11 +535,10 @@ three formerly pending source families:
 - `rust-proxmox-backup 4.2.14-1` — `b6aa2aa4f45c9bc5aa25b5239604e258bf0ab4cb`
 
 The workflow compared each commit's first `debian/changelog` line to the
-signed Trixie Source name/version. It found no exact tag pointing to any of
-these commits. The source map now has 40 entries, all with an exact
-version/changelog commit; the APT-selected no-Recommends profile has 37 mapped
-Proxmox sources, all 37 version-matched. Fifteen of the 52 selected source
-names remain deliberately unmapped pending Debian `Vcs-Git`/`Vcs-Browser`
-and packaging review. A source can be consumed as a signed binary rather than
-cloned if it is a third-party or Debian base dependency; these 15 are not
-automatically 15 missing Proxmox Git repositories.
+signed Trixie Source name/version. The source map has 40 entries and all 40
+have exact immutable changelog-version commits. APT selected 52 Proxmox Source
+names in the no-Recommends profile; 37 are mapped and all 37 version-match
+their signed-index selection, with no version mismatches. The remaining 15
+are intentionally unassigned until Debian `Vcs-Git`/`Vcs-Browser`, package
+provenance and licensing are reviewed. A source may be consumed from the
+signed binary repository or Debian base rather than rebuilt.
