@@ -226,7 +226,8 @@
           "version": "5.2.23",
           "architecture": "all",
           "required_paths": [],
-          "image_install": true
+          "image_install": false,
+          "reason": "Build-time development helpers used by pve-docs; not required by the installed PVE dashboard runtime."
         },
         {
           "package": "pve-doc-generator",
@@ -235,7 +236,8 @@
           "required_paths": [
             "usr/bin/asciidoc-pve"
           ],
-          "image_install": true
+          "image_install": false,
+          "reason": "Build-time documentation generator used to produce OnlineHelpInfo.js during pve-manager packaging; generated help index is shipped in pve-manager, so the generator is not a target runtime dependency."
         },
         {
           "package": "pve-docs",
