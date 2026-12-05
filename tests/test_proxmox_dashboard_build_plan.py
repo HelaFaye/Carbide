@@ -94,6 +94,8 @@ class ProxmoxDashboardPlanTests(unittest.TestCase):
         self.assertFalse(outputs["pve-doc-generator"]["image_install"])
         self.assertTrue(outputs["proxmox-widget-toolkit"]["image_install"])
         self.assertTrue(outputs["pve-docs"]["image_install"])
+        self.assertIn("usr/share/pve-docs/api-viewer/index.html", outputs["pve-docs"]["required_paths"])
+        self.assertIn("usr/share/pve-docs/api-viewer/apidoc.js", outputs["pve-docs"]["required_paths"])
         self.assertTrue(outputs["pve-manager"]["image_install"])
 
     def test_mobile_dashboard_is_a_distinct_wasm_target(self):
