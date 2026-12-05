@@ -375,6 +375,92 @@ jobs:
           output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
           print(json.dumps(result, indent=2))
           PY
+      - name: Check exact upstream tags for reconciled source commits
+        shell: bash
+        run: |
+          python3 - "$RUNNER_TEMP/proxmox-source-tags.json" <<'PY'
+          import json
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          map_path = Path("config/proxmox-source-repository-map.json")
+          mappings = json.loads(map_path.read_text(encoding="utf-8"))["mappings"]
+          by_url = {}
+          for source, mapping in mappings.items():
+              commit = mapping.get("version_changelog_commit")
+              url = mapping.get("url")
+              if not commit or not url:
+                  continue
+              by_url.setdefault(url, []).append((source, commit))
+          result = {"repositories": [], "source_packages": {}}
+          for url, packages in sorted(by_url.items()):
+              probe = subprocess.run(
+                  ["git", "ls-remote", "--tags", url],
+                  check=False, capture_output=True, text=True, timeout=90,
+              )
+              if probe.returncode:
+                  result["repositories"].append({
+                      "url": url, "status": "lookup-failed",
+                      "error": probe.stderr.strip()[-1000:],
+                  })
+                  for source, commit in packages:
+                      result["source_packages"][source] = {
+                          "commit": commit, "exact_tags": [],
+                          "tag_status": "lookup-failed",
+                      }
+                  continue
+              direct = {}
+              peeled = {}
+              for line in probe.stdout.splitlines():
+                  fields = line.split("\t", 1)
+                  if len(fields) != 2:
+                      continue
+                  sha, ref = fields
+                  if not ref.startswith("refs/tags/"):
+                      continue
+                  name = ref[len("refs/tags/"):]
+                  if name.endswith("^{}"):
+                      peeled[name[:-3]] = sha
+                  else:
+                      direct[name] = sha
+              tag_commits = {
+                  name: peeled.get(name, sha) for name, sha in direct.items()
+              }
+              result["repositories"].append({
+                  "url": url,
+                  "status": "ok",
+                  "tag_ref_count": len(direct),
+              })
+              for source, commit in packages:
+                  exact_tags = sorted(
+                      name for name, tag_commit in tag_commits.items()
+                      if tag_commit == commit
+                  )
+                  result["source_packages"][source] = {
+                      "commit": commit,
+                      "exact_tags": exact_tags,
+                      "tag_status": "exact-tag-found" if exact_tags else "no-exact-tag-at-commit",
+                  }
+          result["summary"] = {
+              "source_packages_checked": len(result["source_packages"]),
+              "exact_tag_matches": sum(
+                  bool(row["exact_tags"]) for row in result["source_packages"].values()
+              ),
+              "without_exact_tag": sorted(
+                  name for name, row in result["source_packages"].items()
+                  if not row["exact_tags"]
+              ),
+              "lookup_failures": [
+                  row["url"] for row in result["repositories"]
+                  if row["status"] != "ok"
+              ],
+          }
+          Path(sys.argv[1]).write_text(
+              json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+          )
+          print(json.dumps(result["summary"], indent=2))
+          PY
       - name: Retain authenticated repository snapshot
         uses: actions/upload-artifact@v4
         with:
@@ -389,5 +475,6 @@ jobs:
             ${{ runner.temp }}/proxmox-apt/core-plan.txt
             ${{ runner.temp }}/proxmox-apt/recommended-plan.txt
             ${{ runner.temp }}/proxmox-git-service/git-service-source-matches.json
+            ${{ runner.temp }}/proxmox-source-tags.json
           if-no-files-found: error
           retention-days: 30
