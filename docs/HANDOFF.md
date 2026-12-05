@@ -925,3 +925,28 @@ Changed in this follow-up:
 The exact-head CI for the earlier handoff commit must be treated as stale once
 this branch advances; verify the new run on the final branch head before
 calling the regression tests green.
+
+
+### Exact-head CI failure and repair — 2026-12-05
+
+Run [47517281101](https://github.com/HelaFaye/Carbide/actions/runs/47517281101)
+on head `71ae062db87a7c6b0182e8b1c403f772e19aa6c2` failed in
+`test_dashboard_build_recipes_match_exact_upstream_outputs`. The test built
+its `sources` dictionary from `classic_web_dashboard.source_packages`, then
+looked up `pve-yew-mobile-gui`, which correctly belongs to the separate
+`mobile_web_ui.source_packages` list. The actual plan was correctly
+partitioned; the test referenced the wrong target.
+
+Fixed the assertion to use a separate `mobile_sources` dictionary from the
+mobile target. Fix commit: `04653c600816a20b01712b19e00daafbca7ba07b`.
+
+The same CI run passed Go race tests, static analysis, Studio credential
+tests, systemd provisioning tests, release-pin policy tests and the dashboard
+build-tool source inventory tests before the dashboard plan test failed. Its
+later CLI smoke, source-worktree, Build-Depends, source provenance, clone and
+ARM64 cross-build steps were skipped. Do not describe the run as green.
+
+Next: wait for and inspect a fresh exact-head CI run after the test fix and
+this handoff update. If the dashboard tests pass, confirm the CLI smoke and
+all remaining jobs complete. No Proxmox/dashboard .deb was built by run
+47517281101.
