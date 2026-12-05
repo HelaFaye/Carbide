@@ -434,23 +434,23 @@ lock or build dependency DAG.
 
 ### Verification limits
 
-The isolated execution container used for this session cannot resolve
-`github.com` and does not expose the maintainer's workstation mount. No
-Proxmox clone, package build, Trixie image build, or physical hardware
-qualification was completed here.
+The isolated execution container cannot access the maintainer's workstation
+volume, so no local source clone, package build, Trixie image build, or
+physical hardware qualification has been completed. The clone and package
+inventory tooling has been exercised through offline tests and CI; the live
+signed repository fetch still needs to run with the official archive keyring.
 
 Exact-head Carbide CI run
-[47486602343](https://github.com/HelaFaye/Carbide/actions/runs/47486602343)
-passed on current PR head `68dbec82bda1ff08ddb2bf45bd6d17bbb61822d0`. It
-passed the Go race suite, static analysis, Studio credential tests, systemd
-layout tests, source-pin policy tests, Proxmox clone utility tests and dry run,
-Proxmox package-index/source-map/dependency-closure tests, package-inventory
-CLI help smoke test, pinned/external MI50 adapter tests, and the static ARM64
-gateway cross-build.
+[47486792519](https://github.com/HelaFaye/Carbide/actions/runs/47486792519)
+passed on commit `42ab3e456b7907699835a3da77be56cde564e540`, which matches the
+current PR #1 head. It passed the Go race suite, static analysis, OmniCortex
+credential tests, systemd layout checks, source-pin policy tests, Proxmox
+clone tool tests and dry-run, signed-index parser/closure tests and CLI smoke
+test, MI50 image adapter tests, and the ARM64 gateway cross-build.
 
-This proves the offline parser, manifest, dependency closure and renderer
-logic. CI did not perform the online signed-index download/signature
-verification because the maintainer's Proxmox archive keyring is not configured
-for that task. No evidence from this run proves that the 35 upstream
-repositories have been cloned, that a signed package snapshot has been
-retrieved, or that the package set is buildable.
+This is CI validation of code and its synthetic fixtures, **not** evidence
+that the Proxmox archive metadata was fetched/verified in the workstation
+environment, or that upstream PVE sources were cloned or built. The release
+version-to-tag/commit reconciliation, full solver-validated APT dependency
+graph, ARM64 Debian package builds, Trixie MI50 ROCm compatibility and Orange
+Pi KVM/LXC/UI/storage qualification remain outstanding.
