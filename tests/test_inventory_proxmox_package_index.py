@@ -224,6 +224,25 @@ Provides: pve-api
         self.assertEqual(mappings["qemu-server"]["repository"], "qemu-server")
         self.assertEqual(mappings["spiceterm"]["repository"], "spiceterm")
         self.assertEqual(mappings["vncterm"]["repository"], "vncterm")
+        self.assertEqual(mappings["corosync"]["repository"], "corosync-pve")
+        self.assertEqual(
+            mappings["kronosnet"]["version_changelog_line"],
+            "kronosnet (1.36-pve1) trixie; urgency=medium",
+        )
+        self.assertEqual(
+            mappings["libproxmox-rs-perl"]["subdirectory"], "common/pkg"
+        )
+        self.assertEqual(
+            mappings["libpve-rs-perl"]["subdirectory"], "pve-rs"
+        )
+        self.assertEqual(
+            mappings["proxmox-firewall-data"]["subdirectory"],
+            "proxmox-firewall-data",
+        )
+        self.assertEqual(
+            mappings["proxmox-firewall-data"]["version_changelog_commit"],
+            "91cee4aab0af64212408b35522e73fd8f6082edb",
+        )
         self.assertEqual(
             mappings["pve-manager"]["index_max_source_version"], "9.3.1"
         )
@@ -235,7 +254,7 @@ Provides: pve-api
             "pve-manager (9.3.1)",
             mappings["pve-manager"]["version_changelog_line"],
         )
-        self.assertGreaterEqual(len(mappings), 32)
+        self.assertGreaterEqual(len(mappings), 38)
 
     def test_source_map_rejects_incomplete_or_mismatched_version_evidence(self):
         invalid_maps = [
