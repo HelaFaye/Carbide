@@ -124,14 +124,11 @@ def merge_plans(
             previous["binary_packages"] = [
                 binary_rows[item] for item in sorted(binary_rows)
             ]
-            previous["plan_memberships"] = sorted(set(
-                previous.get("plan_memberships", []) + [label]
-            ))
 
     sources = []
     for key in sorted(merged):
         row = merged[key]
-        row.setdefault("plan_memberships", sorted(set(origins[key])))
+        row["plan_memberships"] = sorted(set(origins[key]))
         row["binary_packages"] = sorted(
             row["binary_packages"],
             key=lambda item: (
