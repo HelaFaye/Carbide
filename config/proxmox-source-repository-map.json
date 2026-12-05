@@ -150,6 +150,41 @@
       "repository": "novnc-pve",
       "url": "https://git.proxmox.com/git/novnc-pve.git",
       "mapping_status": "Git-service URL candidate; exact source version and commit pending"
+    },
+    "pve-yew-mobile-gui": {
+      "repository": "pve-yew-mobile-gui",
+      "url": "https://github.com/proxmox/pve-yew-mobile-gui.git",
+      "upstream_discovery_commit": "0889b25b46b2a9a5d883f7550dfb9748767a58f0",
+      "debian_control_blob": "834b67cc45ca53edbf6c0978497f5e763ec85823",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "rust-pwt": {
+      "repository": "proxmox-yew-widget-toolkit",
+      "url": "https://github.com/proxmox/proxmox-yew-widget-toolkit.git",
+      "upstream_discovery_commit": "e4af828ec21e19c639739367ad0a0a8bf48143b8",
+      "debian_control_blob": "54ab2199aee2089da15716c77f81347d36c10feb",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "proxmox-firewall": {
+      "repository": "proxmox-firewall",
+      "url": "https://github.com/proxmox/proxmox-firewall.git",
+      "upstream_discovery_commit": "a69a9b8902d9ea1cbb28dfb898508adbb87b665c",
+      "debian_control_blob": "75959ee36060498aec878e58739842d47ce5eb8f",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "proxmox-backup-qemu": {
+      "repository": "proxmox-backup-qemu",
+      "url": "https://github.com/proxmox/proxmox-backup-qemu.git",
+      "upstream_discovery_commit": "c8ac375670d24d8b84778d3fe0f0ea574b67e9a3",
+      "debian_control_blob": "bf86f2f8a3ffc146944558a500722faad246bffb",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "lxc-pve": {
+      "repository": "lxc",
+      "url": "https://github.com/proxmox/lxc.git",
+      "upstream_discovery_commit": "680dfc7595269dff54d7d262f3cb7dc4b5297f3d",
+      "debian_control_blob": "a91a2f4fe94f3996dd1869baab8b8c839fbd86f7",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
     }
   }
 }
