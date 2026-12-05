@@ -103,6 +103,21 @@ class ProxmoxDashboardPlanTests(unittest.TestCase):
         self.assertTrue(any(path.endswith("_bundle.js") for path in paths))
         self.assertGreaterEqual(len(target["additional_pinned_submodule_inputs"]), 8)
 
+    def test_dashboard_build_tool_source_pins_are_explicit_blockers(self):
+        rows = self.plan["targets"]["mobile_web_ui"]["build_process"]["build_tool_source_dependencies"]
+        tools = {row["binary_package"]: row for row in rows}
+        self.assertEqual(
+            set(tools),
+            {"proxmox-biome", "proxmox-wasm-builder"},
+        )
+        self.assertIn("git.proxmox.com", tools["proxmox-biome"]["source_url"])
+        self.assertIn("git.proxmox.com", tools["proxmox-wasm-builder"]["source_url"])
+        self.assertTrue(all(
+            row["status"] == "build-only-source-pin-unresolved"
+            for row in rows
+        ))
+        self.assertTrue(self.plan["build_only_source_dependencies_policy"]["no_devel_binary_fallback_for_proxmox_owned_build_tools"])
+
     def test_console_backends_are_not_mislabelled_as_frontend_assets(self):
         target = self.plan["targets"]["browser_console_backends"]
         names = {row["name"] for row in target["source_packages"]}
