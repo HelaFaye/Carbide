@@ -1146,3 +1146,55 @@ Additional direct GitHub checks did not yet resolve the six remaining sources:
 - No authoritative GitHub source pin was found for the selected `rrdtool` or `proxmox-enterprise-support-keyring` versions.
 
 Do not promote these candidates. Continue resolving the exact source archives and canonical VCS revisions from authenticated package metadata. Run full-history clone/worktree/build operations on a connected runner rather than treating local shell DNS as a blocker.
+
+
+## 2026-12-05 — six-source downstream-delta audit
+
+Reviewed the six unresolved runtime entries in the downloaded, authenticated
+source snapshot artifact `15932890312`, including the embedded Debian
+changelogs and SOURCE metadata. The signed-index package versions and
+Proxmox-specific deltas are now recorded in `docs/PROXMOX-SOURCES.md`.
+
+Additional evidence established:
+
+- `libcrypt-openssl-rsa-perl 0.35-1.1`: Debian's exact `0.35-1` source
+  tag is `d9ec15377fef057bcd860cfe0d172c8c95350f9b`. The PVE delta is
+  explicitly described as PSS padding support, forwarding only explicit
+  padding modes, and reverting the broken PKCS#1 v1.5 disable patch. The
+  actual Proxmox source delta remains unavailable.
+- `lvm2 2.03.31-2+pmx1`: exact Debian base tag
+  `b684a064ab893d03220ca180ab1a1fa8dc64434b`. The PVE changelog describes
+  a rebuild with an added `thin-provisioning-tools` build dependency so LVM
+  selects the `--clear-needs-check-flag` option. The complete downstream
+  packaging tree and resulting `lvmconfig` output still need verification.
+- `libtpms 0.10.2+pve1`: Debian packaging baseline
+  `13220dc515e2e4a1c1e40c5f221f8b118cac83b3`, upstream 0.10.2 import
+  `a4a35bdec0d6788cad2f2b83cb99ce4635a967c5`. Identified relevant upstream
+  commits for CBC block-size validation, negotiated response-size handling,
+  and CVE-2026-6726/-6727; the PVE changelog's complete profile/state
+  hardening patch set remains unverified. SignedCompareB is already listed
+  in upstream 0.10.0 release history.
+- `swtpm 0.10.2+pve3`: Debian packaging baseline
+  `183fe90056b1b8c9f7e125028d06d37089435032`. Matching upstream commits
+  include state-header length validation
+  `dc5f5ee3d8261a4d9814ad5da69164a118822401`, and the handover shutdown
+  fix `ae67c413023bd0e1ce427eed6d741df0d36f702f` plus its test
+  `2c0800e847b58d1f9b00618f9c456089b1bb6652`. Complete final tree matching
+  remains outstanding.
+- `rrdtool 1.7.2-4.2+pve5`: Debian's Trixie 1.7.2-4.2 source package is
+  available; PVE's changelog documents package-unit, socket, permissions and
+  Breaks changes through pve5. Exact Salsa tag and final `debian/` delta
+  have not yet been recovered.
+- `proxmox-enterprise-support-keyring 1.1`: the package SOURCE file records
+  commit `7fd29dcfaa137b2ab927bacd7c6d2407a3f492aa`, but the canonical git
+  origin rejects both git and HTTPS retrieval. The source object/tree cannot
+  yet be verified.
+
+No source-map entry was promoted. All six remain hard blockers. Existing
+exact-head CI validates the tooling but does not prove these sources are
+buildable, and no Proxmox source package has been built.
+
+Changed in this turn: `docs/PROXMOX-SOURCES.md` and `docs/PLAN.md`
+(the detailed audit and explicit build gate). Focused source-package
+builds remain deferred until each source tree or local patch series is
+reproducibly established.
