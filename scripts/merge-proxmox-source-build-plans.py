@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Merge runtime and dashboard build-tool source plans without losing blockers.
+"""Merge runtime, dashboard component, and dashboard tool source plans.
 
 The runtime source plan comes from the authenticated Proxmox pve-no-subscription
-APT solve. The additional tool source fragment comes from the separately
-authenticated Proxmox devel binary index and exact Git changelog checks.
-This tool combines source requirements only; it does not approve unresolved
+APT solve. The dashboard source fragment comes from the dashboard manifest plus
+the signed source map. The additional tool source fragment comes from the
+separately authenticated Proxmox devel binary index and exact Git changelog
+checks. This combines source requirements only; it does not approve unresolved
 origins, resolve Build-Depends, or build/install binaries.
 """
 from __future__ import annotations
@@ -134,10 +135,23 @@ def merge_plans(
                 raise MergeError(
                     f"{key[0]}={key[1]} is mapped in one plan and unresolved in the other"
                 )
-            binary_rows = {
-                json.dumps(item, sort_keys=True): item
-                for item in previous["binary_packages"] + row["binary_packages"]
-            }
+            binary_rows: dict[tuple[str, str, str], dict[str, Any]] = {}
+            for item in previous["binary_packages"] + row["binary_packages"]:
+                identity = (
+                    item.get("package", ""),
+                    item.get("version", ""),
+                    item.get("architecture", ""),
+                )
+                if identity not in binary_rows:
+                    binary_rows[identity] = dict(item)
+                    continue
+                current = binary_rows[identity]
+                for field, value in item.items():
+                    if field in current and current[field] != value:
+                        raise MergeError(
+                            f"{key[0]}={key[1]} output {identity[0]} has conflicting {field} metadata"
+                        )
+                    current[field] = value
             previous["binary_packages"] = [
                 binary_rows[item] for item in sorted(binary_rows)
             ]
@@ -227,7 +241,7 @@ def merge_plans(
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime-source-plan", required=True, type=Path)
-    parser.add_argument("--dashboard-source-plan", type=Path)
+    parser.add_argument("--dashboard-source-plan", required=True, type=Path)
     parser.add_argument("--dashboard-tool-inventory", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     return parser.parse_args(argv)
@@ -238,10 +252,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         runtime, runtime_digest = load_json(args.runtime_source_plan)
         tools, tools_digest = load_json(args.dashboard_tool_inventory)
-        if args.dashboard_source_plan:
-            dashboard, dashboard_digest = load_json(args.dashboard_source_plan)
-        else:
-            dashboard, dashboard_digest = None, None
+        dashboard, dashboard_digest = load_json(args.dashboard_source_plan)
         report = merge_plans(
             runtime, runtime_digest, tools, tools_digest,
             dashboard, dashboard_digest,
