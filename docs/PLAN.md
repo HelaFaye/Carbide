@@ -181,3 +181,40 @@ Exact-head Carbide CI run [47426980019](https://github.com/HelaFaye/Carbide/acti
 passed on commit `6fe115578931b20469072b8c8f01bb65407e0a48`, including the
 external-checkout adapter tests and static ARM64 gateway build. The actual
 ROCm prefix and image build still require the maintainer's local x86-64 host.
+
+
+## Phase 6 — Proxmox VE ARM64 source-built host stack
+
+**Status: source inventory started; no upstream forks or packages have been
+created.** Armbian remains the image builder, board integration and host-kernel
+owner. The selected Proxmox package set is to be built as ARM64 Debian packages
+and installed into the Armbian rootfs; do not switch to a Proxmox ISO installer
+or replace the Armbian kernel.
+
+The initial target candidate is Armbian Debian 13 Trixie because Armbian's
+documented Proxmox VE 9 integration targets Trixie. This is not yet an approved
+base-image change: the current MI50 image is Ubuntu Resolute and ROCm/HIP
+compatibility with Trixie must be tested first.
+
+See [PROXMOX-SOURCE-FORKS.md](PROXMOX-SOURCE-FORKS.md) for the verified
+package dependency edges, observed upstream source SHAs, fork candidates,
+exclusions, and missing source mirrors.
+
+Ordered work:
+1. Close the source package inventory against the signed PVE 9.2 Trixie package
+   index and authoritative VCS remotes; resolve packages whose source is not
+   available in the public GitHub organization.
+2. Create user-owned upstream-preserving forks only for the repositories in
+   the reviewed source closure. Forks must begin unmodified and retain upstream
+   ancestry. No forks have been created in this turn.
+3. Select a mutually compatible PVE 9.2 source snapshot; do not combine
+   independent latest `master` heads as though they were a release.
+4. Build .deb packages in isolated Trixie build roots, using cross-compilation
+   only when the package's Debian rules support it; generate a local signed
+   ARM64 APT repository with source/build provenance.
+5. Retain the Armbian kernel/DT/U-Boot and qualify KVM, LXC, networking,
+   firewall, storage, web UI and reboot behaviour on the Orange Pi 5 Plus.
+6. Validate MI50 ROCm/HIP on Trixie before changing the existing Resolute
+   platform baseline.
+7. Install the same PVE source-built package set in both server and KDE Plasma
+   image profiles, keeping desktop packages out of the headless server.
