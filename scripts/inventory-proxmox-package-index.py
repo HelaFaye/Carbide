@@ -182,10 +182,17 @@ def split_debian_relationships(value: str, separator: str) -> list[str]:
     parts: list[str] = []
     start = 0
     for index, char in enumerate(value):
-        if char in pairs:
+        if char in {"(", "["}:
             stack.append(pairs[char])
+        elif char == "<" and (not stack or stack[-1] != ")"):
+            stack.append(">")
         elif char in closing:
-            if not stack or stack.pop() != char:
+            if stack and stack[-1] == char:
+                stack.pop()
+            elif char == ">" and stack and stack[-1] == ")":
+                # Comparison operator inside a version constraint.
+                continue
+            else:
                 raise InventoryError("unbalanced Debian dependency relationship")
         elif char == separator and not stack:
             part = value[start:index].strip()
