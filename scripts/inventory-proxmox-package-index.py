@@ -94,7 +94,77 @@ def source_identity(package: dict[str, str]) -> tuple[str, str]:
     return name, version or package["Version"]
 
 
-def parse_packages_index(raw_gzip: bytes, architecture: str) -> dict[str, object]:
+def load_source_repository_map(path: Path) -> tuple[dict[str, dict[str, str]], str]:
+    """Load and validate the checked-in Debian Source -> upstream Git map."""
+    try:
+        raw = path.read_bytes()
+        payload = json.loads(raw)
+    except (OSError, json.JSONDecodeError) as exc:
+        raise InventoryError(f"cannot read source repository map {path}: {exc}") from exc
+    if not isinstance(payload, dict) or payload.get("schema_version") != 1:
+        raise InventoryError("source repository map must use schema_version 1")
+    mappings = payload.get("mappings")
+    if not isinstance(mappings, dict):
+        raise InventoryError("source repository map has no mappings object")
+
+    validated: dict[str, dict[str, str]] = {}
+    for source_name, mapping in mappings.items():
+        if not isinstance(source_name, str) or not source_name:
+            raise InventoryError("source map contains an empty Debian source name")
+        if not isinstance(mapping, dict):
+            raise InventoryError(f"source map entry {source_name!r} is not an object")
+        repository = mapping.get("repository")
+        url = mapping.get("url")
+        status = mapping.get("mapping_status")
+        if not all(isinstance(value, str) and value.strip()
+                   for value in (repository, url, status)):
+            raise InventoryError(
+                f"source map entry {source_name!r} requires repository, url and mapping_status"
+            )
+        if not url.startswith("https://"):
+            raise InventoryError(f"source map URL for {source_name!r} is not HTTPS")
+        if not (url.startswith("https://github.com/proxmox/")
+                or url.startswith("https://git.proxmox.com/")):
+            raise InventoryError(f"source map URL for {source_name!r} is outside Proxmox origins")
+        subdirectory = mapping.get("subdirectory")
+        if subdirectory is not None:
+            if (not isinstance(subdirectory, str) or not subdirectory
+                    or Path(subdirectory).is_absolute()
+                    or ".." in Path(subdirectory).parts):
+                raise InventoryError(f"unsafe subdirectory for {source_name!r}")
+        for hash_field in ("upstream_discovery_commit", "debian_control_blob"):
+            digest = mapping.get(hash_field)
+            if digest is not None and not re.fullmatch(r"[0-9a-f]{40}", digest):
+                raise InventoryError(
+                    f"invalid {hash_field} for source map entry {source_name!r}"
+                )
+        validated[source_name] = {
+            str(key): str(value)
+            for key, value in mapping.items()
+            if isinstance(value, (str, int, float, bool))
+        }
+    return validated, hashlib.sha256(raw).hexdigest()
+
+
+def attach_source_repository_mappings(
+    index: dict[str, object],
+    mappings: dict[str, dict[str, str]],
+) -> dict[str, object]:
+    """Annotate each source/version pair; absent mappings remain explicitly unmapped."""
+    result = dict(index)
+    enriched = []
+    for source in index["source_packages"]:
+        item = dict(source)
+        mapping = mappings.get(item["source_package"])
+        item["vcs_mapping"] = dict(mapping) if mapping else {
+            "mapping_status": "unmapped",
+        }
+        enriched.append(item)
+    result["source_packages"] = enriched
+    return result
+
+
+def parse_packages_index(raw_gzip: bytes, architecture: str,\n                         source_mappings: dict[str, dict[str, str]] | None = None) -> dict[str, object]:
     try:
         decoded = gzip.decompress(raw_gzip).decode("utf-8")
     except (OSError, UnicodeDecodeError) as exc:
@@ -136,12 +206,13 @@ def parse_packages_index(raw_gzip: bytes, architecture: str) -> dict[str, object
             "binary_count": len(binaries),
             "binaries": binaries,
         })
-    return {
+    result = {
         "binary_package_count": len(records),
         "source_package_version_count": len(sources),
         "source_packages": sources,
         "architecture": architecture,
     }
+    return attach_source_repository_mappings(result, source_mappings or {})
 
 
 def verify_inrelease(path: Path, keyring: Path) -> None:
@@ -192,16 +263,25 @@ def render_markdown(report: dict[str, object]) -> str:
         "field identifies a source package name/version; matching that version to",
         "a canonical upstream Git URL, tag and commit remains a separate review.",
         "",
-        "| Source package | Source version | Binary packages |",
-        "| --- | --- | --- |",
+        "| Debian source package | Source version | Candidate Git source | Binary packages |",
+        "| --- | --- | --- | --- |",
     ]
     for source in report["source_packages"]:
         binaries = ", ".join(
             f"{item['Package']} ({item['Version']}; {item['Architecture']})"
             for item in source["binaries"]
         )
+        mapping = source.get("vcs_mapping", {"mapping_status": "unmapped"})
+        if mapping.get("url"):
+            git_source = f"[{mapping['repository']}]({mapping['url']})"
+            if mapping.get("subdirectory"):
+                git_source += f" / `{mapping['subdirectory']}`"
+            git_source += f" — {mapping.get('mapping_status', 'status not recorded')}"
+        else:
+            git_source = "UNMAPPED"
         lines.append(
-            f"| {source['source_package']} | {source['source_version']} | {binaries} |"
+            f"| `{source['source_package']}` | `{source['source_version']}` | "
+            f"{git_source} | {binaries} |"
         )
     return "\n".join(lines) + "\n"
 
@@ -213,10 +293,12 @@ def write_atomic(path: Path, data: bytes) -> None:
 
 
 def build_inventory(*, keyring: Path, output_dir: Path,
+                    source_map_path: Path = REPO_ROOT / "config/proxmox-source-repository-map.json",
                     inrelease_url: str = DEFAULT_INRELEASE_URL,
                     component: str = DEFAULT_COMPONENT,
                     architecture: str = DEFAULT_ARCHITECTURE) -> dict[str, object]:
     base_url = inrelease_url.rsplit("/", 1)[0]
+    source_mappings, source_map_sha256 = load_source_repository_map(source_map_path)
     output_dir.mkdir(parents=True, exist_ok=True)
     inrelease_bytes = fetch_https(inrelease_url)
     inrelease_path = output_dir / "InRelease"
@@ -254,7 +336,7 @@ def build_inventory(*, keyring: Path, output_dir: Path,
     if len(packages_bytes) != expected_size or actual_hash != expected_hash:
         raise InventoryError("Packages.gz size or SHA256 does not match signed Release")
 
-    index = parse_packages_index(packages_bytes, architecture)
+    index = parse_packages_index(packages_bytes, architecture, source_mappings)
     report: dict[str, object] = {
         "schema_version": 1,
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -271,6 +353,8 @@ def build_inventory(*, keyring: Path, output_dir: Path,
         "packages_gzip_sha256": actual_hash,
         "packages_gzip_size": len(packages_bytes),
         "signature_verified": True,
+        "source_repository_map": str(source_map_path),
+        "source_repository_map_sha256": source_map_sha256,
         **index,
     }
     write_atomic(output_dir / "Packages.gz", packages_bytes)
@@ -292,6 +376,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=Path("/usr/share/keyrings/proxmox-archive-keyring.gpg"),
     )
     parser.add_argument("--output-dir", required=True, type=Path)
+    parser.add_argument(
+        "--source-map", type=Path,
+        default=REPO_ROOT / "config/proxmox-source-repository-map.json",
+        help="Debian Source package to candidate upstream Git repository map",
+    )
     parser.add_argument("--inrelease-url", default=DEFAULT_INRELEASE_URL)
     parser.add_argument("--component", default=DEFAULT_COMPONENT)
     parser.add_argument("--architecture", default=DEFAULT_ARCHITECTURE)
@@ -308,6 +397,7 @@ def main(argv: list[str] | None = None) -> int:
         report = build_inventory(
             keyring=args.keyring.expanduser().resolve(),
             output_dir=output_dir,
+            source_map_path=args.source_map.expanduser().resolve(),
             inrelease_url=args.inrelease_url,
             component=args.component,
             architecture=args.architecture,
