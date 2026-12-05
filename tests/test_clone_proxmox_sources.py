@@ -39,6 +39,13 @@ class SourceInventoryTests(unittest.TestCase):
             self.assertIn(name, MODULE.SOURCE_REPOSITORIES)
         self.assertNotIn("proxmox", MODULE.SOURCE_REPOSITORIES)
 
+    def test_only_selection_accepts_dashboard_build_tool_repositories(self):
+        args = MODULE.parse_args([
+            "--destination", "/tmp/proxmox-source-tools",
+            "--only", "proxmox-biome", "proxmox-wasm-builder",
+        ])
+        self.assertEqual(args.only, ["proxmox-biome", "proxmox-wasm-builder"])
+
     def test_all_root_clones_preserve_full_history_without_fetching_branch_tip_submodules(self):
         for name in ("pve-manager", "pve-qemu", "proxmox-i18n"):
             command = MODULE.clone_command(name, Path("/tmp") / name)
