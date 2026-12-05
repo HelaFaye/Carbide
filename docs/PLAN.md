@@ -407,3 +407,25 @@ The first 22 manually inspected exact-revision Debian control files demonstrate 
 7. Publish only those outputs to a signed/versioned local APT repository, then integrate them into the Armbian-derived rootfs and run the full image audit.
 
 **Still not done:** no Proxmox source .deb has been built, no external source workspace has been cloned in this environment, the complete Build-Depends graph does not yet exist, and no Trixie image or physical RK3588/MI50 qualification has been completed.
+
+
+## 2026-12-05 — explicit Proxmox dashboard compilation
+
+The package build must produce the Proxmox management web UI as well as its server/runtime dependencies. Dashboard work is split into three explicit targets in `config/proxmox-dashboard-build-plan.json`:
+
+1. **Classic ExtJS web dashboard** — `pve-manager`, `proxmox-widget-toolkit`, `pve-docs` / `pve-doc-generator`, `proxmox-i18n` / `pve-i18n`, ExtJS, QR-code and logo assets, noVNC, xterm.js, and the termproxy companion.
+2. **Browser console backends** — `spiceterm` and `vncterm`, plus the xterm.js/termproxy and noVNC pieces above. These are runtime console components rather than JavaScript compilation outputs.
+3. **Mobile PVE web UI** — `pve-yew-mobile-gui` and `pve-yew-mobile-i18n`; compile the Rust/Yew application to WebAssembly, bundle its JavaScript with esbuild, and generate its CSS.
+
+The exact source versions and commits are recorded in the dashboard plan and tested against the signed Proxmox source map. The classic build ordering is:
+- `proxmox-widget-toolkit` before `pve-docs`, because the documentation source build depends on `proxmox-widget-toolkit-dev`;
+- `pve-docs` before `pve-manager`, because `pve-manager` needs `pve-doc-generator` / `asciidoc-pve`;
+- `proxmox-widget-toolkit` before `pve-manager`, because the `www/manager6` asset generation consumes its installed `proxmoxlib.js`.
+
+The actual classic dashboard JS is emitted by `pve-manager/www/manager6/Makefile` during the package's install phase. It generates `OnlineHelpInfo.js` from the docs helper and toolkit library and concatenates it with the manager JS source list into `/usr/share/pve-manager/js/pvemanagerlib.js`. The no-op `www/Makefile all` target is not a dashboard build result; the final `.deb` asset must be checked.
+
+The mobile UI is deliberately a separate artifact. Its exact package source Build-Depends add a Rust/wasm toolchain, `proxmox-wasm-builder`, `rust-llvm`, esbuild, rust-grass and Proxmox crate development packages. The 52 runtime-selected source set does not automatically close this extra build-only dependency graph.
+
+The exact `proxmox-i18n 3.12.1` commit contains nine submodule gitlinks. The dashboard build plan records all nine paths and exact commit SHAs; the external clone helper now recursively clones and validates the `proxmox-i18n` submodules as well as the nested QEMU source. Relative `.gitmodules` URLs are recorded verbatim and must resolve against the exact clone origin; the cloned origin and each submodule remote/commit are captured in the workspace manifest.
+
+After ARM64 source package builds, use `scripts/audit-proxmox-dashboard-debs.py` to verify exact package name/version/architecture, generated JS/WASM/CSS/help assets, and output hashes for the classic dashboard, console backends and mobile UI. The build `.dsc`, `.buildinfo`, `.changes`, source archives, toolchain manifest and logs remain mandatory separate provenance. No dashboard package has been compiled yet; source closure and actual builds remain open.
