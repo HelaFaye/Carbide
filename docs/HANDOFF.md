@@ -1598,3 +1598,66 @@ next hardware session should retain both the inventory JSON from
 `probe-rk3588-npu.py` and the timed telemetry JSON alongside the model
 hashes, runtime/driver versions, stdout/stderr, temperatures and memory
 measurements.
+
+
+## 2026-12-05 — NPU telemetry CI and backend source refresh
+
+Current Carbide NPU work is on `feat/arm64-platform-image-build`. The
+read-only sampler implementation/fix is at
+`7d34db52f435009ce23329e6a1899290662b4d41`. Exact-head CI
+[47558204211](https://github.com/HelaFaye/Carbide/actions/runs/47558204211)
+passed all 34 steps, including:
+- eight `test_rk3588_npu_telemetry.py` tests;
+- the sampler `--help` smoke test;
+- nine existing NPU discovery tests and probe `--help`;
+- the ARM64 gateway/inventory cross-build and the remaining Carbide checks.
+
+The first sampler revision's run
+[47558135308](https://github.com/HelaFaye/Carbide/actions/runs/47558135308)
+failed the new parser fixtures due to over-escaped regular expressions. This
+was corrected in `7d34db5`; the exact-head run above is green.
+
+### Refreshed NPU path selection
+
+- **First feasibility candidate:** official Rockchip RKLLM, after physical
+  driver/runtime and license verification. The current
+  `airockchip/rknn-llm` main README includes a documented Qwen3.5-0.8B W8A8
+  RK3588 `.rkllm` example. Conversion happens off-board; board execution uses
+  the RKLLM C/C++ runtime. Start language-only, without the vision encoder.
+- **Alternative for direct GGUF:** community RKNPU2 llama.cpp, read-only
+  evaluation only. Its current `rknpu2-current` SHA is still
+  `712f4de2de8e75f0ce2193779144bee1a4e35447`; the branch is 16 commits
+  beyond its base while current llama.cpp master is 2,843 commits beyond
+  that base. Its repo publishes Qwen3.5 9B/Gemma4 numbers, but shows
+  quantization-dependent perplexity losses and some decode regressions. It
+  still bundles Rockchip runtime/header material with unresolved provenance
+  and redistribution rights.
+- **Defer for LLM:** mainline Rocket/Teflon. Current Teflon docs cover a
+  TensorFlow Lite CNN delegate; they do not establish LLM/transformer support.
+
+The official RKLLM demo's OpenAI-compatible server is a sample, not a
+production-secure gateway. Keep it loopback/private behind Carbide's existing
+gateway if evaluated. The RKNN Toolkit2 license is a separate SDK agreement;
+the `rknn-llm` code license does not grant blanket rights to redistribute
+all toolkit/runtime binaries or third-party components. Review exact SDK,
+runtime, model and derived-artifact rights before packaging.
+
+### Next physical-board test
+
+1. Run `python3 scripts/probe-rk3588-npu.py`, retaining JSON, `uname -a`,
+   `/etc/os-release`, kernel/image manifest, driver binding/module info,
+   runtime paths and SHA-256.
+2. Run `python3 scripts/sample-rk3588-npu.py --duration 30 --interval 1`
+   while a single NPU workload is running. Retain JSON. It samples system
+   counters, not process attribution or operator placement.
+3. Query the actual SDK/driver version with a vendor sample using a valid
+   runtime context. Do not infer this from filenames/DT/device nodes.
+4. Only after ABI and rights are clear, test the Qwen3.5-0.8B W8A8 RKLLM
+   example. Compare against the same checkpoint/tokenizer on CPU with matched
+   prompts/context and deterministic output. Record TTFT, prompt/decode,
+   PPL/output parity, peak RSS, memory/CMA, temperatures and power.
+5. Keep stock clocks/governors first; a fixed-frequency run is a separate A/B
+   with full setup/provenance. Preserve the single-NPU-owner rule.
+
+Current code/test results remain software/synthetic only. No Orange Pi
+hardware report or successful NPU model run exists yet.

@@ -1458,3 +1458,46 @@ No Orange Pi output, actual NPU execution, per-operator placement, correctness,
 performance, power or thermal qualification has been obtained. Nonzero system
 counters must be correlated with a controlled single-workload run; they do
 not prove that Carbide or a specific model caused the activity.
+
+
+## 2026-12-05 — NPU telemetry CI and source refresh
+
+The initial sampler commit `253ea1c65fcd6c935aacb40e27d84f630e156836`
+was intentionally tested before acceptance. CI
+[47558135308](https://github.com/HelaFaye/Carbide/actions/runs/47558135308)
+caught incorrectly escaped parser regular expressions: the new per-core,
+devfreq and memory parser fixtures failed. The fix in
+`7d34db52f435009ce23329e6a1899290662b4d41` corrected the regex escaping and
+made `--require-telemetry` require activity/frequency/IRQ data rather than a
+driver-version string alone.
+
+Exact-head Carbide CI
+[47558204211](https://github.com/HelaFaye/Carbide/actions/runs/47558204211)
+passed on `7d34db52f435009ce23329e6a1899290662b4d41`: all 34 workflow steps
+succeeded, including the eight NPU telemetry unit tests, both NPU CLI smoke
+tests, all nine NPU discovery tests, and the ARM64 Linux cross-build. These
+are host/fixture and cross-build results, not physical NPU validation.
+
+The source review was refreshed:
+- Current llama.cpp master inspected at
+  `7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2`, 2,843 commits after the
+  RKNPU2 fork base.
+- The `nobuddhy/rk-llama.cpp:rknpu2-current` branch resolves to the same
+  backend commit `712f4de2de8e75f0ce2193779144bee1a4e35447` already reviewed
+  via Mojo24x7. Its current README publishes Qwen3.5 9B/Gemma4 results with
+  quantization-dependent quality losses; these remain third-party claims.
+- Official `airockchip/rknn-llm` main at
+  `f7390530443bf84f0394255a449d7cbe81e69d1c` now documents a Qwen3.5-0.8B
+  W8A8 RK3588 `.rkllm` example and an OpenAI-compatible server demo. The
+  vendor demo is not a production security boundary. SDK agreement and model
+  rights remain preconditions to packaging.
+- Mesa Teflon remains a TFLite CNN delegate in its current documentation,
+  not an evidenced LLM path.
+
+A follow-up to the passing sampler version is tightening devfreq symlink
+containment under the sampler's fixture root, adding a firmware-device-tree
+compatible fallback, and covering these behaviors plus the strict
+`--require-telemetry` contract in CI. Its exact-head CI is pending.
+
+No board probe, runtime ABI, model inference, operator placement, numerical
+correctness, performance, power, thermal or concurrency result is claimed.

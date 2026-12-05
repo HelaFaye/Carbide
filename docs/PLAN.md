@@ -763,6 +763,30 @@ Next:
    Mali graphics/display separate from any compute qualification.
 
 
+
+#### NPU backend selection update (2026-12-05)
+
+Prioritize an isolated official RKLLM feasibility test for the first language
+model, starting with the documented Qwen3.5-0.8B W8A8 RK3588 conversion path,
+after board/runtime ABI and SDK/model terms are verified. The official
+`rknn-llm` workflow produces a target-specific `.rkllm` model; it is not a
+GGUF backend. Keep the API demo behind Carbide's existing gateway rather than
+treating its example listener as production-secure.
+
+Keep community RKNPU2 llama.cpp as a separate, read-only research candidate
+for direct GGUF serving. Its current reviewed branch is still based on a
+llama.cpp snapshot 2,843 commits behind current master and bundles vendor
+runtime files with unresolved provenance/redistribution rights. Published
+fork benchmarks show meaningful quantization-dependent perplexity losses
+and cases where decode is slower than CPU; parity must be measured per
+checkpoint and quantization. Mainline Rocket/Teflon is not yet an evidenced
+LLM path; the inspected Teflon delegate documentation covers TensorFlow Lite
+CNN workloads.
+
+No candidate is approved for product packaging. Preserve one NPU-owning
+process and keep all board results separate from synthetic CI evidence.
+
+
 #### NPU telemetry collection
 
 A separate read-only sampler, `scripts/sample-rk3588-npu.py`, records

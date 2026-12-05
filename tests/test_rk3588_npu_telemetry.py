@@ -2,7 +2,9 @@
 """Offline tests for the read-only RK3588 NPU telemetry sampler."""
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 from pathlib import Path
 import tempfile
 import unittest
@@ -108,6 +110,64 @@ class NPUTelemetryTests(unittest.TestCase):
         self.assertTrue(summary["devfreq_nonzero_load_seen"])
         self.assertTrue(summary["npu_irq_delta_seen"])
         self.assertFalse(summary["model_execution_proven"])
+
+    def test_devfreq_symlink_is_resolved_inside_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "root"
+            target = root / "sys/devices/platform/fdab0000.npu"
+            write(target / "name", "fdab0000.npu")
+            write(target / "cur_freq", "600000000")
+            class_root = root / "sys/class/devfreq"
+            class_root.mkdir(parents=True)
+            (class_root / "fdab0000.npu").symlink_to(
+                Path("../../devices/platform/fdab0000.npu"),
+                target_is_directory=True,
+            )
+            nodes = MODULE.npu_devfreq_nodes(root)
+            self.assertEqual(len(nodes), 1)
+            self.assertEqual(nodes[0]["cur_freq_hz"], 600000000)
+            self.assertEqual(nodes[0]["resolved_path"], str(target))
+
+    def test_devfreq_symlink_outside_root_is_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "root"
+            outside = base / "outside"
+            write(outside / "name", "fdab0000.npu")
+            write(outside / "cur_freq", "600000000")
+            class_root = root / "sys/class/devfreq"
+            class_root.mkdir(parents=True)
+            (class_root / "fdab0000.npu").symlink_to(
+                outside,
+                target_is_directory=True,
+            )
+            self.assertEqual(MODULE.npu_devfreq_nodes(root), [])
+
+    def test_device_tree_compatible_falls_back_to_firmware_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write(
+                root / "sys/firmware/devicetree/base/compatible",
+                b"rockchip,rk3588-orangepi-5-plus" + bytes([0])
+                + b"rockchip,rk3588" + bytes([0]),
+            )
+            report = MODULE.collect(root, 0.0, 1.0)
+            self.assertEqual(
+                report["host"]["device_tree_compatible"],
+                ["rockchip,rk3588-orangepi-5-plus", "rockchip,rk3588"],
+            )
+
+    def test_require_telemetry_does_not_accept_version_string_alone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write(root / "sys/kernel/debug/rknpu/version", "RKNPU driver: v0.9.8")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                result = MODULE.main([
+                    "--root", str(root), "--duration", "0", "--require-telemetry",
+                ])
+            self.assertEqual(result, 2)
 
     def test_collect_zero_duration_returns_one_sample_and_thermal_data(self):
         with tempfile.TemporaryDirectory() as tmp:

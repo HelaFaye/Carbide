@@ -117,6 +117,31 @@ def parse_meminfo(raw: str | None) -> dict[str, int | None]:
     return values
 
 
+def resolve_sysfs(path: Path, root: Path) -> Path:
+    """Resolve sysfs links while keeping absolute links inside --root."""
+    current = path
+    for _ in range(40):
+        try:
+            target = os.readlink(current)
+        except OSError:
+            break
+        target_path = Path(target)
+        if target_path.is_absolute():
+            current = rooted(root, str(target_path))
+        else:
+            current = current.parent / target_path
+        current = Path(os.path.normpath(str(current)))
+    return current
+
+
+def is_same_or_child(path: Path, parent: Path) -> bool:
+    try:
+        path.relative_to(parent)
+        return True
+    except ValueError:
+        return False
+
+
 def npu_devfreq_nodes(root: Path) -> list[dict[str, Any]]:
     class_root = rooted(root, "/sys/class/devfreq")
     try:
@@ -127,17 +152,16 @@ def npu_devfreq_nodes(root: Path) -> list[dict[str, Any]]:
     nodes: list[dict[str, Any]] = []
     for entry in entries:
         name = entry.name
-        reported_name = read_text(entry / "name") or name
-        target = ""
-        try:
-            target = str(entry.resolve(strict=False))
-        except OSError:
-            pass
+        resolved = resolve_sysfs(entry, root)
+        if not is_same_or_child(resolved, root) or not resolved.is_dir():
+            continue
+        reported_name = read_text(resolved / "name") or name
+        target = str(resolved)
         identity = f"{name} {reported_name} {target}".lower()
         if not any(marker in identity for marker in NPU_NAME_MARKERS):
             continue
 
-        available_raw = read_text(entry / "available_frequencies")
+        available_raw = read_text(resolved / "available_frequencies")
         available_frequencies = (
             [int(value) for value in re.findall(r"\d+", available_raw)]
             if available_raw else []
@@ -145,11 +169,11 @@ def npu_devfreq_nodes(root: Path) -> list[dict[str, Any]]:
         nodes.append({
             "name": reported_name,
             "class_path": str(entry),
-            "resolved_path": target or None,
-            "load_pct": parse_devfreq_load(read_text(entry / "load")),
-            "cur_freq_hz": read_uint(entry / "cur_freq"),
-            "min_freq_hz": read_uint(entry / "min_freq"),
-            "max_freq_hz": read_uint(entry / "max_freq"),
+            "resolved_path": target,
+            "load_pct": parse_devfreq_load(read_text(resolved / "load")),
+            "cur_freq_hz": read_uint(resolved / "cur_freq"),
+            "min_freq_hz": read_uint(resolved / "min_freq"),
+            "max_freq_hz": read_uint(resolved / "max_freq"),
             "available_frequencies_hz": available_frequencies,
         })
     return nodes
@@ -262,17 +286,21 @@ def collect(
         read_text(rooted(root, "/proc/device-tree/model"))
         or read_text(rooted(root, "/sys/firmware/devicetree/base/model"))
     )
-    compatible_raw = (
-        rooted(root, "/proc/device-tree/compatible")
-    )
+    compatible_raw = rooted(root, "/proc/device-tree/compatible")
     try:
-        compatible = [
-            item.decode("utf-8", errors="replace")
-            for item in compatible_raw.read_bytes().split(b"\x00")
-            if item
-        ]
+        compatible_bytes = compatible_raw.read_bytes()
     except OSError:
-        compatible = []
+        try:
+            compatible_bytes = rooted(
+                root, "/sys/firmware/devicetree/base/compatible"
+            ).read_bytes()
+        except OSError:
+            compatible_bytes = b""
+    compatible = [
+        item.decode("utf-8", errors="replace")
+        for item in compatible_bytes.split(bytes([0]))
+        if item
+    ]
     kernel = read_text(rooted(root, "/proc/sys/kernel/osrelease"))
 
     started = time.monotonic()

@@ -249,3 +249,105 @@ RK3588 driver or inference workload.
     device/library permissions required. The gateway remains device-free.
 
 No physical-board qualification is claimed.
+
+
+## 2026-12-05 source refresh and candidate priority
+
+### Official Rockchip RKLLM is the first LLM feasibility candidate
+
+The current `airockchip/rknn-llm` main branch inspected at
+`f7390530443bf84f0394255a449d7cbe81e69d1c` documents the workstation-side
+HF-to-`.rkllm` conversion path and board-side RKLLM C/C++ runtime. Its README
+currently lists Qwen3.5 and Gemma4 among the supported families and includes
+an RK3588 Qwen3.5-0.8B W8A8 example using
+`Qwen3.5-0.8B_w8a8_rk3588.rkllm`. This gives us a small, directly documented
+language-model starting point. Family-level support is not a guarantee for
+every checkpoint, tokenizer, context length or quantization; qualify the
+exact converter/runtime pair.
+
+The repository README identifies v1.3.1 as its latest release. Its sample
+`rkllm_server_demo` offers OpenAI-compatible endpoints, but the example
+client uses an `Authorization: not_required` placeholder. It is a demo, not
+a production security boundary. If used under Carbide, keep the RKLLM process
+behind the existing authenticated loopback gateway and do not expose the
+demo listener directly.
+
+Source:
+- https://github.com/airockchip/rknn-llm
+- https://github.com/airockchip/rknn-llm/releases/tag/release-v1.3.1
+- https://github.com/airockchip/rknn-llm/tree/main/examples/rkllm_server_demo
+
+The RKLLM repository's Rockchip source license and the separate
+[RKNN-Toolkit2 SDK agreement](https://github.com/airockchip/rknn-toolkit2/blob/master/LICENSE)
+must be evaluated independently. The SDK agreement grants a limited license
+for compatible Rockchip-product application development and redistribution
+of licensee-made modifications/derivatives; documentation is internal-use
+only and third-party components retain their own terms. This is not blanket
+permission to bundle original SDK binaries or all vendor materials. Do not
+package the toolkit, runtime or converted model until the exact component
+terms and model license are reviewed.
+
+The current upstream RKLLM helper
+`scripts/eval_perf_watch_npu.sh` samples only Core0 from
+`/sys/kernel/debug/rknpu/load` and reports a peak. Carbide's sampler records
+all parsed cores, devfreq frequency/load, IRQ deltas, memory and thermal
+zones in a JSON time series; still run it alongside a controlled workload.
+
+### Community RKNPU2 llama.cpp remains an experimental GGUF alternative
+
+The `nobuddhy/rk-llama.cpp:rknpu2-current` branch resolves to the same
+`712f4de2de8e75f0ce2193779144bee1a4e35447` commit as the previously reviewed
+`Mojo24x7/rk-llama.cpp:rknpu2-current`. It is not a newer independent backend
+revision. Its README now publishes Qwen3.5 9B and Gemma4 26B A4B results, but
+those are fork-reported measurements, not Carbide or independent results.
+They illustrate why output fidelity must be an acceptance gate: for example,
+the README's Qwen3.5 9B Q4_0 NPU result reports perplexity 14.67 versus 7.10
+for its CPU baseline, while prompt processing is only 7.3 versus 6.5 tok/s.
+The reported Gemma4 26B A4B Q8_0 NPU decode rate is 2.9 versus 4.1 tok/s on
+CPU. These results do not establish the same behavior on the Orange Pi 5 Plus
+16 GB target, but they rule out assuming that NPU offload always improves
+decode or preserves quantized quality.
+
+Current `ggml-org/llama.cpp` master inspected at
+`7f6ead10de4fdc3ddd5028db4de6d1dd3d8694b2` is 2,843 commits beyond the
+fork's base `f5b9bd39b56c7a7839a9795a100b6a00b84ac961`; the fork has 16
+commits after that base. Reconciliation is substantial. Its CMake still
+directly links the fork's bundled `librknnrt.so` and proprietary-notice SDK
+headers. The provenance and redistribution blocker is unchanged. The fork's
+AI-agent instructions also prohibit autonomous contributions/submissions;
+continue read-only evaluation only.
+
+Source:
+- https://github.com/nobuddhy/rk-llama.cpp/tree/rknpu2-current/ggml/src/ggml-rknpu2
+- https://github.com/Mojo24x7/rk-llama.cpp/tree/rknpu2-current/ggml/src/ggml-rknpu2
+- https://github.com/ggml-org/llama.cpp
+
+### Mainline Rocket/Teflon is not the current LLM path
+
+The mainline Rocket kernel/userspace stack remains separate from vendor
+RKNPU/RKNN/RKLLM. Mesa Teflon's published external-delegate path is
+TensorFlow Lite; its documented/tested RK3588 applications are CNN workloads
+such as MobileNet and SSDLite. It is an open-source accelerator path worth
+tracking, but the inspected documentation does not establish transformer or
+llama.cpp LLM support. Do not infer LLM support from Rocket enumeration.
+
+Source:
+- https://docs.kernel.org/next/accel/rocket/index.html
+- https://docs.mesa3d.org/teflon.html
+
+### Current engineering order
+
+1. Capture the board's real driver/runtime tuple and both inventory and timed
+   telemetry reports. Do not select an engine from DT or device-node presence.
+2. After SDK/model terms and runtime ABI are cleared, evaluate the documented
+   RKLLM Qwen3.5-0.8B W8A8 RK3588 artifact as the first small language-only
+   case. Omit multimodal encoders in the first experiment.
+3. Compare with the same checkpoint/tokenizer on CPU, matched prompt/context
+   and deterministic decoding. Retain model conversion inputs and hashes.
+4. Record output parity/perplexity, TTFT, prompt/decode rates, peak RSS,
+   available/CMA memory, per-core load, IRQ deltas and thermal state. Start
+   with stock clocks/governors; any fixed-frequency test is a separate,
+   explicitly recorded A/B run.
+5. Keep one NPU owner. Only after the RKLLM baseline is understood should
+   Carbide assess a GGUF/RKNPU2 adapter or Rocket/Teflon transformer support.
+
