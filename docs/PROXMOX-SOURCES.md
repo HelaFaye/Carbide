@@ -214,9 +214,12 @@ checkout exposes both source package layouts in its manifest:
 
 ## Initial clone candidates
 
-Each source link is followed by a GitHub web link that opens that repository's
-clone-creation page. Create these only after the source-closure review below
-confirms the package is needed for the chosen image profile.
+These rows identify the 32 GitHub mirror repositories and their observed
+default-branch commits. The clone helper uses each repository's canonical
+source URL from the inventory (including the three direct Proxmox Git-service
+URLs above); it does not create web forks or mirror repositories. This list
+remains a provisional source-inspection set until the package closure review
+confirms which packages are needed for the selected image profile.
 
 The following source heads were read from each GitHub repository's default
 `master` branch on 2026-12-04. These are **discovery snapshots, not approved
