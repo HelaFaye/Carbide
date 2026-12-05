@@ -506,7 +506,7 @@ jobs:
               try:
                   remote = subprocess.run(
                       ["git", "ls-remote", "--heads", "--tags", url],
-                      check=False, capture_output=True, text=True, timeout=30,
+                      check=False, capture_output=True, text=True, timeout=15,
                   )
               except (OSError, subprocess.TimeoutExpired) as exc:
                   item["status"] = "remote-probe-failed"
@@ -524,34 +524,56 @@ jobs:
                   rows.append(item)
                   continue
               checkout = root / source
-              clone = subprocess.run(
-                  ["git", "clone", "--quiet", "--filter=blob:none", url, str(checkout)],
-                  check=False, capture_output=True, text=True, timeout=120,
-              )
+              try:
+                  clone = subprocess.run(
+                      ["git", "clone", "--quiet", "--filter=blob:none", url, str(checkout)],
+                      check=False, capture_output=True, text=True, timeout=40,
+                  )
+              except subprocess.TimeoutExpired as exc:
+                  item["status"] = "clone-timeout"
+                  item["error"] = str(exc)
+                  rows.append(item)
+                  continue
               if clone.returncode:
                   item["status"] = "clone-failed"
                   item["error"] = clone.stderr.strip()[-1000:]
                   rows.append(item)
                   continue
+              import re
+              expression = (
+                  "^" + re.escape(source) + r" \(" + re.escape(version) + r"\) "
+              )
               for changelog in ("debian/changelog", "changelog.Debian"):
-                  history = subprocess.run(
-                      ["git", "-C", str(checkout), "log", "--all", "--format=%H", "--", changelog],
-                      check=False, capture_output=True, text=True,
-                  )
+                  try:
+                      history = subprocess.run(
+                          [
+                              "git", "-C", str(checkout), "log", "--all",
+                              "--max-count=5", "--format=%H", "-G", expression,
+                              "--", changelog,
+                          ],
+                          check=False, capture_output=True, text=True, timeout=35,
+                      )
+                  except subprocess.TimeoutExpired as exc:
+                      item["status"] = "history-scan-timeout"
+                      item["error"] = str(exc)
+                      break
                   if history.returncode:
                       continue
                   for commit in history.stdout.splitlines():
-                      show = subprocess.run(
-                          ["git", "-C", str(checkout), "show", f"{commit}:{changelog}"],
-                          check=False, capture_output=True, text=True,
-                      )
+                      try:
+                          show = subprocess.run(
+                              ["git", "-C", str(checkout), "show", f"{commit}:{changelog}"],
+                              check=False, capture_output=True, text=True, timeout=15,
+                          )
+                      except subprocess.TimeoutExpired:
+                          continue
                       if show.returncode:
                           continue
                       first = show.stdout.splitlines()[0] if show.stdout.splitlines() else ""
                       if first.startswith(f"{source} ({version}) "):
                           tags = subprocess.run(
                               ["git", "-C", str(checkout), "tag", "--points-at", commit],
-                              check=True, capture_output=True, text=True,
+                              check=True, capture_output=True, text=True, timeout=15,
                           ).stdout.splitlines()
                           item["changelog_matches"].append({
                               "commit": commit,
@@ -559,6 +581,9 @@ jobs:
                               "first_line": first,
                               "exact_tags": tags,
                           })
+              if item.get("status") == "history-scan-timeout":
+                  rows.append(item)
+                  continue
               item["status"] = (
                   "exact-version-changelog-match"
                   if item["changelog_matches"]
