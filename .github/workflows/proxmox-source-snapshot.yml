@@ -466,6 +466,125 @@ jobs:
           )
           print(json.dumps(result["summary"], indent=2))
           PY
+      - name: Probe unresolved Proxmox Source candidates
+        shell: bash
+        run: |
+          python3 - "$RUNNER_TEMP/proxmox-source-probes.json" <<'PY'
+          import json
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          candidates = [
+              ("apparmor", "4.1.1-pmx1", "https://git.proxmox.com/git/apparmor.git"),
+              ("fonts-font-logos", "1.0.1-3", "https://git.proxmox.com/git/fonts-font-logos.git"),
+              ("ifupdown2", "3.3.0-1+pmx14", "https://git.proxmox.com/git/ifupdown2.git"),
+              ("libcrypt-openssl-rsa-perl", "0.35-1.1", "https://git.proxmox.com/git/libcrypt-openssl-rsa-perl.git"),
+              ("libjs-extjs", "7.0.0-9", "https://git.proxmox.com/git/extjs.git"),
+              ("libjs-qrcodejs", "1.20230525-pve1", "https://git.proxmox.com/git/libjs-qrcodejs.git"),
+              ("libproxmox-acme", "1.7.3", "https://git.proxmox.com/git/proxmox-acme.git"),
+              ("librados2-perl", "1.5.1", "https://git.proxmox.com/git/librados2-perl.git"),
+              ("libtpms", "0.10.2+pve1", "https://github.com/stefanberger/libtpms.git"),
+              ("lvm2", "2.03.31-2+pmx1", "https://git.proxmox.com/git/lvm.git"),
+              ("lxcfs", "7.0.0-pve1", "https://git.proxmox.com/git/lxcfs.git"),
+              ("proxmox-enterprise-support-keyring", "1.1", "https://git.proxmox.com/git/proxmox-enterprise-support-keyring.git"),
+              ("rrdtool", "1.7.2-4.2+pve5", "https://git.proxmox.com/git/rrdtool.git"),
+              ("smartmontools", "7.5-pve2", "https://git.proxmox.com/git/smartmontools.git"),
+              ("swtpm", "0.10.2+pve3", "https://github.com/stefanberger/swtpm.git"),
+          ]
+          root = Path(sys.argv[1]).parent / "unmapped-source-probes"
+          root.mkdir(parents=True, exist_ok=True)
+          rows = []
+          for source, version, url in candidates:
+              item = {
+                  "source_package": source,
+                  "signed_index_version": version,
+                  "candidate_url": url,
+                  "remote_reachable": False,
+                  "changelog_matches": [],
+              }
+              try:
+                  remote = subprocess.run(
+                      ["git", "ls-remote", "--heads", "--tags", url],
+                      check=False, capture_output=True, text=True, timeout=30,
+                  )
+              except (OSError, subprocess.TimeoutExpired) as exc:
+                  item["status"] = "remote-probe-failed"
+                  item["error"] = str(exc)
+                  rows.append(item)
+                  continue
+              if remote.returncode:
+                  item["status"] = "remote-probe-failed"
+                  item["error"] = remote.stderr.strip()[-1000:]
+                  rows.append(item)
+                  continue
+              item["remote_reachable"] = bool(remote.stdout.strip())
+              if not item["remote_reachable"]:
+                  item["status"] = "remote-has-no-heads-or-tags"
+                  rows.append(item)
+                  continue
+              checkout = root / source
+              clone = subprocess.run(
+                  ["git", "clone", "--quiet", "--filter=blob:none", url, str(checkout)],
+                  check=False, capture_output=True, text=True, timeout=120,
+              )
+              if clone.returncode:
+                  item["status"] = "clone-failed"
+                  item["error"] = clone.stderr.strip()[-1000:]
+                  rows.append(item)
+                  continue
+              for changelog in ("debian/changelog", "changelog.Debian"):
+                  history = subprocess.run(
+                      ["git", "-C", str(checkout), "log", "--all", "--format=%H", "--", changelog],
+                      check=False, capture_output=True, text=True,
+                  )
+                  if history.returncode:
+                      continue
+                  for commit in history.stdout.splitlines():
+                      show = subprocess.run(
+                          ["git", "-C", str(checkout), "show", f"{commit}:{changelog}"],
+                          check=False, capture_output=True, text=True,
+                      )
+                      if show.returncode:
+                          continue
+                      first = show.stdout.splitlines()[0] if show.stdout.splitlines() else ""
+                      if first.startswith(f"{source} ({version}) "):
+                          tags = subprocess.run(
+                              ["git", "-C", str(checkout), "tag", "--points-at", commit],
+                              check=True, capture_output=True, text=True,
+                          ).stdout.splitlines()
+                          item["changelog_matches"].append({
+                              "commit": commit,
+                              "path": changelog,
+                              "first_line": first,
+                              "exact_tags": tags,
+                          })
+              item["status"] = (
+                  "exact-version-changelog-match"
+                  if item["changelog_matches"]
+                  else "remote-found-no-exact-changelog-match"
+              )
+              rows.append(item)
+          output = {
+              "purpose": "discovery only; no repository map entry is created automatically",
+              "candidates": rows,
+              "summary": {
+                  "candidate_count": len(rows),
+                  "reachable_remote_count": sum(row["remote_reachable"] for row in rows),
+                  "exact_version_match_count": sum(bool(row["changelog_matches"]) for row in rows),
+                  "remote_probe_failure_count": sum(
+                      row["status"] in {"remote-probe-failed", "clone-failed"}
+                      for row in rows
+                  ),
+              },
+          }
+          Path(sys.argv[1]).write_text(
+              json.dumps(output, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+          )
+          print(json.dumps(output["summary"], indent=2))
+          for row in rows:
+              print(row["source_package"], row["status"], row["candidate_url"])
+          PY
       - name: Retain authenticated repository snapshot
         uses: actions/upload-artifact@v4
         with:
@@ -481,5 +600,6 @@ jobs:
             ${{ runner.temp }}/proxmox-apt/recommended-plan.txt
             ${{ runner.temp }}/proxmox-git-service/git-service-source-matches.json
             ${{ runner.temp }}/proxmox-source-tags.json
+            ${{ runner.temp }}/proxmox-source-probes.json
           if-no-files-found: error
           retention-days: 30
