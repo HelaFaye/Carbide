@@ -1133,3 +1133,40 @@ retained artifacts separately.
 
 No PVE source package/dashboard package, signed repository, full Carbide image,
 worker/controller image or physical accelerator qualification is claimed.
+
+## 2026-12-05 — Proxmox management API adapter
+
+A first read-only PVE API client now exists in server/proxmox, separate from
+server/gateway. It queries version, nodes, QEMU guests, LXC guests and node
+storage. It requires HTTPS certificate validation, a dedicated token ID and
+a protected token-secret file; it rejects redirects, unsafe credential files,
+non-JSON responses and responses over 4 MiB. It exposes GET-only methods and
+does not support guest mutation, shell, arbitrary API paths, file or console
+access.
+
+The client is covered by the existing Go test/race and vet jobs. The CI ARM64
+build now also compiles all Go packages. Exact-head CI must still be checked
+after this code is committed. Do not claim the client is formatted, tested,
+or live-PVE qualified until the corresponding job output is inspected.
+
+### Ordered next steps
+
+1. Inspect the exact-head Go race, vet and ARM64 build logs; fix compilation,
+   test, formatting or static-analysis findings before extending the client.
+2. Validate the read-only API calls and minimum ACLs on a disposable PVE 9.x
+   host using a dedicated privilege-separated API token; retain sanitized
+   response fixtures and API version.
+3. Add a typed capability inventory that distinguishes node hardware,
+   guest assignment, device nodes, driver/runtime and actual worker health.
+4. Define minimal CPU, MI50 and RK3588 NPU worker profiles. Keep host-owned
+   drivers on PVE and grant only explicit guest device access.
+5. Add fixed, owner-authorized lifecycle operations only after policy,
+   idempotency, task polling, cancellation, audit and reconciliation tests.
+6. Keep PVE management credentials, worker credentials and inference
+   credentials independent. Never add PVE routes to the inference gateway.
+
+The latest PVE package snapshot is run
+[47519312497](https://github.com/HelaFaye/Carbide/actions/runs/47519312497)
+on pre-adapter head ffe5de6c71c15cfbecd4c4e45e69c81b93ce8469; it is separate
+from this Go API client work. Its earlier predecessor failed in dashboard
+source-plan generation, and must not be treated as a usable artifact.
