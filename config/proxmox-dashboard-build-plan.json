@@ -243,8 +243,12 @@
           "package": "pve-docs",
           "version": "9.3.1",
           "architecture": "all",
-          "required_paths": [],
-          "image_install": true
+          "required_paths": [
+            "usr/share/pve-docs/api-viewer/index.html",
+            "usr/share/pve-docs/api-viewer/apidoc.js"
+          ],
+          "image_install": true,
+          "reason": "The docs package installs the API viewer entrypoint and generated apidoc.js. APIViewer.js from the toolkit-dev build dependency is concatenated into apidoc.js during the pve-docs build; toolkit-dev itself is not a runtime dependency."
         },
         {
           "package": "pve-i18n",
