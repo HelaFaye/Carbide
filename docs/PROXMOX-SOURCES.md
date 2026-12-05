@@ -430,10 +430,9 @@ alternatives and does not evaluate version constraints, architecture
 restrictions, Multi-Arch or versioned Provides. No package build or image
 baseline has been approved from this graph.
 
-The source map records the snapshot hashes, workflow/artifact IDs, 40 exact
-version commits, and the original source-map SHA-256 used to generate the
-initial signed artifact. It was enriched after snapshot generation; the original
-artifact remains immutable and its original provenance digest is preserved.
+The current source map records 49 exact version/changelog commits. The latest
+APT, tag-audit and candidate-probe artifact is recorded below with its exact
+source-map digest; the authenticated index and artifact remain immutable.
 
 
 ### Solver-validated ARM64 install-plan snapshot
@@ -454,18 +453,24 @@ The first successful APT run
 selected 531 binaries in the no-Recommends plan, including 89 from the Proxmox
 repository and 52 distinct Proxmox Source names. The Recommends plan selected
 836 binaries, including 124 Proxmox binaries and the Proxmox kernel package
-family. For the Armbian-kernel target, the no-Recommends plan is the relevant
-candidate; the default-Recommends plan is retained as a warning/reference and
-must not be installed unchanged because it pulls the Proxmox host kernel.
+family. The latest 49-entry map-triggered snapshot is run
+[47492453042](https://github.com/HelaFaye/Carbide/actions/runs/47492453042),
+artifact `15921561131` (SHA-256
+`d5a8bc74c2fd2075b709ab66bb6700764574163ea48276121ad4313248825bda`). It
+resolves 46 of the 52 selected Proxmox sources, with six unresolved and zero
+mapped version mismatches. For the Armbian-kernel target, the no-Recommends
+plan remains the candidate; the default-Recommends plan must not be installed
+unchanged because it pulls the Proxmox host kernel.
 
 ## Additional selected-source mapping audit (2026-12-05)
 
-A discovery-only workflow probed candidate upstreams for the 15 Source names
-still unmapped in the ARM64 no-Recommends install profile. The successful
-candidate-probe run was
-[47492075003](https://github.com/HelaFaye/Carbide/actions/runs/47492075003);
-artifact `15920574425` (SHA-256
-`df4050033cb9574c1ba4b15b289a1761d7c3078e3da41a05c597b33b51c850bb`).
+A discovery-only workflow first probed candidate upstreams for the 15 Source
+names then unmapped in the ARM64 no-Recommends install profile. Nine exact
+source/version matches were verified and promoted to map entries. The final
+49-entry snapshot repeated the probe and retained its result in run
+[47492453042](https://github.com/HelaFaye/Carbide/actions/runs/47492453042),
+artifact `15921561131` (SHA-256
+`d5a8bc74c2fd2075b709ab66bb6700764574163ea48276121ad4313248825bda`).
 It checked 15 candidate remotes, found 12 reachable, and confirmed nine exact
 source-name/version changelog matches. The probe did not add map entries
 automatically: each exact match was reviewed and then promoted into the map.
@@ -493,12 +498,13 @@ subsequent full source/diff and build review; matching a source/version does
 not by itself prove that its changelog was authored specifically for Trixie.
 
 The source map now contains **49 entries, all 49 with exact immutable
-source-version/changelog commits**. The previous APT artifact selected 52
-Proxmox Source names; overlaying the nine verified matches increases coverage
-from 37 to **46 of 52**, leaving six unresolved. The current map-triggered
-workflow must produce the next APT artifact to bind these expanded counts to
-the current map digest; do not treat the older artifact's 37/52 summary as
-current.
+source-version/changelog commits**. The latest APT simulation selected 52
+Proxmox Source names; 46 are mapped and all 46 have exact matching changelog
+commits, with zero mismatches. Six remain unresolved. The retained final
+49-entry artifact is ID `15921561131`, SHA-256
+`d5a8bc74c2fd2075b709ab66bb6700764574163ea48276121ad4313248825bda`.
+Its APT source-map digest is
+`bd4af7ac75ecbbb1de9809909540d7ca5789d2ff7c3f9902e7c0fa1e4ddbb694`.
 
 The six unresolved Source names and probe results are:
 
