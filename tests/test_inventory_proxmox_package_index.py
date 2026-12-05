@@ -270,6 +270,10 @@ Provides: pve-api
             "source_repository_map_sha256": "c" * 64,
             "inrelease_sha256": "a" * 64, "packages_gzip_sha256": "b" * 64,
             "binary_package_count": 2, "source_package_version_count": 2,
+            "dependency_closure": {
+                "package_count": 4, "unresolved_clause_count": 3,
+                "not_an_apt_solver": True,
+            },
             "source_packages": [
                 {"source_package": "libpve-storage-perl", "source_version": "9.2.14",
                  "vcs_mapping": {"repository": "pve-storage",
@@ -287,6 +291,8 @@ Provides: pve-api
         self.assertIn("[pve-storage](https://github.com/proxmox/pve-storage.git)", markdown)
         self.assertIn("UNMAPPED", markdown)
         self.assertIn("package-version-match-pending", markdown)
+        self.assertIn("Seeded dependency-closure packages: 4", markdown)
+        self.assertIn("Dependency closure is an APT solver result: False", markdown)
 
     def test_markdown_describes_binary_only_source_provenance(self):
         report = {
@@ -298,6 +304,10 @@ Provides: pve-api
             "source_repository_map_sha256": "c" * 64,
             "inrelease_sha256": "a" * 64, "packages_gzip_sha256": "b" * 64,
             "binary_package_count": 1, "source_package_version_count": 1,
+            "dependency_closure": {
+                "package_count": 3, "unresolved_clause_count": 2,
+                "not_an_apt_solver": True,
+            },
             "source_packages": [{
                 "source_package": "pve-manager", "source_version": "9.2.4",
                 "binaries": [{"Package": "pve-manager", "Version": "9.2.4",
