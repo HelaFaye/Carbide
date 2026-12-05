@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "purpose": "Maps Debian source-package names from binary Packages metadata to candidate upstream Git repositories. These mappings are repository-discovery evidence, not proof of package-version-to-commit alignment.",
+  "mappings": {
+    "libpve-access-control": {
+      "repository": "pve-access-control",
+      "url": "https://github.com/proxmox/pve-access-control.git",
+      "upstream_discovery_commit": "7596eb2310938e19cb64b61e1d0544f5eaeab264",
+      "debian_control_blob": "9d75e67d7175176fa88e8aba069183829c532d67",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "libpve-apiclient-perl": {
+      "repository": "pve-apiclient",
+      "url": "https://github.com/proxmox/pve-apiclient.git",
+      "upstream_discovery_commit": "c202fe1b9dcdd68b7f1701118d1294f8db69c010",
+      "debian_control_blob": "e7ed070c0263016e572f174e4747d6723c41333e",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "libpve-common-perl": {
+      "repository": "pve-common",
+      "url": "https://github.com/proxmox/pve-common.git",
+      "upstream_discovery_commit": "54925b0ac565c164355f154b7f97d9cc031005cc",
+      "debian_control_blob": "ef9b0ebf377ea5991128b44dd99cbeb19f17fb91",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "libpve-guest-common-perl": {
+      "repository": "pve-guest-common",
+      "url": "https://github.com/proxmox/pve-guest-common.git",
+      "upstream_discovery_commit": "17c2695a747051d10641392c3608046046197d13",
+      "debian_control_blob": "e2dce8b0a922eb6ac60f6bc00130f4609148faec",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "libpve-http-server-perl": {
+      "repository": "pve-http-server",
+      "url": "https://github.com/proxmox/pve-http-server.git",
+      "upstream_discovery_commit": "c6685e4b195ea4ea8ebefee0cd9f03472770636d",
+      "debian_control_blob": "4ce036829b0a9d15a6d8d6c2211e2057ecd5ba3e",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "libpve-network-perl": {
+      "repository": "pve-network",
+      "url": "https://github.com/proxmox/pve-network.git",
+      "upstream_discovery_commit": "024540f0a61c90d4a39045c1ebbb3e5883a30e84",
+      "debian_control_blob": "9d9db202c89c1dcf88a326fbcebac1bd8254e7fb",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "libpve-storage-perl": {
+      "repository": "pve-storage",
+      "url": "https://github.com/proxmox/pve-storage.git",
+      "upstream_discovery_commit": "3ac027fd9fcd8fdfe6bb3acb1e4b58e8cd1cfde8",
+      "debian_control_blob": "9a460e4f958f2a0f36eb297cc5ae3c9b974eb75f",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "pve-access-control": {
+      "repository": "pve-access-control",
+      "url": "https://github.com/proxmox/pve-access-control.git",
+      "upstream_discovery_commit": "7596eb2310938e19cb64b61e1d0544f5eaeab264",
+      "debian_control_blob": "9d75e67d7175176fa88e8aba069183829c532d67",
+      "mapping_status": "repository candidate; source-package-name mapping not yet confirmed"
+    },
+    "pve-container": {
+      "repository": "pve-container",
+      "url": "https://github.com/proxmox/pve-container.git",
+      "upstream_discovery_commit": "44a1c931b6e66ce55b75e49b0daf0028d8426e88",
+      "debian_control_blob": "256de3a2be133b8994342b675c02036ecdd6a4c4",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "pve-cluster": {
+      "repository": "pve-cluster",
+      "url": "https://github.com/proxmox/pve-cluster.git",
+      "upstream_discovery_commit": "c19303618e7078f7edc144bd6b4231b594538f29",
+      "debian_control_blob": "11964938395fa2016f58e8965b145642ce96793d",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "pve-firewall": {
+      "repository": "pve-firewall",
+      "url": "https://github.com/proxmox/pve-firewall.git",
+      "upstream_discovery_commit": "8381d964b9f1f546a6df59fe4f9975f8eca148ef",
+      "debian_control_blob": "7fbbe338e4129cb4a9bc480a38b241ac63799fd9",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "pve-ha-manager": {
+      "repository": "pve-ha-manager",
+      "url": "https://github.com/proxmox/pve-ha-manager.git",
+      "upstream_discovery_commit": "c86bca477f4e10763c470526ca33f8e2d656593b",
+      "debian_control_blob": "d91cf6cd316c6007398c4542b0d575c652238b02",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "pve-lxc-syscalld": {
+      "repository": "pve-lxc-syscalld",
+      "url": "https://github.com/proxmox/pve-lxc-syscalld.git",
+      "upstream_discovery_commit": "410afbcbd5d629533ccb407072517dbe9525f5b2",
+      "debian_control_blob": "a73fc04eb508b4823f07655a1f04126be2546437",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "pve-manager": {
+      "repository": "pve-manager",
+      "url": "https://github.com/proxmox/pve-manager.git",
+      "upstream_discovery_commit": "e14bdc9a7d367b9e73dbec9456b4cd46f4f90753",
+      "debian_control_blob": "0dcae884c5d0d9c5f4c2758bf7c06eff81e8a580",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "pve-qemu-kvm": {
+      "repository": "pve-qemu",
+      "url": "https://github.com/proxmox/pve-qemu.git",
+      "upstream_discovery_commit": "cd343f6d593756a0b3d80663f0c8ac7ca7d4b8fe",
+      "debian_control_blob": "ea9871d363157928c5f572bc7368ec35cde6371c",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "pve-docs": {
+      "repository": "pve-docs",
+      "url": "https://github.com/proxmox/pve-docs.git",
+      "upstream_discovery_commit": "a253d3b3f2488a87286ff0e4b444b75ef9c2a970",
+      "debian_control_blob": "95f51571b06a8cf66f5f4c9f48bc6e9fa137f6f0",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "pve-edk2-firmware": {
+      "repository": "pve-edk2-firmware",
+      "url": "https://github.com/proxmox/pve-edk2-firmware.git",
+      "upstream_discovery_commit": "f37039e52d228a7844a90aa2aaf1e161ebd04fcd",
+      "debian_control_blob": "719034464bf541c8134db76d8e1bb50e20cf9627",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "proxmox-widget-toolkit": {
+      "repository": "proxmox-widget-toolkit",
+      "url": "https://github.com/proxmox/proxmox-widget-toolkit.git",
+      "upstream_discovery_commit": "9aa9f1f9d0541dd4aafe0196e3beeaafb30ff037",
+      "debian_control_blob": "c62a49521fc93150137492c02acf5d91badd1a1f",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "proxmox-i18n": {
+      "repository": "proxmox-i18n",
+      "url": "https://github.com/proxmox/proxmox-i18n.git",
+      "upstream_discovery_commit": "5741a3c46a2645f8eae3ba666276eb2ffedd6321",
+      "debian_control_blob": "c7f3bfbe1f6071ca4eb9bf1e20393b15751bab4f",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "rust-proxmox-mail-forward": {
+      "repository": "proxmox-mail-forward",
+      "url": "https://github.com/proxmox/proxmox-mail-forward.git",
+      "upstream_discovery_commit": "3d51c307d7a61d5487007366f2e237b548580e0d",
+      "debian_control_blob": "4fb1a5bf96bc091eeac7975c9d189e34cf8b8756",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "proxmox-termproxy": {
+      "repository": "proxmox",
+      "url": "https://git.proxmox.com/git/proxmox.git",
+      "subdirectory": "termproxy",
+      "mapping_status": "Git-service monorepo/subdirectory candidate; exact source version and commit pending"
+    },
+    "proxmox-mini-journalreader": {
+      "repository": "proxmox-mini-journalreader",
+      "url": "https://git.proxmox.com/git/proxmox-mini-journalreader.git",
+      "mapping_status": "Git-service URL candidate; exact source version and commit pending"
+    },
+    "novnc-pve": {
+      "repository": "novnc-pve",
+      "url": "https://git.proxmox.com/git/novnc-pve.git",
+      "mapping_status": "Git-service URL candidate; exact source version and commit pending"
+    }
+  }
+}
