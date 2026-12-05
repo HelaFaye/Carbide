@@ -200,10 +200,10 @@ compatibility with Trixie must be tested first.
 
 See [PROXMOX-SOURCES.md](PROXMOX-SOURCES.md) and
 [config/proxmox-source-repository-map.json](../config/proxmox-source-repository-map.json)
-for the 35 candidate upstream checkouts (32 GitHub candidates plus three
-official Proxmox Git-service repositories), 33 Debian Source-to-Git mappings,
-31 exact signed-version/changelog-commit matches, two unresolved Git-service
-commit matches, discovery SHAs, exclusions and remaining source gaps.
+for the 39 candidate upstream checkouts (32 GitHub candidates plus seven
+official Proxmox Git-service repositories), 40 Debian Source-to-Git mappings,
+37 exact signed-version/changelog-commit matches, three unresolved canonical
+Git-service commit matches, discovery SHAs, exclusions and remaining source gaps.
 
 Ordered work:
 1. Run `scripts/inventory-proxmox-package-index.py` with the installed Proxmox
@@ -215,7 +215,7 @@ Ordered work:
    is not an APT solver: version/architecture restrictions and Multi-Arch
    semantics are retained but not evaluated. The public no-subscription repo
    is a binary index; do not expect a Proxmox Sources.gz from it.
-2. Clone the 35 source checkouts (32 GitHub candidates plus three official
+2. Clone the 39 source checkouts (32 GitHub candidates plus seven official
    Proxmox Git-service sources) directly into a separate large-volume workspace
    using `scripts/clone-proxmox-sources.py`. Preserve
    full history, leave upstream as `origin`, and retain the generated
@@ -244,12 +244,11 @@ Ordered work:
 No GitHub forks are required. Existing source checkouts are reused only when
 their origin matches the expected Proxmox upstream; the helper does not fetch
 or modify them. `pve-qemu` is cloned with its nested `mirror_qemu` submodule.
-The provisional list deliberately does not clone the stale GitHub
-`proxmox-backup` mirror. The official `pve-xtermjs` Git-service checkout
-contains both the `xterm.js/` frontend package and the `termproxy/`
-subdirectory. The remaining unverified package-source inputs are
-`novnc-pve` and `proxmox-mini-journalreader`; their exact changelog/tag
-versions must be matched to the signed binary inventory.
+The clone list deliberately excludes the stale public GitHub `proxmox-backup`
+mirror and instead uses the canonical Git-service URL. The `pve-xtermjs`
+checkout contains both `xterm.js/` and `termproxy/`; `proxmox-perl-rs`
+contains `common/pkg/` and `pve-rs/`. Exact changelog commits remain pending
+for `novnc-pve`, `proxmox-mini-journalreader`, and `rust-proxmox-backup`.
 
 
 ## 2026-12-04 — live Proxmox Trixie source-version reconciliation
@@ -269,14 +268,15 @@ Verified index hashes:
 - InRelease: `435359365fb8eb22d94226c1d30157ab93a0ddc5b546554994eb35aed561e3a9`
 - Packages.gz: `152d478ad657dbef9eb9b61bc6764c513800681768f5eec09fe57747e9bbf667`
 
-The source map now covers 33 package names; 31 entries carry the highest
+The source map now covers 40 package names; 37 entries carry the highest
 source version from this index, the exact immutable Git commit whose Debian
 changelog begins with that source/version, and the matching changelog path
-and line. Three previously absent package mappings were added for
-`qemu-server`, `spiceterm` and `vncterm`. The other two mapped but
-unreconciled sources are `novnc-pve 1.7.0-3` and
-`proxmox-mini-journalreader 1.7`; both use official Proxmox Git-service
-repositories and still need exact commit verification. The snapshot's highest
+and line. The no-Recommends APT install plan selects 52 distinct Proxmox
+Source names: 37 are mapped (34 with exact matching commits and three with
+canonical Git-service repositories awaiting exact commit verification), while
+15 selected Source names remain unmapped. The three pending names are
+`novnc-pve 1.7.0-3`, `proxmox-mini-journalreader 1.7`, and
+`rust-proxmox-backup 4.2.14-1`. The snapshot's highest
 versions include `pve-manager 9.3.1` and `proxmox-ve 9.3.0`, invalidating
 the old 9.2-only target assumption.
 
@@ -288,8 +288,42 @@ the mirror head has already advanced to `6.0.0-4`, so a default-branch clone
 must not be mistaken for the signed package revision.
 
 Current closure remains conservative (324 binary package/version nodes), not
-an APT solver result. No local 35-repository source workspace, PVE .deb build,
+an APT solver result. A separate successful APT simulation now resolves the
+three guest-management roots with and without Recommends. The no-Recommends
+plan selects 531 binaries (89 from Proxmox); the default-Recommends plan
+selects 836 (124 from Proxmox) and pulls the Proxmox kernel family. Use the
+no-Recommends plan as the Armbian-kernel candidate; do not apply the default
+Recommends plan unchanged. No local 39-repository source workspace, PVE .deb build,
 Trixie image, or Orange Pi/MI50 hardware qualification has been completed.
 The 31 changelog commits are candidates for source-version reconciliation,
 not approved immutable build pins: full source diff review, Git-tag review,
 build-system guidance, dependency solving and source build tests remain gates.
+
+
+## Current source mapping and APT profile (2026-12-05)
+
+The current upstream clone plan is 39 checkouts: 32 GitHub repositories and
+seven canonical Proxmox Git-service repositories. The additional official
+sources are corosync-pve, kronosnet, proxmox-perl-rs and proxmox-backup,
+alongside pve-xtermjs, novnc-pve and proxmox-mini-journalreader. The latter
+three source families have exact version/commit work still pending; for
+proxmox-backup the public GitHub mirror is stale, so the clone plan uses the
+canonical Git-service URL.
+
+The source map contains 40 entries, 37 with exact changelog version/commit
+evidence. From the no-Recommends APT plan, 52 distinct Proxmox source-package
+names are selected. There are 37 map entries for those selected names: 34
+exact commit matches and three pending canonical Git-service commit matches.
+Fifteen selected source names remain unmapped and must be classified using
+their Debian packaging Vcs metadata before deciding whether to source-build
+them or consume the signed binary package.
+
+APT resolved the selected ARM64 packages from Debian Trixie main/contrib/
+non-free-firmware, Trixie updates, Trixie security, and the authenticated
+Proxmox no-subscription component. The no-Recommends install plan contains
+531 binary packages, 89 from Proxmox. The default-Recommends plan contains
+836 binary packages, including 124 from Proxmox and the Proxmox host-kernel
+family. Because Carbide retains the Armbian kernel, the default-Recommends
+plan is diagnostic only; the no-Recommends plan is the candidate profile.
+The retained plans are simulations, not package installs and not source
+Build-Depends solves.
