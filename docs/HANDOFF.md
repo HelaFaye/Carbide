@@ -440,17 +440,17 @@ Proxmox clone, package build, Trixie image build, or physical hardware
 qualification was completed here.
 
 Exact-head Carbide CI run
-[47486398084](https://github.com/HelaFaye/Carbide/actions/runs/47486398084)
-passed on commit `55e460aa4eb92fd8247224e8926729604305a6e6`. It passed the Go
-race suite, static analysis, Studio credential tests, systemd layout tests,
-source-pin policy tests, Proxmox clone utility tests and dry run, Proxmox
-package-index/source-map/dependency-closure tests, package-inventory CLI help
-smoke test, pinned/external MI50 adapter tests, and the static ARM64 gateway
-cross-build.
+[47486602343](https://github.com/HelaFaye/Carbide/actions/runs/47486602343)
+passed on current PR head `68dbec82bda1ff08ddb2bf45bd6d17bbb61822d0`. It
+passed the Go race suite, static analysis, Studio credential tests, systemd
+layout tests, source-pin policy tests, Proxmox clone utility tests and dry run,
+Proxmox package-index/source-map/dependency-closure tests, package-inventory
+CLI help smoke test, pinned/external MI50 adapter tests, and the static ARM64
+gateway cross-build.
 
-This proves the offline parser, manifest and renderer logic. CI did not perform
-the online signed-index download/signature verification because it does not
-have the maintainer's Proxmox archive keyring configured for that task. No
-evidence from this run proves that the 35 upstream repositories have been
-cloned, that a signed package snapshot has been retrieved, or that the package
-set is buildable.
+This proves the offline parser, manifest, dependency closure and renderer
+logic. CI did not perform the online signed-index download/signature
+verification because the maintainer's Proxmox archive keyring is not configured
+for that task. No evidence from this run proves that the 35 upstream
+repositories have been cloned, that a signed package snapshot has been
+retrieved, or that the package set is buildable.
