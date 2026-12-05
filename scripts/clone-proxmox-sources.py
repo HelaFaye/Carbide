@@ -134,7 +134,6 @@ SOURCE_PACKAGE_LAYOUTS = {
     },
 }
 
-RECURSIVE_SUBMODULE_REPOSITORIES = {"pve-qemu", "proxmox-i18n"}
 MANIFEST_NAME = "proxmox-source-manifest.json"
 
 
@@ -185,11 +184,61 @@ def run_git(args: list[str], *, cwd: Path | None = None,
 
 
 def clone_command(name: str, destination: Path) -> list[str]:
-    args = ["clone"]
-    if name in RECURSIVE_SUBMODULE_REPOSITORIES:
-        args.append("--recurse-submodules")
-    args.extend(["--", source_url(name), str(destination)])
-    return args
+    # Clone complete root history only. Submodules are initialized later in a
+    # detached worktree at the selected package commit, never at floating HEAD.
+    return ["clone", "--", source_url(name), str(destination)]
+
+
+def inspect_gitlinks(path: Path, commit: str) -> list[dict[str, str]]:
+    tree = run_git(
+        ["ls-tree", "-r", "--full-tree", commit], cwd=path
+    )
+    if tree.returncode:
+        raise CloneError(f"cannot inspect gitlinks at {commit}: {tree.stderr.strip()}")
+
+    urls_by_path: dict[str, str] = {}
+    modules = run_git(["config", "-f", ".gitmodules", "--list"], cwd=path, check=False)
+    if modules.returncode == 0:
+        section_values: dict[str, dict[str, str]] = {}
+        for line in modules.stdout.splitlines():
+            if "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            if not key.startswith("submodule."):
+                continue
+            section, field = key[len("submodule."):].rsplit(".", 1)
+            section_values.setdefault(section, {})[field] = value
+        for values in section_values.values():
+            submodule_path = values.get("path")
+            if submodule_path and values.get("url"):
+                urls_by_path[submodule_path] = values["url"]
+
+    status_by_path: dict[str, str] = {}
+    status = run_git(["submodule", "status"], cwd=path, check=False)
+    if status.returncode == 0:
+        for line in status.stdout.splitlines():
+            if not line:
+                continue
+            fields = line[1:].strip().split(None, 1)
+            if len(fields) == 2:
+                submodule_path = fields[1].split(" (", 1)[0]
+                status_by_path[submodule_path] = line[0]
+
+    records = []
+    for line in tree.stdout.splitlines():
+        if "\\t" not in line:
+            continue
+        header, submodule_path = line.split("\\t", 1)
+        fields = header.split()
+        if len(fields) != 3 or fields[0] != "160000":
+            continue
+        records.append({
+            "path": submodule_path,
+            "gitlink_commit": fields[2],
+            "gitmodules_url": urls_by_path.get(submodule_path, ""),
+            "checkout_status": status_by_path.get(submodule_path, "not-initialized-or-not-reported"),
+        })
+    return records
 
 
 def inspect_checkout(path: Path, name: str) -> dict[str, Any]:
@@ -217,75 +266,9 @@ def inspect_checkout(path: Path, name: str) -> dict[str, Any]:
         ["status", "--porcelain", "--untracked-files=all"], cwd=path
     ).stdout.strip())
 
-    submodules: list[dict[str, str]] = []
-    if name in RECURSIVE_SUBMODULE_REPOSITORIES:
-        status = run_git(["submodule", "status", "--recursive"], cwd=path)
-        lines = [line for line in status.stdout.splitlines() if line.strip()]
-        if not lines or any(line[0] in "-+U" for line in lines):
-            raise CloneError(
-                f"{name} has an uninitialized, mismatched, or conflicted submodule; "
-                "inspect it manually rather than changing an existing checkout"
-            )
-        for line in lines:
-            fields = line[1:].strip().split()
-            if len(fields) < 2:
-                raise CloneError(
-                    f"{name} returned an invalid recursive submodule status line: {line!r}"
-                )
-            expected_commit, submodule_name = fields[0], fields[1]
-            submodule_path = path / submodule_name
-            if submodule_path.is_symlink() or not submodule_path.is_dir():
-                raise CloneError(
-                    f"{name}/{submodule_name} is not an initialized normal directory"
-                )
-            actual_commit = run_git(
-                ["rev-parse", "HEAD"], cwd=submodule_path
-            ).stdout.strip()
-            if actual_commit != expected_commit:
-                raise CloneError(
-                    f"{name}/{submodule_name} is at {actual_commit}, expected gitlink "
-                    f"{expected_commit}; refusing to checkout or reset it"
-                )
-            submodule_origin = run_git(
-                ["remote", "get-url", "origin"], cwd=submodule_path
-            ).stdout.strip()
-            submodule_dirty = run_git(
-                ["status", "--porcelain", "--untracked-files=all"], cwd=submodule_path
-            ).stdout.strip()
-            if submodule_dirty:
-                raise CloneError(
-                    f"{name}/{submodule_name} contains local modifications; "
-                    "inspect it manually"
-                )
-            submodules.append({
-                "path": submodule_name,
-                "origin": submodule_origin,
-                "commit": actual_commit,
-            })
-
-        if name == "pve-qemu":
-            qemu = next((row for row in submodules if row["path"] == "qemu"), None)
-            expected_qemu = "https://github.com/proxmox/mirror_qemu.git"
-            if qemu is None or canonical_git_url(qemu["origin"]) != canonical_git_url(expected_qemu):
-                actual = qemu["origin"] if qemu else "<missing>"
-                raise CloneError(
-                    f"pve-qemu/qemu origin is {actual!r}, expected "
-                    f"{expected_qemu!r}; refusing to rewrite the nested remote"
-                )
-        elif name == "proxmox-i18n":
-            required_paths = {
-                "pmg-gui", "pmg-yew-quarantine-gui", "proxmox-backup",
-                "proxmox-datacenter-manager", "proxmox-widget-toolkit",
-                "proxmox-yew-comp", "proxmox-yew-widget-toolkit",
-                "pve-manager", "pve-yew-mobile-gui",
-            }
-            present_paths = {row["path"] for row in submodules}
-            missing = sorted(required_paths - present_paths)
-            if missing:
-                raise CloneError(
-                    "proxmox-i18n is missing pinned translation submodules: "
-                    + ", ".join(missing)
-                )
+    # Record gitlinks from the observed tip but do not initialize them here.
+    # Build worktrees fetch the gitlinks from their exact package-version commit.
+    submodules = inspect_gitlinks(path, commit)
 
     return {
         "repository": f"proxmox/{name}",
@@ -334,9 +317,11 @@ def write_manifest(workspace: Path, records: dict[str, Any],
         "workspace": str(workspace),
         "selection_note": (
             "The 32 GitHub candidates plus 16 canonical Proxmox Git-service "
-            "repositories form the package source inspection set. pve-qemu and "
-            "proxmox-i18n recursively retain their exact Git submodule gitlinks. "
-            "This is not yet a closed or mutually compatible PVE source set."
+            "repositories form the full-history source inspection set. Root "
+            "clones record, but do not initialize, their observed branch-tip "
+            "submodule gitlinks. Exact package-version worktrees initialize "
+            "submodules only at each selected source commit. This is not yet a "
+            "closed or mutually compatible PVE source set."
         ),
         "sources": records,
         "errors": errors,
