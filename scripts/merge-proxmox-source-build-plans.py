@@ -69,6 +69,8 @@ def merge_plans(
     runtime_digest: str,
     tools_inventory: dict[str, Any],
     tools_digest: str,
+    dashboard_plan: dict[str, Any] | None = None,
+    dashboard_digest: str | None = None,
 ) -> dict[str, Any]:
     validate_target(runtime, "runtime source plan")
     fragment = tools_inventory.get("source_build_plan_fragment")
@@ -84,6 +86,17 @@ def merge_plans(
     if fragment_policy.get("proxmox_source_packages_must_be_built_from_source") is not True:
         raise MergeError("build-tool source fragment does not prohibit Proxmox binary fallback")
 
+    dashboard_rows: list[dict[str, Any]] = []
+    if dashboard_plan is not None:
+        validate_target(dashboard_plan, "dashboard source plan")
+        dashboard_policy = dashboard_plan.get("policy", {})
+        if dashboard_policy.get("proxmox_source_packages_must_be_built_from_source") is not True:
+            raise MergeError("dashboard source plan does not prohibit Proxmox binary fallback")
+        candidate_rows = dashboard_plan.get("sources")
+        if not isinstance(candidate_rows, list):
+            raise MergeError("dashboard source plan is missing a sources array")
+        dashboard_rows = candidate_rows
+
     runtime_rows = runtime.get("sources")
     tool_rows = fragment.get("sources")
     if not isinstance(runtime_rows, list) or not isinstance(tool_rows, list):
@@ -91,7 +104,11 @@ def merge_plans(
 
     merged: dict[tuple[str, str], dict[str, Any]] = {}
     origins: dict[tuple[str, str], list[str]] = {}
-    for label, rows in (("runtime", runtime_rows), ("dashboard-build-tool", tool_rows)):
+    for label, rows in (
+        ("runtime", runtime_rows),
+        ("dashboard", dashboard_rows),
+        ("dashboard-build-tool", tool_rows),
+    ):
         for row in rows:
             if not isinstance(row, dict):
                 raise MergeError(f"{label} plan contains a non-object source row")
@@ -108,7 +125,7 @@ def merge_plans(
             current_status = row.get("source_origin_status")
             if previous_status == "mapped" and current_status == "mapped":
                 for field in ("source_repository", "source_origin", "source_revision",
-                              "changelog_path", "changelog_line"):
+                              "source_subdirectory", "changelog_path", "changelog_line"):
                     if previous.get(field) != row.get(field):
                         raise MergeError(
                             f"{key[0]}={key[1]} has conflicting mapped {field} values"
@@ -124,6 +141,16 @@ def merge_plans(
             previous["binary_packages"] = [
                 binary_rows[item] for item in sorted(binary_rows)
             ]
+            for field in ("dashboard_targets", "build_recipe", "source_revision_status"):
+                if field in row:
+                    if field not in previous:
+                        previous[field] = row[field]
+                    elif field == "dashboard_targets":
+                        previous[field] = sorted(set(previous[field] + row[field]))
+                    elif previous[field] != row[field] and field == "build_recipe":
+                        raise MergeError(
+                            f"{key[0]}={key[1]} has conflicting dashboard build recipes"
+                        )
 
     sources = []
     for key in sorted(merged):
@@ -162,6 +189,7 @@ def merge_plans(
         "target": runtime["target"],
         "evidence": {
             "runtime_source_plan_sha256": runtime_digest,
+            "dashboard_build_plan_sha256": dashboard_digest,
             "dashboard_build_tool_inventory_sha256": tools_digest,
             "runtime_source_map_sha256": runtime.get("evidence", {}).get("source_map_sha256"),
             "dashboard_tool_devel_index_files": tools_inventory.get("evidence", {}).get("apt_index_files", []),
@@ -172,16 +200,19 @@ def merge_plans(
             "proxmox_source_packages_must_be_built_from_source": True,
             "prebuilt_proxmox_binary_fallback": False,
             "debian_base_binary_dependencies_may_be_consumed_as_authenticated_binaries": True,
+            "dashboard_sources_included": dashboard_plan is not None,
             "dashboard_build_only_sources_included": True,
             "unresolved_source_origins_block_package_build": True,
         },
         "build_scope": {
             "runtime_profile": "pve-no-subscription no-recommends",
-            "additional_profile": "Proxmox devel dashboard build tools",
+            "additional_profile": "Proxmox classic/mobile dashboard and Proxmox devel build tools",
+            "dashboard_source_summary": dashboard_plan.get("summary", {}) if dashboard_plan else {},
             "additional_tool_inventory_summary": tools_inventory.get("summary", {}),
         },
         "summary": {
             "runtime_source_count": len(runtime_rows),
+            "dashboard_source_count": len(dashboard_rows),
             "dashboard_tool_source_count": len(tool_rows),
             "combined_source_package_version_count": len(sources),
             "mapped_exact_source_count": mapped_count,
@@ -196,6 +227,7 @@ def merge_plans(
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime-source-plan", required=True, type=Path)
+    parser.add_argument("--dashboard-source-plan", type=Path)
     parser.add_argument("--dashboard-tool-inventory", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     return parser.parse_args(argv)
@@ -206,7 +238,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         runtime, runtime_digest = load_json(args.runtime_source_plan)
         tools, tools_digest = load_json(args.dashboard_tool_inventory)
-        report = merge_plans(runtime, runtime_digest, tools, tools_digest)
+        if args.dashboard_source_plan:
+            dashboard, dashboard_digest = load_json(args.dashboard_source_plan)
+        else:
+            dashboard, dashboard_digest = None, None
+        report = merge_plans(
+            runtime, runtime_digest, tools, tools_digest,
+            dashboard, dashboard_digest,
+        )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         temporary = args.output.with_suffix(args.output.suffix + ".tmp")
         temporary.write_text(
@@ -219,6 +258,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     print(f"Runtime selected sources: {report['summary']['runtime_source_count']}")
+    print(f"Dashboard source packages: {report['summary']['dashboard_source_count']}")
     print(f"Dashboard build tool sources: {report['summary']['dashboard_tool_source_count']}")
     print(f"Combined source package/version pairs: {report['summary']['combined_source_package_version_count']}")
     print(f"Exact mapped source commits: {report['summary']['mapped_exact_source_count']}")
