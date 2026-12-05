@@ -56,13 +56,24 @@ class SourceInventoryTests(unittest.TestCase):
                 "https://github.com/proxmox/pve-manager.git", cwd=checkout)
             before = git("rev-parse", "HEAD", cwd=checkout).stdout.strip()
 
-            record = MODULE.inspect_checkout(checkout, "pve-manager")
+            record = MODULE.clone_source("pve-manager", root)
             after = git("rev-parse", "HEAD", cwd=checkout).stdout.strip()
             self.assertEqual(record["commit"], before)
             self.assertEqual(after, before)
             self.assertFalse(record["dirty"])
             self.assertEqual(record["origin"],
                              "https://github.com/proxmox/pve-manager.git")
+
+    def test_existing_non_git_directory_is_never_overwritten(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp)
+            checkout = workspace / "pve-manager"
+            checkout.mkdir()
+            marker = checkout / "keep.txt"
+            marker.write_text("user data\\n")
+            with self.assertRaises(MODULE.CloneError):
+                MODULE.clone_source("pve-manager", workspace)
+            self.assertEqual(marker.read_text(), "user data\\n")
 
     def test_existing_checkout_with_wrong_origin_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
