@@ -765,7 +765,7 @@ No Proxmox source or dashboard package has yet been compiled.
 ## 2026-12-05 — dashboard build-plan correction
 
 Current branch: `feat/arm64-platform-image-build`.
-Latest documented commit at handoff update: `09cd1454bad57d2154a69fb2cd336bbb249e69d7`.
+Latest documented commit at handoff update: `3cc385b8845e93883f10a83f75841b478f58ce07`.
 
 This continuation corrected a packaging boundary in
 `config/proxmox-dashboard-build-plan.json`:
@@ -806,12 +806,13 @@ Commits created sequentially on the feature branch:
 ### Ordered next steps
 
 1. Verify the exact-head CI for the updated branch. The run observed before
-   these edits was still in progress on the earlier head
+   these edits (`47517054814`) was cancelled on the earlier head
    `1fbfb36736801a3763326218003a2f9752c37281`; it does not cover these commits.
-   GitHub did not return a workflow run for the documentation-only update
-   commit. If the contents-API pushes did not trigger CI, explicitly dispatch
-   the existing Carbide CI workflow or push a normal branch commit from the
-   maintainer checkout, then wait for completion and inspect every job.
+   GitHub did not return a workflow run for the contents-API commits. A
+   container-side shallow clone was attempted but DNS resolution for
+   `github.com` failed, so local tests could not be run here. From the
+   maintainer checkout, push a normal branch commit or manually dispatch the
+   existing Carbide CI workflow, then wait for completion and inspect every job.
 2. Review the current snapshot artifact and signed devel source metadata for
    `proxmox-biome` and `proxmox-wasm-builder`. Accept only exact source
    package/version/changelog commit matches from authenticated metadata; keep
@@ -841,9 +842,10 @@ Commits created sequentially on the feature branch:
 
 ### Evidence boundary
 
-Carbide CI run `47517054814` was in progress on earlier head
-`1fbfb36736801a3763326218003a2f9752c37281` when inspected. It was not a
-completed result for the correction commits. No Proxmox source package,
+Carbide CI run `47517054814` was cancelled on earlier head
+`1fbfb36736801a3763326218003a2f9752c37281` after subsequent branch updates.
+It was not a completed result for the correction commits. No exact-head CI run
+was available for commit `3cc385b8845e93883f10a83f75841b478f58ce07`. No Proxmox source package,
 dashboard package, mobile WASM bundle, Trixie image, or physical target
 qualification has been produced in this continuation. The source map,
 package plan and artifact auditor remain planning/verification tools until
