@@ -492,13 +492,14 @@ was built.
 
 
 Exact-head Carbide CI
-[47486398084](https://github.com/HelaFaye/Carbide/actions/runs/47486398084)
-passed on commit `55e460aa4eb92fd8247224e8926729604305a6e6`. The run passed
-the Go race suite, static analysis, Studio credential and systemd provisioning
-tests, source-pin policy, both Proxmox clone-tool tests and dry run, all
-Proxmox package-index/source-map/dependency-closure tests, the CLI help smoke
-test, pinned/external MI50 adapter tests, and the static ARM64 gateway
-cross-build. This verifies the offline parser, manifest and renderer logic;
-the signed online repository retrieval/signature path has not been run here
-because no local Proxmox keyring or network-enabled workstation output is
-available in this execution environment.
+[47486602343](https://github.com/HelaFaye/Carbide/actions/runs/47486602343)
+passed on the current PR head
+`68dbec82bda1ff08ddb2bf45bd6d17bbb61822d0`. The run passed the Go race
+suite, static analysis, Studio credential and systemd provisioning tests,
+source-pin policy, both Proxmox clone-tool tests and dry run, all Proxmox
+package-index/source-map/dependency-closure tests, the CLI help smoke test,
+pinned/external MI50 adapter tests, and the static ARM64 gateway cross-build.
+This verifies the offline parser, manifest and renderer logic; the signed
+online repository retrieval/signature path has not been run here because no
+local Proxmox keyring or network-enabled workstation output is available in
+this execution environment.
