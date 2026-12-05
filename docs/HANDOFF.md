@@ -543,14 +543,14 @@ a public no-subscription version-discovery snapshot, not an approved
 enterprise production baseline.
 
 The latest successful 49-entry workflow is
-[47492453042](https://github.com/HelaFaye/Carbide/actions/runs/47492453042).
+[47492933490](https://github.com/HelaFaye/Carbide/actions/runs/47492933490).
 It passed signature/index verification, real APT simulation, canonical
 Git-service source/version matching, exact-tag audit, and the six-candidate
 probe. Retained artifact `proxmox-trixie-arm64-source-inventory` is
-artifact ID `15921561131`, SHA-256
-`d5a8bc74c2fd2075b709ab66bb6700764574163ea48276121ad4313248825bda`.
+artifact ID `15921676782`, SHA-256
+`4efc804fb3e0d5159ac7354c8fbfa59981525eb586a0119d389d55ea8aa7bc95`.
 The resolver used source-map SHA-256
-`bd4af7ac75ecbbb1de9809909540d7ca5789d2ff7c3f9902e7c0fa1e4ddbb694`.
+`36d0b915fe37321b0f550908055b46b84953a8627309587c4b41f3e84d16811f`.
 
 The APT simulation resolved ARM64 `pve-manager`, `pve-container` and
 `qemu-server` against Debian Trixie main/contrib/non-free-firmware,
