@@ -185,8 +185,9 @@ ROCm prefix and image build still require the maintainer's local x86-64 host.
 
 ## Phase 6 — Proxmox VE ARM64 source-built host stack
 
-**Status: source inventory and safe clone tooling committed; local source clones
-and package builds not yet performed.** Armbian remains the image builder,
+**Status: source inventory, safe clone tooling, and signed binary-package
+inventory tooling committed; local source clones and package builds not yet
+performed.** Armbian remains the image builder,
 board integration and host-kernel owner. The selected Proxmox package set is
 to be built as ARM64 Debian packages and installed into the Armbian rootfs; do
 not switch to a Proxmox ISO installer or replace the Armbian kernel.
@@ -201,26 +202,33 @@ repositories, verified package dependency edges, discovery SHAs, exclusions,
 and unresolved source mirrors.
 
 Ordered work:
-1. Clone the 33 initial candidates directly from upstream into a separate
+1. Run `scripts/inventory-proxmox-package-index.py` with the installed Proxmox
+   archive keyring. It verifies the signed Trixie InRelease and the ARM64
+   Packages.gz checksum, then records binary package/source package versions
+   and dependency fields outside Carbide. The public no-subscription repo is
+   a binary index; do not expect a Proxmox Sources.gz from it.
+2. Clone the 33 initial candidates directly from upstream into a separate
    large-volume workspace using `scripts/clone-proxmox-sources.py`. Preserve
    full history, leave upstream as `origin`, and retain the generated
-   `proxmox-source-manifest.json` with the exact fetched commit SHAs. Do not
-   put the checkouts inside Carbide or turn them into git submodules.
-2. Close the source package inventory against the signed PVE 9.2 Trixie package
-   index and authoritative VCS remotes; resolve packages whose source is not
-   available in the public GitHub organization.
-3. Select a mutually compatible PVE 9.2 source snapshot; do not combine
-   independent latest `master` heads as though they were a release. Convert
-   the reviewed commit set into immutable build pins.
-4. Build .deb packages in isolated Trixie build roots, using cross-compilation
+   `proxmox-source-manifest.json` with exact fetched commit SHAs. Do not put
+   the checkouts inside Carbide or turn them into git submodules.
+3. Close the source package inventory: map every selected binary Source
+   package/version to its authoritative VCS URL, matching changelog version,
+   tag and exact commit. Resolve source packages not mirrored in the public
+   Proxmox GitHub organization.
+4. Select a mutually compatible PVE 9.2 source snapshot; do not combine
+   independent latest branch heads as though they were a release. Convert the
+   reviewed source set and Debian build dependencies into immutable pins.
+5. Build .deb packages in isolated Trixie build roots, using cross-compilation
    only when the package's Debian rules support it; generate a local signed
    ARM64 APT repository with source/build provenance.
-5. Retain the Armbian kernel/DT/U-Boot and qualify KVM, LXC, networking,
+6. Retain the Armbian kernel/DT/U-Boot and qualify KVM, LXC, networking,
    firewall, storage, web UI and reboot behaviour on the Orange Pi 5 Plus.
-6. Validate MI50 ROCm/HIP on Trixie before changing the existing Resolute
-   platform baseline.
-7. Install the same PVE source-built package set in both server and KDE Plasma
+7. Validate MI50 ROCm/HIP compatibility on Trixie before changing the existing
+   Resolute platform baseline.
+8. Install the same PVE source-built package set in both server and KDE Plasma
    image profiles, keeping desktop packages out of the headless server.
+
 
 No GitHub forks are required. Existing source checkouts are reused only when
 their origin matches the expected Proxmox upstream; the helper does not fetch
