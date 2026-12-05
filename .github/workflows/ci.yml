@@ -36,6 +36,8 @@ jobs:
         run: sudo python3 tests/test_systemd_layout.py
       - name: Release-driven source pin policy tests
         run: python3 tests/test_source_pin_releases.py
+      - name: Exact Proxmox Build-Depends inventory tests
+        run: python3 -m unittest discover -s tests -p 'test_inventory_proxmox_build_depends.py' -v
       - name: Proxmox embedded source-hint tests
         run: python3 -m unittest discover -s tests -p 'test_verify_proxmox_source_hints.py' -v
       - name: Proxmox binary source-evidence tests
