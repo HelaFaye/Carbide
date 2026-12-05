@@ -12,6 +12,7 @@ import argparse
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -60,6 +61,14 @@ def canonical_https(url: str) -> str:
     return url
 
 
+def validate_changelog_line(source_name: str, source_version: str, line: str) -> None:
+    expected = f"{source_name} ({source_version}) "
+    if not line.startswith(expected):
+        raise VerificationError(
+            f"changelog line does not match {source_name} {source_version}: {line!r}"
+        )
+
+
 def verify_one(
     source_name: str,
     source_version: str,
@@ -76,7 +85,7 @@ def verify_one(
     checkout = workspace / (source_name + "-" + commit[:10])
     for candidate in attempts:
         if checkout.exists():
-            subprocess.run(["rm", "-rf", str(checkout)], check=False)
+            shutil.rmtree(checkout)
         result = subprocess.run(
             ["git", "clone", "--quiet", "--filter=blob:none", candidate, str(checkout)],
             check=False, capture_output=True, text=True, timeout=90,
@@ -127,8 +136,9 @@ def verify_one(
         }
 
     path, first = changelog_first_line(checkout, commit)
-    expected = f"{source_name} ({source_version}) "
-    if not first.startswith(expected):
+    try:
+        validate_changelog_line(source_name, source_version, first)
+    except VerificationError:
         return {
             "source_package": source_name,
             "source_version": source_version,
