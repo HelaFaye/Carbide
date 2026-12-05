@@ -315,8 +315,25 @@ Provides: pve-api
             "inrelease_sha256": "a" * 64, "packages_gzip_sha256": "b" * 64,
             "binary_package_count": 2, "source_package_version_count": 2,
             "dependency_closure": {
+                "seed_packages": ["pve-manager", "pve-container", "qemu-server"],
                 "package_count": 4, "unresolved_clause_count": 3,
-                "not_an_apt_solver": True,
+                "not_an_apt_solver": True, "missing_seed_packages": [],
+                "packages": [
+                    {"package": "pve-manager", "version": "9.2.4", "architecture": "all",
+                     "source_package": "pve-manager", "source_version": "9.2.4",
+                     "vcs_mapping": {"repository": "pve-manager",
+                                     "url": "https://github.com/proxmox/pve-manager.git",
+                                     "mapping_status": "source map verified"}},
+                    {"package": "pve-container", "version": "5.0", "architecture": "all",
+                     "source_package": "pve-container", "source_version": "5.0",
+                     "vcs_mapping": {"mapping_status": "unmapped"}},
+                    {"package": "qemu-server", "version": "9.2.4", "architecture": "all",
+                     "source_package": "qemu-server", "source_version": "9.2.4",
+                     "vcs_mapping": {"mapping_status": "unmapped"}},
+                    {"package": "pve-ha-manager", "version": "5.0", "architecture": "all",
+                     "source_package": "pve-ha-manager", "source_version": "5.0",
+                     "vcs_mapping": {"mapping_status": "unmapped"}},
+                ],
             },
             "source_packages": [
                 {"source_package": "libpve-storage-perl", "source_version": "9.2.14",
@@ -337,6 +354,9 @@ Provides: pve-api
         self.assertIn("package-version-match-pending", markdown)
         self.assertIn("Seeded dependency-closure packages: 4", markdown)
         self.assertIn("Dependency closure is an APT solver result: False", markdown)
+        self.assertIn("## Conservative dependency closure", markdown)
+        self.assertIn("[pve-manager](https://github.com/proxmox/pve-manager.git)", markdown)
+        self.assertIn("Seed packages: `pve-manager`, `pve-container`, `qemu-server`", markdown)
 
     def test_markdown_describes_binary_only_source_provenance(self):
         report = {
@@ -349,8 +369,20 @@ Provides: pve-api
             "inrelease_sha256": "a" * 64, "packages_gzip_sha256": "b" * 64,
             "binary_package_count": 1, "source_package_version_count": 1,
             "dependency_closure": {
+                "seed_packages": ["pve-manager"],
                 "package_count": 3, "unresolved_clause_count": 2,
-                "not_an_apt_solver": True,
+                "not_an_apt_solver": True, "missing_seed_packages": [],
+                "packages": [
+                    {"package": "pve-manager", "version": "9.2.4", "architecture": "all",
+                     "source_package": "pve-manager", "source_version": "9.2.4",
+                     "vcs_mapping": {"mapping_status": "unmapped"}},
+                    {"package": "pve-container", "version": "5.0", "architecture": "all",
+                     "source_package": "pve-container", "source_version": "5.0",
+                     "vcs_mapping": {"mapping_status": "unmapped"}},
+                    {"package": "qemu-server", "version": "9.2.4", "architecture": "all",
+                     "source_package": "qemu-server", "source_version": "9.2.4",
+                     "vcs_mapping": {"mapping_status": "unmapped"}},
+                ],
             },
             "source_packages": [{
                 "source_package": "pve-manager", "source_version": "9.2.4",
