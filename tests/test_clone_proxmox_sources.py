@@ -20,14 +20,14 @@ def git(*args, cwd=None):
 
 
 class SourceInventoryTests(unittest.TestCase):
-    def test_contains_32_github_candidates_and_seven_proxmox_git_sources(self):
+    def test_contains_32_github_candidates_and_sixteen_proxmox_git_sources(self):
         self.assertEqual(len(MODULE.GITHUB_SOURCE_REPOSITORIES), 32)
         self.assertEqual(len(MODULE.SOURCE_REPOSITORIES), 48)
         self.assertEqual(len(set(MODULE.SOURCE_REPOSITORIES)), 48)
         self.assertIn("proxmox-backup", MODULE.ADDITIONAL_SOURCE_URLS)
         self.assertIn("pve-qemu", MODULE.SOURCE_REPOSITORIES)
         self.assertIn("pve-xtermjs", MODULE.SOURCE_REPOSITORIES)
-        self.assertEqual(len(MODULE.ADDITIONAL_SOURCE_URLS), 7)
+        self.assertEqual(len(MODULE.ADDITIONAL_SOURCE_URLS), 16)
         self.assertIn("corosync-pve", MODULE.SOURCE_REPOSITORIES)
         self.assertIn("kronosnet", MODULE.SOURCE_REPOSITORIES)
         self.assertIn("proxmox-perl-rs", MODULE.SOURCE_REPOSITORIES)
