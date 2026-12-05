@@ -291,6 +291,33 @@ def inspect_tool(
     }
 
 
+def apt_index_evidence(apt_config: Path) -> list[dict[str, Any]]:
+    lists_dir = apt_config.parent / "lists"
+    if not lists_dir.is_dir():
+        return []
+    records = []
+    for path in sorted(lists_dir.iterdir()):
+        if not path.is_file() or path.is_symlink():
+            continue
+        if not any(token in path.name for token in ("download.proxmox.com", "InRelease", "Sources")):
+            continue
+        digest = hashlib.sha256()
+        size = 0
+        with path.open("rb") as stream:
+            while True:
+                block = stream.read(1024 * 1024)
+                if not block:
+                    break
+                size += len(block)
+                digest.update(block)
+        records.append({
+            "filename": path.name,
+            "size_bytes": size,
+            "sha256": digest.hexdigest(),
+        })
+    return records
+
+
 def inventory(
     apt_config: Path,
     source_workspace: Path,
@@ -328,7 +355,8 @@ def inventory(
         ),
         "evidence": {
             "apt_config_origin": DEVEL_ORIGIN,
-            "source_index_signature_verification": "performed by APT using the configured Proxmox archive keyring",
+            "source_index_signature_verification": "APT accepted the configured Release/InRelease metadata using the Proxmox archive keyring; each package candidate is also required to resolve from the devel origin.",
+            "apt_index_files": apt_index_evidence(apt_config),
             "binary_packages_used_as_inputs": False,
         },
         "summary": {
