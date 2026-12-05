@@ -81,6 +81,125 @@ jobs:
           print()
           print("The signature and index hash are verified. The dependency closure is not an APT solver result.")
           PY
+      - name: Resolve ARM64 guest-management packages with isolated APT
+        shell: bash
+        run: |
+          if [ ! -r /usr/share/keyrings/debian-archive-keyring.gpg ]; then
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y debian-archive-keyring
+          fi
+          apt_root="$RUNNER_TEMP/proxmox-apt"
+          mkdir -p "$apt_root/lists/partial" "$apt_root/cache/archives/partial"
+          : > "$apt_root/status"
+          cat > "$apt_root/sources.list" <<EOF
+          deb [arch=arm64 signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://deb.debian.org/debian trixie main contrib non-free-firmware
+          deb [arch=arm64 signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://deb.debian.org/debian trixie-updates main contrib non-free-firmware
+          deb [arch=arm64 signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://security.debian.org/debian-security trixie-security main contrib non-free-firmware
+          deb [arch=arm64 signed-by=$RUNNER_TEMP/proxmox-archive-keyring-trixie.gpg] https://download.proxmox.com/debian/pve trixie pve-no-subscription
+          EOF
+          cat > "$apt_root/apt.conf" <<EOF
+          Dir::Etc::sourcelist "$apt_root/sources.list";
+          Dir::Etc::sourceparts "-";
+          Dir::Etc::main "/dev/null";
+          Dir::Etc::parts "-";
+          Dir::Etc::trusted "/dev/null";
+          Dir::Etc::trustedparts "-";
+          Dir::State::status "$apt_root/status";
+          Dir::State::lists "$apt_root/lists";
+          Dir::Cache::archives "$apt_root/cache/archives";
+          Dir::Cache::pkgcache "$apt_root/cache/pkgcache.bin";
+          Dir::Cache::srcpkgcache "$apt_root/cache/srcpkgcache.bin";
+          APT::Architecture "arm64";
+          APT::Architectures { "arm64"; };
+          Acquire::Languages "none";
+          EOF
+          export APT_CONFIG="$apt_root/apt.conf"
+          apt-get update 2>&1 | tee "$apt_root/update.log"
+          apt-get --simulate --no-install-recommends --no-remove install \
+            pve-manager pve-container qemu-server 2>&1 | tee "$apt_root/core-plan.txt"
+          apt-get --simulate --no-remove install \
+            pve-manager pve-container qemu-server 2>&1 | tee "$apt_root/recommended-plan.txt"
+          python3 - "$apt_root" <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import sys
+
+          root = Path(sys.argv[1])
+          env = os.environ.copy()
+          env["APT_CONFIG"] = str(root / "apt.conf")
+          inst_re = re.compile(r"^Inst (\S+)(?: \[[^]]+\])? \((\S+)")
+          def paragraphs(text):
+              for block in text.strip().split("\n\n"):
+                  fields = {}
+                  for line in block.splitlines():
+                      if line[:1].isspace() and fields:
+                          fields[next(reversed(fields))] += "\n" + line[1:]
+                      elif ": " in line:
+                          key, value = line.split(": ", 1)
+                          fields[key] = value
+                  if fields:
+                      yield fields
+
+          def parse_plan(path):
+              selected = []
+              for line in path.read_text(encoding="utf-8").splitlines():
+                  match = inst_re.match(line)
+                  if not match:
+                      continue
+                  package, version = match.groups()
+                  metadata = subprocess.run(
+                      ["apt-cache", "show", f"{package}={version}"],
+                      env=env, check=False, capture_output=True, text=True,
+                  )
+                  source_name, source_version = package, version
+                  for stanza in paragraphs(metadata.stdout):
+                      if stanza.get("Package") not in {package, package.split(":")[0]}:
+                          continue
+                      if stanza.get("Version") != version:
+                          continue
+                      raw_source = stanza.get("Source", stanza.get("Package", package))
+                      source_match = re.fullmatch(r"([^ ]+) \(([^)]+)\)", raw_source)
+                      source_name, source_version = (
+                          source_match.groups() if source_match else (raw_source, version)
+                      )
+                      break
+                  selected.append({
+                      "package": package,
+                      "version": version,
+                      "source_package": source_name,
+                      "source_version": source_version,
+                  })
+              if not selected:
+                  raise SystemExit(f"APT simulation contained no Inst records: {path}")
+              return selected
+
+          result = {
+              "architecture": "arm64",
+              "suite": "trixie",
+              "repositories": [
+                  "Debian trixie main/contrib/non-free-firmware",
+                  "Debian trixie-updates",
+                  "Debian trixie-security",
+                  "Proxmox pve-no-subscription",
+              ],
+              "seed_packages": ["pve-manager", "pve-container", "qemu-server"],
+              "resolver": "APT",
+              "simulation_only": True,
+              "plans": {
+                  "no_recommends": parse_plan(root / "core-plan.txt"),
+                  "with_recommends": parse_plan(root / "recommended-plan.txt"),
+              },
+          }
+          for name, rows in result["plans"].items():
+              sources = {(r["source_package"], r["source_version"]) for r in rows}
+              print(f"{name}: {len(rows)} binary packages; {len(sources)} source/version pairs")
+          (root / "apt-resolution.json").write_text(
+              json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+          )
+          PY
       - name: Retain authenticated repository snapshot
         uses: actions/upload-artifact@v4
         with:
@@ -90,5 +209,9 @@ jobs:
             ${{ runner.temp }}/proxmox-index/Packages.gz
             ${{ runner.temp }}/proxmox-index/proxmox-pve-trixie-arm64-package-source-inventory.json
             ${{ runner.temp }}/proxmox-index/proxmox-pve-trixie-arm64-package-source-inventory.md
+            ${{ runner.temp }}/proxmox-apt/apt-resolution.json
+            ${{ runner.temp }}/proxmox-apt/update.log
+            ${{ runner.temp }}/proxmox-apt/core-plan.txt
+            ${{ runner.temp }}/proxmox-apt/recommended-plan.txt
           if-no-files-found: error
           retention-days: 30
