@@ -285,7 +285,7 @@ def inspect_checkout(path: Path, name: str) -> dict[str, Any]:
                 raise CloneError(
                     "proxmox-i18n is missing pinned translation submodules: "
                     + ", ".join(missing)
-                })
+                )
 
     return {
         "repository": f"proxmox/{name}",
