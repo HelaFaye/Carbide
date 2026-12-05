@@ -292,10 +292,10 @@ Important blockers:
   committed and targets the 33 upstream candidates directly.
 - The GitHub `proxmox-backup` repository's observed default-branch head is
   from 2024-06-05; it is not approved as a current PVE 9.2 client source.
-- The current package dependencies include `proxmox-termproxy`,
-  `proxmox-mini-journalreader`, and `novnc-pve`, whose authoritative
-  source mirrors still need to be located. The public `proxmox/novnc`
-  repository is empty.
+- The current pve-manager package metadata requires `proxmox-termproxy`,
+  `proxmox-mini-journalreader`, and `novnc-pve`. Their Proxmox Git-service
+  source URLs are now recorded as clone candidates; exact version/tag/commit
+  matches remain pending. The public `proxmox/novnc` GitHub repository is empty.
 - A combined latest-`master` snapshot is not a compatible release lock.
   Source versions must be reconciled against the signed PVE 9.2 Trixie package
   repository before creating the package DAG.
@@ -314,7 +314,8 @@ clones from `https://github.com/proxmox`; no `HelaFaye` forks and no
 GitHub CLI operation are part of this workflow.
 
 Added:
-- `scripts/clone-proxmox-sources.py` — clones the 33 initial candidates into
+- `scripts/clone-proxmox-sources.py` — clones 33 GitHub candidates plus three
+  Proxmox Git-service repositories (36 source checkouts total) into
   a workspace outside the Carbide checkout, retains upstream as `origin`,
   recursively initializes the `pve-qemu/qemu` mirror submodule, and writes
   `proxmox-source-manifest.json` with exact commits and checkout state.
@@ -331,10 +332,11 @@ The helper does not fetch or advance an existing clone, overwrite an existing
 directory, change its remote, or push source to another account. It clones
 the upstream's current default branch and records the exact resulting SHA;
 those commits remain discovery inputs until reconciled against the signed
-PVE 9.2/Trixie source package versions. The stale GitHub
-`proxmox-backup` head and unresolved `novnc-pve`,
-`proxmox-termproxy`, and `proxmox-mini-journalreader` sources are not
-included in the 33-repository clone set.
+PVE 9.2/Trixie source package versions. The stale GitHub `proxmox-backup` head and
+`proxmox-yew-widget-toolkit-assets` remain outside the clone set. The three
+non-GitHub package sources are now included as Proxmox Git-service candidates:
+`novnc-pve`, `proxmox-mini-journalreader`, and the `termproxy/`
+subdirectory in `proxmox`.
 
 No local Proxmox clone was completed in this turn: the isolated command
 environment cannot resolve `github.com` and does not expose the maintainer's
@@ -389,3 +391,34 @@ Proxmox source clone/package build or Trixie image build was performed. The
 workstation-side inventory command is documented in
 `docs/PROXMOX-SOURCES.md`. Source mapping for packages whose Git origin is
 not represented by the 33 candidate repositories remains open.
+
+
+## 2026-12-04 — locate Proxmox Git-service sources missing from GitHub
+
+Inspected the current GitHub default-branch `pve-manager` packaging at commit
+`e14bdc9a7d367b9e73dbec9456b4cd46f4f90753` and read
+`debian/control` (blob `0dcae884c5d0d9c5f4c2758bf7c06eff81e8a580`). Its
+runtime dependencies include:
+- `novnc-pve (>= 1.6.0-4~)`
+- `proxmox-mini-journalreader (>= 1.7)`
+- `proxmox-termproxy (>= 2.1.0~)`
+
+GitHub checks confirmed `proxmox/novnc`, `proxmox/proxmox-mini-journalreader`,
+and `proxmox/proxmox` do not provide the source repositories. The new source
+clone inventory therefore adds three Git-service sources:
+- `https://git.proxmox.com/git/novnc-pve.git`
+- `https://git.proxmox.com/git/proxmox-mini-journalreader.git`
+- `https://git.proxmox.com/git/proxmox.git`, with `termproxy/` as the
+  candidate source subdirectory for the `proxmox-termproxy` package.
+
+The clone helper now handles 33 GitHub URLs plus these three direct
+`git.proxmox.com` URLs. Its manifest records the termproxy repository path
+mapping. The public source URL and package relationship are now actionable,
+but the exact Trixie binary Source versions, matching changelog versions,
+release tags and commit SHAs still require a verified source-index snapshot
+and post-clone inspection. Do not mark these as approved build pins yet.
+
+No local clone was performed in this session; the isolated execution
+environment still cannot reach the maintainer's workstation volume or
+`github.com` from its local shell. The repository scripts/tests and CI are
+the work completed here.
