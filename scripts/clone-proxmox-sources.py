@@ -364,8 +364,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         print(f"Workspace: {workspace}")
         for index, name in enumerate(selected, start=1):
-            suffix = " (recursive submodules)" if name in RECURSIVE_SUBMODULE_REPOSITORIES else ""
-            print(f"{index:02d}/{len(selected):02d} {source_url(name)} -> {workspace / name}{suffix}")
+            print(f"{index:02d}/{len(selected):02d} {source_url(name)} -> {workspace / name}")
         return 0
 
     workspace.mkdir(parents=True, exist_ok=True)
