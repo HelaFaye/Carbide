@@ -2,7 +2,6 @@ package proxmox
 
 import (
 	"context"
-	"crypto/x509"
 	"encoding/pem"
 	"net/http"
 	"net/http/httptest"
@@ -31,7 +30,7 @@ func testClient(t *testing.T, handler http.Handler) (*Client, *httptest.Server) 
 }
 
 func TestReadOnlyInventoryEndpointsAndTokenIsolation(t *testing.T) {
-	client, server := testClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	client, _ := testClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet { t.Errorf("unexpected method %s", r.Method) }
 		if got := r.Header.Get("Authorization"); got != "PVEAPIToken=carbide@pve!readonly="+tokenSecret {
 			t.Errorf("wrong PVE token header")
@@ -63,7 +62,6 @@ func TestReadOnlyInventoryEndpointsAndTokenIsolation(t *testing.T) {
 	if err != nil || len(qemu)!=1 || qemu[0].VMID!=102 { t.Fatalf("qemu=%+v err=%v",qemu,err) }
 	storage, err := client.Storage(ctx,"pve1")
 	if err != nil || len(storage)!=1 || storage[0].Avail!=700 { t.Fatalf("storage=%+v err=%v",storage,err) }
-	_ = server
 }
 
 func TestRejectsUnsafeConfigurationAndCredentials(t *testing.T) {
