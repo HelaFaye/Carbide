@@ -305,3 +305,26 @@ Important blockers:
 
 The complete repository-by-repository evidence and next actions are in
 [PROXMOX-SOURCE-FORKS.md](PROXMOX-SOURCE-FORKS.md).
+
+
+## 2026-12-04 — fork execution helper and regression tests
+
+Added `scripts/fork-proxmox-sources.sh`. Its default invocation is a
+non-mutating dry run. `--apply` uses GitHub CLI to create direct forks under
+`HelaFaye`, verifies the authenticated account, skips existing direct forks,
+rejects unrelated name collisions, and does not clone repositories locally.
+The script's initial list contains 33 core/conditional source candidates from
+`docs/PROXMOX-SOURCE-FORKS.md`; it is not the final closed package-source
+set.
+
+Added `tools/test_proxmox_fork_script.py` with six tests for shell syntax,
+dry-run safety, expected apply calls, idempotent existing-fork handling,
+account validation, and repository-name collision handling. The existing
+tools unittest discovery step includes this test automatically. CI was
+triggered for the modified PR head; verify its exact-head result before
+treating these tests as passing.
+
+No GitHub forks were created by this session: the connected GitHub actions do
+not expose Create Fork, and this environment cannot execute the workstation's
+authenticated `gh` CLI. Run the helper locally after reviewing the source
+closure and confirming `gh auth status` reports `HelaFaye`.
