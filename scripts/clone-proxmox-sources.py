@@ -228,7 +228,7 @@ def inspect_gitlinks(path: Path, commit: str) -> list[dict[str, str]]:
     for line in tree.stdout.splitlines():
         if "\\t" not in line:
             continue
-        header, submodule_path = line.split("\\t", 1)
+        header, submodule_path = line.split("\t", 1)
         fields = header.split()
         if len(fields) != 3 or fields[0] != "160000":
             continue
