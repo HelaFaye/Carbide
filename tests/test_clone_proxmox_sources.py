@@ -22,11 +22,15 @@ def git(*args, cwd=None):
 class SourceInventoryTests(unittest.TestCase):
     def test_contains_32_github_candidates_and_three_proxmox_git_sources(self):
         self.assertEqual(len(MODULE.GITHUB_SOURCE_REPOSITORIES), 32)
-        self.assertEqual(len(MODULE.SOURCE_REPOSITORIES), 35)
-        self.assertEqual(len(set(MODULE.SOURCE_REPOSITORIES)), 35)
+        self.assertEqual(len(MODULE.SOURCE_REPOSITORIES), 38)
+        self.assertEqual(len(set(MODULE.SOURCE_REPOSITORIES)), 38)
         self.assertNotIn("proxmox-backup", MODULE.SOURCE_REPOSITORIES)
         self.assertIn("pve-qemu", MODULE.SOURCE_REPOSITORIES)
         self.assertIn("pve-xtermjs", MODULE.SOURCE_REPOSITORIES)
+        self.assertEqual(len(MODULE.ADDITIONAL_SOURCE_URLS), 6)
+        self.assertIn("corosync-pve", MODULE.SOURCE_REPOSITORIES)
+        self.assertIn("kronosnet", MODULE.SOURCE_REPOSITORIES)
+        self.assertIn("proxmox-perl-rs", MODULE.SOURCE_REPOSITORIES)
         self.assertNotIn("proxmox", MODULE.SOURCE_REPOSITORIES)
 
     def test_only_pve_qemu_recursively_clones_its_nested_qemu_source(self):
@@ -58,6 +62,18 @@ class SourceInventoryTests(unittest.TestCase):
         self.assertEqual(
             MODULE.source_url("pve-xtermjs"),
             "https://git.proxmox.com/git/pve-xtermjs.git",
+        )
+        self.assertEqual(
+            MODULE.source_url("corosync-pve"),
+            "https://git.proxmox.com/git/corosync-pve.git",
+        )
+        self.assertEqual(
+            MODULE.source_url("kronosnet"),
+            "https://git.proxmox.com/git/kronosnet.git",
+        )
+        self.assertEqual(
+            MODULE.source_url("proxmox-perl-rs"),
+            "https://git.proxmox.com/git/proxmox-perl-rs.git",
         )
         with self.assertRaises(MODULE.CloneError):
             MODULE.source_url("not-a-source")
@@ -141,6 +157,14 @@ class SourceInventoryTests(unittest.TestCase):
             self.assertEqual(
                 manifest["source_package_layouts"]["proxmox-termproxy"]["version_changelog_commit"],
                 "e1ab45d3d60239e4ee3ba5058258ccdc34d6e43b",
+            )
+            self.assertEqual(
+                manifest["source_package_layouts"]["libproxmox-rs-perl"]["subdirectory"],
+                "common/pkg",
+            )
+            self.assertEqual(
+                manifest["source_package_layouts"]["libpve-rs-perl"]["subdirectory"],
+                "pve-rs",
             )
 
 
