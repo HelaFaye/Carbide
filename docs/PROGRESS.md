@@ -949,3 +949,27 @@ The dashboard recipe test fix remains in commit
 `04653c600816a20b01712b19e00daafbca7ba07b`; the APT workflow isolation fix
 is `59a2d4aafa4d60a65dd8a96256de0d6ea8699948`. Neither has a completed
 exact-head CI result yet. No Proxmox/dashboard package has been built.
+
+
+## 2026-12-05 — combined runtime and dashboard source plan
+
+`scripts/merge-proxmox-source-build-plans.py` now combines the authenticated PVE no-Recommends runtime source plan with the separately authenticated dashboard build-tool source fragment. It verifies the Trixie ARM64 targets and source-only policy, deduplicates identical package/version source records, rejects conflicting commit/origin/changelog metadata, merges binary outputs, and preserves unresolved source entries as blockers.
+
+The Proxmox snapshot workflow runs this merger after it generates the 52-source runtime plan and the dashboard build-tool inventory, then retains `proxmox-complete-source-build-plan.json` as an artifact. Use this combined plan for exact-version detached worktree preparation and the full Build-Depends inventory; the runtime-only plan alone does not contain `proxmox-biome` or `rust-proxmox-wasm-builder`.
+
+Local usage with the extracted snapshot files:
+
+```bash
+python3 scripts/merge-proxmox-source-build-plans.py \
+  --runtime-source-plan /path/to/proxmox-source-build-plan.json \
+  --dashboard-tool-inventory /path/to/proxmox-dashboard-build-tool-sources.json \
+  --output /path/to/proxmox-complete-source-build-plan.json
+
+python3 scripts/prepare-proxmox-build-worktrees.py \
+  --source-build-plan /path/to/proxmox-complete-source-build-plan.json \
+  --source-workspace /path/to/proxmox-source-workspace \
+  --build-workspace /path/to/proxmox-build-worktrees \
+  --output /path/to/proxmox-build-worktrees/proxmox-build-worktree-manifest.json
+```
+
+The merge step does not mark an unresolved build tool as ready. The two devel tool sources remain blocked unless their signed binary `Source` fields and exact upstream changelog/control checks pass. No source package is built by this step.
