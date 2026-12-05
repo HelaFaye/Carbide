@@ -950,3 +950,23 @@ Next: wait for and inspect a fresh exact-head CI run after the test fix and
 this handoff update. If the dashboard tests pass, confirm the CLI smoke and
 all remaining jobs complete. No Proxmox/dashboard .deb was built by run
 47517281101.
+
+
+### Follow-up: snapshot APT sourceparts isolation
+
+A newer workflow commit `afb54c4fdd628da6824b63e1e42a298c346d78d2`
+attempted to give the runtime APT config an empty `sourceparts` directory,
+but referenced `$tools_root` in the earlier package-index step. That
+variable exists only in the later dashboard-build-tools step. Corrected the
+workflow so each APT step creates and uses its own directory:
+
+- Runtime package index: `$apt_root/sourceparts`.
+- Dashboard devel source index: `$tools_root/sourceparts`.
+
+Fix commit: `59a2d4aafa4d60a65dd8a96256de0d6ea8699948`.
+
+CI run `47517410270` on the test-fix head was cancelled after the workflow
+change arrived. Run `47517436664` on the intervening workflow head was also
+cancelled by the APT isolation correction. The current branch therefore still
+needs a fresh exact-head run covering the mobile-source test fix and both APT
+sourceparts paths. Do not treat either cancelled run as validation.
