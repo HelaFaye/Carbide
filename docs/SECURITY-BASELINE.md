@@ -123,3 +123,15 @@ request limits, path traversal and symlink rejection, service-user permissions,
 logging redaction, restart behaviour, and device access. Hardware-specific
 GPU availability is a separate gate. Until implemented and tested, the above
 items are requirements, not achieved properties.
+
+## Proxmox management API
+
+The optional Proxmox adapter is a separate management-plane component, not a
+route or capability of the inference gateway. Its initial client is read-only
+and uses HTTPS with normal certificate verification (or an explicit CA
+bundle), a dedicated revocable API token, a protected secret file, bounded
+responses and request timeouts. Redirects are disabled. No API method accepts
+arbitrary paths or methods. Keep the token out of Studio, worker and engine
+credentials. Exact PVE ACLs must be validated against the deployed release
+before connecting; do not use root@pam. See
+docs/PROXMOX-CONTROL-PLANE.md.
