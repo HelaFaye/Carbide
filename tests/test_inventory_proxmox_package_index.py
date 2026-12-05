@@ -78,6 +78,108 @@ Provides: pve-api
         with self.assertRaises(MODULE.InventoryError):
             MODULE.parse_packages_index(gzip.compress(control.encode()), "arm64")
 
+    def test_loads_checked_in_source_package_to_git_repository_map(self):
+        map_path = SCRIPT.parents[1] / "config/proxmox-source-repository-map.json"
+        mappings, digest = MODULE.load_source_repository_map(map_path)
+        self.assertEqual(len(digest), 64)
+        self.assertEqual(
+            mappings["libpve-storage-perl"]["repository"], "pve-storage"
+        )
+        self.assertEqual(
+            mappings["rust-proxmox-mail-forward"]["repository"],
+            "proxmox-mail-forward",
+        )
+        self.assertEqual(
+            mappings["proxmox-termproxy"]["subdirectory"], "termproxy"
+        )
+        self.assertTrue(
+            mappings["proxmox-termproxy"]["url"].startswith("https://git.proxmox.com/")
+        )
+
+    def test_invalid_source_map_url_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "map.json"
+            path.write_text(
+                '{"schema_version":1,"mappings":{"pve-manager":'
+                '{"repository":"pve-manager","url":"http://bad.example/repo.git",'
+                '"mapping_status":"candidate"}}}',
+                encoding="utf-8",
+            )
+            with self.assertRaises(MODULE.InventoryError):
+                MODULE.load_source_repository_map(path)
+
+    def test_source_map_subdirectory_rejects_path_traversal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "map.json"
+            path.write_text(
+                '{"schema_version":1,"mappings":{"proxmox-termproxy":'
+                '{"repository":"proxmox","url":"https://git.proxmox.com/git/proxmox.git",'
+                '"subdirectory":"../termproxy","mapping_status":"candidate"}}}',
+                encoding="utf-8",
+            )
+            with self.assertRaises(MODULE.InventoryError):
+                MODULE.load_source_repository_map(path)
+
+    def test_attaches_verified_and_provisional_mappings_without_guessing_unknowns(self):
+        index = {
+            "binary_package_count": 3,
+            "source_package_version_count": 3,
+            "architecture": "arm64",
+            "source_packages": [
+                {"source_package": "libpve-storage-perl", "source_version": "9.2.14",
+                 "binary_count": 1, "binaries": []},
+                {"source_package": "proxmox-termproxy", "source_version": "2.1.0",
+                 "binary_count": 1, "binaries": []},
+                {"source_package": "source-not-mapped", "source_version": "1.0",
+                 "binary_count": 1, "binaries": []},
+            ],
+        }
+        mappings = {
+            "libpve-storage-perl": {
+                "repository": "pve-storage",
+                "url": "https://github.com/proxmox/pve-storage.git",
+                "mapping_status": "source-field-and-repository-verified; package-version-match-pending",
+            },
+            "proxmox-termproxy": {
+                "repository": "proxmox",
+                "url": "https://git.proxmox.com/git/proxmox.git",
+                "subdirectory": "termproxy",
+                "mapping_status": "Git-service monorepo/subdirectory candidate; exact source version and commit pending",
+            },
+        }
+        enriched = MODULE.attach_source_repository_mappings(index, mappings)
+        rows = {row["source_package"]: row for row in enriched["source_packages"]}
+        self.assertEqual(rows["libpve-storage-perl"]["vcs_mapping"]["repository"], "pve-storage")
+        self.assertEqual(rows["proxmox-termproxy"]["vcs_mapping"]["subdirectory"], "termproxy")
+        self.assertEqual(rows["source-not-mapped"]["vcs_mapping"]["mapping_status"], "unmapped")
+        self.assertNotIn("vcs_mapping", index["source_packages"][0])
+
+    def test_markdown_shows_candidate_git_mapping_and_unmapped_status(self):
+        report = {
+            "generated_at": "2026-12-04T00:00:00+00:00",
+            "repository": "https://download.proxmox.com/debian/pve/dists/trixie",
+            "suite": "trixie", "component": "pve-no-subscription",
+            "architecture": "arm64", "signature_verified": True,
+            "inrelease_sha256": "a" * 64, "packages_gzip_sha256": "b" * 64,
+            "binary_package_count": 2, "source_package_version_count": 2,
+            "source_packages": [
+                {"source_package": "libpve-storage-perl", "source_version": "9.2.14",
+                 "vcs_mapping": {"repository": "pve-storage",
+                                 "url": "https://github.com/proxmox/pve-storage.git",
+                                 "mapping_status": "source-field-and-repository-verified; package-version-match-pending"},
+                 "binaries": [{"Package": "libpve-storage-perl", "Version": "9.2.14",
+                               "Architecture": "all"}]},
+                {"source_package": "unknown-source", "source_version": "1.0",
+                 "vcs_mapping": {"mapping_status": "unmapped"},
+                 "binaries": [{"Package": "unknown-source", "Version": "1.0",
+                               "Architecture": "arm64"}]},
+            ],
+        }
+        markdown = MODULE.render_markdown(report)
+        self.assertIn("[pve-storage](https://github.com/proxmox/pve-storage.git)", markdown)
+        self.assertIn("UNMAPPED", markdown)
+        self.assertIn("package-version-match-pending", markdown)
+
     def test_markdown_describes_binary_only_source_provenance(self):
         report = {
             "generated_at": "2026-12-04T00:00:00+00:00",
