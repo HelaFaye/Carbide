@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""Verify and inventory the public Proxmox VE Trixie ARM64 binary package index."""
+from __future__ import annotations
+import argparse
+from datetime import datetime, timezone
+import gzip
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+from urllib.error import URLError
+from urllib.request import Request, urlopen
+
+DEFAULT_INRELEASE_URL = "https://download.proxmox.com/debian/pve/dists/trixie/InRelease"
+DEFAULT_COMPONENT = "pve-no-subscription"
+DEFAULT_ARCHITECTURE = "arm64"
+USER_AGENT = "Carbide-Proxmox-Source-Inventory/1.0"
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+class InventoryError(RuntimeError):
+    pass
+
+
+def parse_deb822(text: str) -> list[dict[str, str]]:
+    records: list[dict[str, str]] = []
+    current: dict[str, str] = {}
+    last_key: str | None = None
+
+    def flush() -> None:
+        nonlocal current, last_key
+        if current:
+            records.append(current)
+        current = {}
+        last_key = None
+
+    for line in text.splitlines():
+        if not line.strip():
+            flush()
+        elif line[0] in " \t":
+            if last_key is None:
+                raise InventoryError("continuation without a preceding field")
+            current[last_key] += "\n" + line[1:]
+        else:
+            if ":" not in line:
+                raise InventoryError(f"malformed control line: {line!r}")
+            key, value = line.split(":", 1)
+            if not key or key in current:
+                raise InventoryError(f"empty or duplicate control field: {key!r}")
+            current[key] = value.lstrip()
+            last_key = key
+    flush()
+    return records
+
+
+def extract_inrelease_payload(text: str) -> str:
+    if not text.startswith("-----BEGIN PGP SIGNED MESSAGE-----\n"):
+        raise InventoryError("InRelease is not OpenPGP clear-signed")
+    header_end = text.find("\n\n")
+    signature_start = text.find("\n-----BEGIN PGP SIGNATURE-----")
+    if header_end < 0 or signature_start < 0 or signature_start <= header_end:
+        raise InventoryError("malformed clear-signed InRelease")
+    payload = text[header_end + 2:signature_start]
+    return "\n".join(line[2:] if line.startswith("- ") else line
+                     for line in payload.splitlines()) + "\n"
+
+
+def parse_sha256_entries(release: dict[str, str]) -> dict[str, tuple[str, int]]:
+    entries: dict[str, tuple[str, int]] = {}
+    for line in release.get("SHA256", "").splitlines():
+        match = re.fullmatch(r"\s*([0-9a-fA-F]{64})\s+(\d+)\s+(\S+)\s*", line)
+        if not match:
+            continue
+        digest, size, path = match.groups()
+        if path.startswith("/") or ".." in Path(path).parts:
+            raise InventoryError(f"unsafe Release index path: {path!r}")
+        entries[path] = (digest.lower(), int(size))
+    if not entries:
+        raise InventoryError("Release metadata contains no SHA256 index entries")
+    return entries
+
+
+def source_identity(package: dict[str, str]) -> tuple[str, str]:
+    field = package.get("Source", "").strip()
+    if not field:
+        return package["Package"], package["Version"]
+    match = re.fullmatch(r"([^\s()]+)(?:\s+\(([^()]+)\))?", field)
+    if not match:
+        raise InventoryError(f"unrecognized Source field for {package.get('Package')}: {field!r}")
+    name, version = match.groups()
+    return name, version or package["Version"]
+
+
+def parse_packages_index(raw_gzip: bytes, architecture: str) -> dict[str, object]:
+    try:
+        decoded = gzip.decompress(raw_gzip).decode("utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise InventoryError(f"cannot decode Packages.gz: {exc}") from exc
+    records = parse_deb822(decoded)
+    if not records:
+        raise InventoryError("Packages index is empty")
+
+    groups: dict[tuple[str, str], list[dict[str, str]]] = {}
+    seen: set[tuple[str, str, str]] = set()
+    for package in records:
+        for key in ("Package", "Version", "Architecture"):
+            if not package.get(key):
+                raise InventoryError(f"binary stanza missing {key}")
+        arch = package["Architecture"]
+        if arch not in {architecture, "all"}:
+            raise InventoryError(f"unexpected package architecture {arch!r}")
+        identity = (package["Package"], package["Version"], arch)
+        if identity in seen:
+            raise InventoryError(f"duplicate binary package record: {identity}")
+        seen.add(identity)
+        source_name, source_version = source_identity(package)
+        compact = {
+            field: package[field]
+            for field in (
+                "Package", "Version", "Architecture", "Depends", "Pre-Depends",
+                "Provides", "Filename", "Size", "SHA256",
+            )
+            if field in package
+        }
+        groups.setdefault((source_name, source_version), []).append(compact)
+
+    sources = []
+    for (name, version), binaries in sorted(groups.items()):
+        binaries.sort(key=lambda item: (item["Package"], item["Architecture"], item["Version"]))
+        sources.append({
+            "source_package": name,
+            "source_version": version,
+            "binary_count": len(binaries),
+            "binaries": binaries,
+        })
+    return {
+        "binary_package_count": len(records),
+        "source_package_version_count": len(sources),
+        "source_packages": sources,
+        "architecture": architecture,
+    }
+
+
+def verify_inrelease(path: Path, keyring: Path) -> None:
+    if not keyring.is_file():
+        raise InventoryError(f"Proxmox keyring not found: {keyring}")
+    if shutil.which("gpgv") is None:
+        raise InventoryError("gpgv is required")
+    result = subprocess.run(
+        ["gpgv", "--keyring", str(keyring), str(path)],
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
+    )
+    if result.returncode:
+        raise InventoryError("InRelease signature verification failed: " +
+                             (result.stderr.strip() or result.stdout.strip()))
+
+
+def fetch_https(url: str) -> bytes:
+    if not url.startswith("https://"):
+        raise InventoryError(f"refusing non-HTTPS URL: {url}")
+    request = Request(url, headers={"User-Agent": USER_AGENT})
+    try:
+        with urlopen(request, timeout=60) as response:
+            if response.status != 200:
+                raise InventoryError(f"HTTP {response.status}: {url}")
+            return response.read()
+    except (URLError, TimeoutError, OSError) as exc:
+        raise InventoryError(f"fetch failed for {url}: {exc}") from exc
+
+
+def render_markdown(report: dict[str, object]) -> str:
+    lines = [
+        "# Proxmox VE Trixie ARM64 binary/source-package inventory",
+        "",
+        f"- Generated: {report['generated_at']}",
+        f"- Repository: {report['repository']}",
+        f"- Suite/component: {report['suite']} / {report['component']}",
+        f"- Architecture: {report['architecture']} (including all)",
+        f"- Signature verified: {report['signature_verified']}",
+        f"- InRelease SHA-256: {report['inrelease_sha256']}",
+        f"- Packages.gz SHA-256: {report['packages_gzip_sha256']}",
+        f"- Binary records: {report['binary_package_count']}",
+        f"- Source package/version pairs: {report['source_package_version_count']}",
+        "",
+        "This inventory is derived from the signed binary Packages index. It does",
+        "not include source archives or authoritative VCS locations. Each Source",
+        "field identifies a source package name/version; matching that version to",
+        "a canonical upstream Git URL, tag and commit remains a separate review.",
+        "",
+        "| Source package | Source version | Binary packages |",
+        "| --- | --- | --- |",
+    ]
+    for source in report["source_packages"]:
+        binaries = ", ".join(
+            f"{item['Package']} ({item['Version']}; {item['Architecture']})"
+            for item in source["binaries"]
+        )
+        lines.append(
+            f"| {source['source_package']} | {source['source_version']} | {binaries} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def write_atomic(path: Path, data: bytes) -> None:
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_bytes(data)
+    temporary.replace(path)
+
+
+def build_inventory(*, keyring: Path, output_dir: Path,
+                    inrelease_url: str = DEFAULT_INRELEASE_URL,
+                    component: str = DEFAULT_COMPONENT,
+                    architecture: str = DEFAULT_ARCHITECTURE) -> dict[str, object]:
+    base_url = inrelease_url.rsplit("/", 1)[0]
+    output_dir.mkdir(parents=True, exist_ok=True)
+    inrelease_bytes = fetch_https(inrelease_url)
+    inrelease_path = output_dir / "InRelease"
+    write_atomic(inrelease_path, inrelease_bytes)
+    verify_inrelease(inrelease_path, keyring)
+
+    try:
+        signed_text = inrelease_bytes.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise InventoryError("InRelease is not UTF-8") from exc
+    release_records = parse_deb822(extract_inrelease_payload(signed_text))
+    if len(release_records) != 1:
+        raise InventoryError("InRelease must contain exactly one Release stanza")
+    release = release_records[0]
+    suite = release.get("Suite") or release.get("Codename")
+    if suite != "trixie":
+        raise InventoryError(f"expected Trixie metadata, received {suite!r}")
+    if component not in release.get("Components", "").split():
+        raise InventoryError(f"component missing from Release: {component}")
+    if architecture not in release.get("Architectures", "").split():
+        raise InventoryError(f"architecture missing from Release: {architecture}")
+
+    relative_index = f"{component}/binary-{architecture}/Packages.gz"
+    entries = parse_sha256_entries(release)
+    if relative_index not in entries:
+        raise InventoryError(f"signed Release does not list {relative_index}")
+    expected_hash, expected_size = entries[relative_index]
+    packages_bytes = fetch_https(f"{base_url}/{relative_index}")
+    actual_hash = hashlib.sha256(packages_bytes).hexdigest()
+    if len(packages_bytes) != expected_size or actual_hash != expected_hash:
+        raise InventoryError("Packages.gz size or SHA256 does not match signed Release")
+
+    index = parse_packages_index(packages_bytes, architecture)
+    report: dict[str, object] = {
+        "schema_version": 1,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "repository": base_url,
+        "suite": suite,
+        "component": component,
+        "architecture": architecture,
+        "release_date": release.get("Date"),
+        "origin": release.get("Origin"),
+        "label": release.get("Label"),
+        "inrelease_url": inrelease_url,
+        "inrelease_sha256": hashlib.sha256(inrelease_bytes).hexdigest(),
+        "packages_index_path": relative_index,
+        "packages_gzip_sha256": actual_hash,
+        "packages_gzip_size": len(packages_bytes),
+        "signature_verified": True,
+        **index,
+    }
+    write_atomic(output_dir / "Packages.gz", packages_bytes)
+    write_atomic(
+        output_dir / "proxmox-pve-trixie-arm64-sources.json",
+        (json.dumps(report, indent=2, sort_keys=True) + "\n").encode("utf-8"),
+    )
+    write_atomic(
+        output_dir / "proxmox-pve-trixie-arm64-sources.md",
+        render_markdown(report).encode("utf-8"),
+    )
+    return report
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--keyring", type=Path,
+        default=Path("/usr/share/keyrings/proxmox-archive-keyring.gpg"),
+    )
+    parser.add_argument("--output-dir", required=True, type=Path)
+    parser.add_argument("--inrelease-url", default=DEFAULT_INRELEASE_URL)
+    parser.add_argument("--component", default=DEFAULT_COMPONENT)
+    parser.add_argument("--architecture", default=DEFAULT_ARCHITECTURE)
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    output_dir = args.output_dir.expanduser().resolve()
+    if output_dir == REPO_ROOT or REPO_ROOT in output_dir.parents:
+        print("ERROR: package index output must be outside the Carbide checkout", file=sys.stderr)
+        return 2
+    try:
+        report = build_inventory(
+            keyring=args.keyring.expanduser().resolve(),
+            output_dir=output_dir,
+            inrelease_url=args.inrelease_url,
+            component=args.component,
+            architecture=args.architecture,
+        )
+    except (InventoryError, OSError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    print(
+        f"Verified {report['binary_package_count']} binary records from "
+        f"{report['source_package_version_count']} source package/version pairs"
+    )
+    print(f"InRelease SHA-256: {report['inrelease_sha256']}")
+    print(f"Packages.gz SHA-256: {report['packages_gzip_sha256']}")
+    print(f"Inventory: {output_dir / 'proxmox-pve-trixie-arm64-sources.md'}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
