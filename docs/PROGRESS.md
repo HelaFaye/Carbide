@@ -1198,3 +1198,33 @@ Changed in this turn: `docs/PROXMOX-SOURCES.md` and `docs/PLAN.md`
 (the detailed audit and explicit build gate). Focused source-package
 builds remain deferred until each source tree or local patch series is
 reproducibly established.
+
+
+## 2026-12-05 — additional TPM patch ancestry
+
+Follow-up upstream issue/commit inspection provides stronger traceability for
+two downstream TPM changelog items:
+
+- libtpms issue [#626](https://github.com/stefanberger/libtpms/issues/626)
+  precisely reproduces persistent owner objects surviving `TPM2_Clear` when
+  a non-null profile is active. Upstream PR
+  [#627](https://github.com/stefanberger/libtpms/pull/627) merged as
+  `f0fecfdc931264354190507e9958851f91f815b1` on 2026-09-15 and fixes
+  `NvFlushHierarchy` by obtaining attributes through `ANY_OBJECT_Unmarshal`.
+  This directly matches the Proxmox clear/hierarchy behavior entry.
+- Upstream libtpms commit
+  `77104fbfbdaf61ac1a8bc0c676493471baeb4a1f` uses the marshalled OBJECT
+  size to decide if it fits NVRAM; it is a candidate for the PVE
+  “many persistent objects” issue, but exact inclusion is not yet proven.
+- Additional upstream swtpm header-size/overflow candidates were identified:
+  `15b6e592647b9b688d4caa74c789506b220af15a`,
+  `c559659eb940bc608d4fd2ba8a458feb9a96fa9f`,
+  `8a91320d422d00c2a5cea639173f1d7bc57dd9cc`,
+  `9d9a3ca26e079294399b0655c8fb8b67362291c5`, and
+  `dc5f5ee3d8261a4d9814ad5da69164a118822401`.
+  These are audit candidates; no complete source tree reconciliation has
+  been completed.
+
+The source-map status is unchanged: all six packages remain unresolved and
+blocked. These upstream commit references are not substitutes for the full
+PVE source patch series.
