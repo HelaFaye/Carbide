@@ -20,11 +20,13 @@ def git(*args, cwd=None):
 
 
 class SourceInventoryTests(unittest.TestCase):
-    def test_contains_the_33_initial_inventory_candidates(self):
-        self.assertEqual(len(MODULE.SOURCE_REPOSITORIES), 33)
-        self.assertEqual(len(set(MODULE.SOURCE_REPOSITORIES)), 33)
+    def test_contains_33_github_candidates_and_three_proxmox_git_sources(self):
+        self.assertEqual(len(MODULE.GITHUB_SOURCE_REPOSITORIES), 33)
+        self.assertEqual(len(MODULE.SOURCE_REPOSITORIES), 36)
+        self.assertEqual(len(set(MODULE.SOURCE_REPOSITORIES)), 36)
         self.assertNotIn("proxmox-backup", MODULE.SOURCE_REPOSITORIES)
         self.assertIn("pve-qemu", MODULE.SOURCE_REPOSITORIES)
+        self.assertIn("proxmox", MODULE.SOURCE_REPOSITORIES)
 
     def test_only_pve_qemu_recursively_clones_its_nested_qemu_source(self):
         normal = MODULE.clone_command("pve-manager", Path("/tmp/pve-manager"))
@@ -43,6 +45,18 @@ class SourceInventoryTests(unittest.TestCase):
         self.assertEqual(
             MODULE.source_url("pve-manager"),
             "https://github.com/proxmox/pve-manager.git",
+        )
+        self.assertEqual(
+            MODULE.source_url("proxmox-mini-journalreader"),
+            "https://git.proxmox.com/git/proxmox-mini-journalreader.git",
+        )
+        self.assertEqual(
+            MODULE.source_url("novnc-pve"),
+            "https://git.proxmox.com/git/novnc-pve.git",
+        )
+        self.assertEqual(
+            MODULE.source_url("proxmox"),
+            "https://git.proxmox.com/git/proxmox.git",
         )
         with self.assertRaises(MODULE.CloneError):
             MODULE.source_url("not-a-source")
@@ -101,10 +115,12 @@ class SourceInventoryTests(unittest.TestCase):
             )
             manifest = __import__("json").loads(manifest_path.read_text())
             self.assertEqual(manifest["sources"]["pve-manager"]["commit"], "a" * 40)
-            self.assertIn("novnc-pve",
-                          manifest["not_cloned_pending_source_resolution"])
             self.assertIn("proxmox-backup",
                           manifest["not_cloned_pending_source_resolution"])
+            self.assertEqual(
+                manifest["source_package_layouts"]["proxmox-termproxy"]["subdirectory"],
+                "termproxy",
+            )
 
 
 if __name__ == "__main__":
