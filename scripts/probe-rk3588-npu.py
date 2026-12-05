@@ -8,6 +8,7 @@ that an NPU can execute a model.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -24,6 +25,23 @@ DEVICE_CLASSES = {
     "drm": ("dev/dri",),
     "misc": ("dev",),
 }
+
+DEFAULT_RUNTIME_SEARCH_DIRS = (
+    Path("lib"),
+    Path("lib64"),
+    Path("usr/lib"),
+    Path("usr/lib64"),
+    Path("usr/local/lib"),
+    Path("usr/local/lib64"),
+    Path("opt/rockchip"),
+    Path("opt/rknn"),
+    Path("usr/local/rockchip"),
+)
+RUNTIME_LIBRARY_NAMES = {
+    "rknn": "librknnrt.so",
+    "rkllm": "librkllmrt.so",
+}
+MAX_RUNTIME_SEARCH_DEPTH = 6
 
 
 def read_bytes(path: Path) -> bytes:
@@ -251,7 +269,118 @@ def total_memory_bytes(meminfo: Path) -> int | None:
     return int(match.group(1)) * 1024
 
 
-def collect(root: Path) -> dict[str, Any]:
+
+def sha256_file(path: Path) -> str | None:
+    digest = hashlib.sha256()
+    try:
+        with path.open("rb") as source:
+            for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                digest.update(chunk)
+    except OSError:
+        return None
+    return digest.hexdigest()
+
+
+def runtime_library_inventory(
+    root: Path,
+    extra_search_dirs: list[Path] | None = None,
+) -> dict[str, Any]:
+    search_dirs: list[Path] = []
+    for search_dir in DEFAULT_RUNTIME_SEARCH_DIRS:
+        candidate = root / search_dir
+        if candidate.is_dir() and not candidate.is_symlink():
+            search_dirs.append(candidate)
+
+    for search_dir in extra_search_dirs or []:
+        if search_dir.is_absolute():
+            candidate = root / str(search_dir).lstrip(os.sep)
+        else:
+            candidate = root / search_dir
+        if candidate.is_dir() and not candidate.is_symlink():
+            search_dirs.append(candidate)
+
+    unique_search_dirs = sorted(set(search_dirs), key=lambda item: str(item))
+    entries: dict[tuple[str, str], dict[str, Any]] = {}
+
+    for search_root in unique_search_dirs:
+        for current, dir_names, file_names in os.walk(
+            search_root,
+            topdown=True,
+            followlinks=False,
+        ):
+            current_path = Path(current)
+            depth = len(current_path.relative_to(search_root).parts)
+            if depth >= MAX_RUNTIME_SEARCH_DEPTH:
+                dir_names[:] = []
+            else:
+                dir_names[:] = sorted(
+                    name for name in dir_names
+                    if not (current_path / name).is_symlink()
+                )
+
+            for runtime_name, soname in RUNTIME_LIBRARY_NAMES.items():
+                for file_name in file_names:
+                    if file_name != soname and not file_name.startswith(soname + "."):
+                        continue
+
+                    candidate = current_path / file_name
+                    resolved = resolve_sysfs(candidate, root)
+                    contained = is_same_or_child(resolved, root)
+                    resolved_file = resolved if contained and resolved.is_file() else None
+                    key_path = str(resolved_file) if resolved_file else str(candidate)
+                    key = (runtime_name, key_path)
+                    relative_candidate = str(candidate.relative_to(root))
+
+                    entry = entries.setdefault(key, {
+                        "runtime": runtime_name,
+                        "paths": [],
+                        "resolved_path": (
+                            str(resolved_file.relative_to(root))
+                            if resolved_file else None
+                        ),
+                        "size_bytes": None,
+                        "sha256": None,
+                        "reported_version": None,
+                        "version_status": "not-queried",
+                    })
+                    if relative_candidate not in entry["paths"]:
+                        entry["paths"].append(relative_candidate)
+
+                    if resolved_file and entry["sha256"] is None:
+                        try:
+                            entry["size_bytes"] = resolved_file.stat().st_size
+                        except OSError:
+                            entry["size_bytes"] = None
+                        entry["sha256"] = sha256_file(resolved_file)
+
+    libraries = sorted(
+        entries.values(),
+        key=lambda item: (item["runtime"], item["resolved_path"] or item["paths"][0]),
+    )
+    for entry in libraries:
+        entry["paths"].sort()
+
+    if not libraries:
+        status = "not-found"
+    elif any(entry["sha256"] for entry in libraries):
+        status = "files-present-version-not-queried"
+    else:
+        status = "candidate-files-unreadable"
+
+    return {
+        "status": status,
+        "searched_directories": [
+            str(path.relative_to(root)) for path in unique_search_dirs
+        ],
+        "libraries": libraries,
+        "runtime_api_invoked": False,
+    }
+
+
+def collect(
+    root: Path,
+    runtime_search_dirs: list[Path] | None = None,
+) -> dict[str, Any]:
     root = root.resolve()
     model = (
         read_text(root / "proc/device-tree/model")
@@ -263,6 +392,7 @@ def collect(root: Path) -> dict[str, Any]:
     )
     kernel_release = read_text(root / "proc/sys/kernel/osrelease")
     platform_root = root / "sys/bus/platform/devices"
+    userspace_runtimes = runtime_library_inventory(root, runtime_search_dirs)
 
     npu_devices: list[dict[str, Any]] = []
     try:
@@ -311,7 +441,7 @@ def collect(root: Path) -> dict[str, Any]:
         status = "device-tree-node-present-driver-unbound"
 
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "host": {
             "device_tree_model": model,
             "device_tree_compatible": compatible,
@@ -325,10 +455,12 @@ def collect(root: Path) -> dict[str, Any]:
             "driver_bound": bound,
             "devices": npu_devices,
         },
+        "userspace_runtimes": userspace_runtimes,
         "limitations": [
             "Read-only sysfs and device-node inventory; no device node is opened.",
             "Does not load or unload drivers, change device permissions, or change CPU/NPU governors.",
-            "Does not identify or validate RKLLM/RKNN userspace library versions or model compatibility.",
+            "Runtime inventory reports candidate library paths, sizes, and SHA-256 hashes; it does not load libraries or query their SDK/driver versions.",
+            "Library presence and hashes do not establish runtime ABI compatibility, model compatibility, or permission to redistribute vendor files.",
             "A bound driver and device node do not prove NPU job submission, operator offload, numerical correctness, or inference performance.",
         ],
     }
@@ -343,13 +475,21 @@ def main(argv: list[str] | None = None) -> int:
         help="filesystem root to inspect (default: /; used by offline tests)",
     )
     parser.add_argument(
+        "--runtime-search-dir",
+        type=Path,
+        action="append",
+        default=[],
+        metavar="DIR",
+        help="additional directory to scan for RKNN/RKLLM runtime libraries (repeatable; absolute paths are relative to --root)",
+    )
+    parser.add_argument(
         "--require-bound",
         action="store_true",
         help="return status 2 unless an NPU device with a bound driver is found",
     )
     args = parser.parse_args(argv)
 
-    report = collect(args.root)
+    report = collect(args.root, args.runtime_search_dir)
     json.dump(report, sys.stdout, indent=2, sort_keys=True)
     sys.stdout.write("\n")
     if args.require_bound and not report["npu"]["driver_bound"]:

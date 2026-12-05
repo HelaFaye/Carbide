@@ -2,6 +2,7 @@
 """Offline tests for read-only RK3588 NPU discovery."""
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import os
 from pathlib import Path
@@ -167,6 +168,58 @@ class NPUProbeTests(unittest.TestCase):
             result = MODULE.main(["--root", str(root), "--require-bound"])
             self.assertEqual(result, 2)
 
+
+
+    def test_runtime_libraries_are_found_and_fingerprinted_without_loading(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rknn_bytes = b"synthetic librknnrt fixture"
+            rknn_real = root / "usr/lib/aarch64-linux-gnu/librknnrt.so.2.3.2"
+            write(rknn_real, rknn_bytes)
+            rknn_link = rknn_real.parent / "librknnrt.so"
+            rknn_link.symlink_to(rknn_real.name)
+
+            rkllm_bytes = b"synthetic librkllmrt fixture"
+            rkllm_path = root / "opt/rockchip/rknn-llm/runtime/aarch64/librkllmrt.so"
+            write(rkllm_path, rkllm_bytes)
+
+            report = MODULE.collect(root)
+            runtimes = report["userspace_runtimes"]
+            self.assertEqual(runtimes["status"], "files-present-version-not-queried")
+            self.assertFalse(runtimes["runtime_api_invoked"])
+
+            rknn = next(item for item in runtimes["libraries"] if item["runtime"] == "rknn")
+            self.assertIn("usr/lib/aarch64-linux-gnu/librknnrt.so", rknn["paths"])
+            self.assertEqual(
+                rknn["resolved_path"],
+                "usr/lib/aarch64-linux-gnu/librknnrt.so.2.3.2",
+            )
+            self.assertEqual(rknn["size_bytes"], len(rknn_bytes))
+            self.assertEqual(rknn["sha256"], hashlib.sha256(rknn_bytes).hexdigest())
+            self.assertIsNone(rknn["reported_version"])
+
+            rkllm = next(item for item in runtimes["libraries"] if item["runtime"] == "rkllm")
+            self.assertEqual(rkllm["size_bytes"], len(rkllm_bytes))
+            self.assertEqual(rkllm["sha256"], hashlib.sha256(rkllm_bytes).hexdigest())
+
+    def test_runtime_search_dir_accepts_an_absolute_target_path_under_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            library_bytes = b"external SDK fixture"
+            library = root / "vendor-sdk/runtime/lib/librknnrt.so"
+            write(library, library_bytes)
+
+            report = MODULE.collect(root, [Path("/vendor-sdk/runtime/lib")])
+            runtimes = report["userspace_runtimes"]
+            self.assertEqual(len(runtimes["libraries"]), 1)
+            self.assertEqual(
+                runtimes["libraries"][0]["resolved_path"],
+                "vendor-sdk/runtime/lib/librknnrt.so",
+            )
+            self.assertEqual(
+                runtimes["libraries"][0]["sha256"],
+                hashlib.sha256(library_bytes).hexdigest(),
+            )
 
 if __name__ == "__main__":
     unittest.main()

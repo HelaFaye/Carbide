@@ -1370,3 +1370,47 @@ Still do not map this to an official Proxmox revision: the final PVE
 A Carbide-owned overlay on the exact Debian tag is possible only after
 reviewed patch content, regression tests and transparent downstream
 reconstruction provenance are committed.
+
+
+## 2026-12-05 — RKNPU2 source, SDK and runtime inventory audit
+
+Audited the active Carbide PR branch `feat/arm64-platform-image-build`.
+The exact pre-audit head was `93b48ff4d29dd40401e53ac2af2f500093f4c8f7`;
+its `Carbide CI` run
+[47525465642](https://github.com/HelaFaye/Carbide/actions/runs/47525465642)
+completed successfully. This covered the existing probe fixtures and ARM64
+cross-build, not physical NPU hardware.
+
+Changes in this work turn:
+- Extended `scripts/probe-rk3588-npu.py` to inventory `librknnrt.so*`
+  and `librkllmrt.so*` candidates in standard system library roots and
+  repeatable `--runtime-search-dir` locations.
+- The helper reports candidate paths, resolved target, file size and SHA-256.
+  It does not load vendor libraries or call RKNN/RKLLM APIs; runtime SDK and
+  driver versions remain a separate hardware check.
+- Added offline tests for both runtime families, symlink aliases, file hashes
+  and explicit SDK search paths.
+- Updated `docs/NPU-REVIEW.md` and `docs/PLAN.md` with the current source,
+  upstream-delta, operator-placement and licensing findings.
+
+Source audit:
+- `Mojo24x7/rk-llama.cpp:rknpu2-current` head:
+  `712f4de2de8e75f0ce2193779144bee1a4e35447` (2026-07-30).
+- Fork base: `f5b9bd39b56c7a7839a9795a100b6a00b84ac961` (2026-07-29).
+- `ggml-org/llama.cpp:master` inspected head:
+  `489b7443e8611f256bef3bdd0d3344ec4510060` (2026-12-05), 2,837 commits
+  after the fork base; fork is 16 commits after its base.
+- The fork's backend primarily executes eligible `MUL_MAT` and opt-in
+  `MUL_MAT_ID`; optional `RKNPU_GLUE` runs selected operations on CPU.
+  `RKNPU_MM_TIME` is not the per-operation NPU/fallback telemetry Carbide
+  requires.
+- Vendored Rockchip API headers include confidential/proprietary notices;
+  the checked-in runtime binary has no established release provenance or
+  redistribution grant. Do not import or package either until the exact SDK
+  license and binary terms are cleared. The fork's own AGENTS rules keep our
+  evaluation read-only.
+
+No Orange Pi 5 Plus probe output has been supplied. No runtime ABI,
+inference, numerical correctness, performance, power, thermal or NPU
+concurrency result is claimed. The new probe change requires exact-head CI
+verification; actual hardware qualification remains a separate gate.

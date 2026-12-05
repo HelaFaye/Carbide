@@ -1434,9 +1434,12 @@ restart, cold boot, power and thermals before implementing a worker. Keep
 the gateway device-free and grant exact device permissions only to the
 separate unprivileged engine identity.
 
-Verification boundary: CI will cover synthetic discovery fixtures only.
-No physical-board runtime, inference, performance, power or thermal result
-is claimed. Exact-head CI for this commit remains to be checked.
+Verification boundary: CI covers synthetic discovery fixtures and software
+builds only. The subsequent exact-head run
+[47525465642](https://github.com/HelaFaye/Carbide/actions/runs/47525465642)
+passed on PR head `93b48ff4d29dd40401e53ac2af2f500093f4c8f7`. No
+physical-board runtime, inference, performance, power or thermal result is
+claimed.
 
 
 ## 2026-12-05 — TPM patch chronology for source reconstruction
@@ -1482,3 +1485,52 @@ overlay. Test default OAEP encrypt/decrypt, sign/verify without explicit
 padding, explicit PSS and explicit PKCS#1 v1.5. Keep the official source
 map unresolved until this provenance distinction is reflected in the build
 manifest.
+
+
+## 2026-12-05 — RKNPU2 source and runtime audit follow-up
+
+The default PR branch is still `feat/arm64-platform-image-build`; do not
+switch to `main` for this work. The prior exact-head CI run
+[47525465642](https://github.com/HelaFaye/Carbide/actions/runs/47525465642)
+passed on `93b48ff4d29dd40401e53ac2af2f500093f4c8f7`. A follow-up change
+extends the read-only probe and has a new CI run to verify.
+
+Run on the Orange Pi 5 Plus and retain the JSON:
+```sh
+python3 scripts/probe-rk3588-npu.py
+```
+For a runtime/SDK stored outside standard paths, add one or more
+`--runtime-search-dir /target/path/to/lib-or-sdk` arguments. The inventory
+reports `librknnrt.so*` and `librkllmrt.so*` candidate paths, file sizes,
+resolved paths and SHA-256 hashes. It does not load those files or query their
+SDK versions. Also capture `uname -a`, `cat /etc/os-release`, the image/kernel
+manifest and `modinfo` for the bound driver. Use a vendor sample with a valid
+RKNN context to obtain the RKNN SDK/driver versions; do not infer the version
+from the filename or device-tree compatible.
+
+Important source findings:
+- `Mojo24x7/rk-llama.cpp:rknpu2-current` is pinned for evaluation at
+  `712f4de2de8e75f0ce2193779144bee1a4e35447`, based on upstream
+  `f5b9bd39b56c7a7839a9795a100b6a00b84ac961`. Upstream master inspected on
+  2026-12-05 is `489b7443e8611f256bef3bdd0d3344ec4510060`, 2,837 commits
+  beyond that base; the fork has 16 commits after its base. Reconcile only
+  backend-specific changes and dependencies, not the whole fork delta.
+- Its backend executes eligible matrix multiplies, optionally MoE
+  `MUL_MAT_ID`; `RKNPU_GLUE` operations use CPU kernels. Existing timing
+  output is not a full per-op offload/fallback counter. Carbide must instrument
+  true NPU execution, CPU glue and scheduler fallback before it reports an
+  accelerated operation.
+- The fork vendors Rockchip headers with confidential/proprietary notices
+  and a `librknnrt.so` binary without a provenanced release/hash/redistribution
+  grant. The Rockchip RKNN SDK has its own agreement; Carbide's MIT license
+  is not a substitute. Do not copy or redistribute vendor files until rights
+  for the exact headers, runtime and distribution model are established.
+- The fork's own `AGENTS.md` prohibits autonomous contributions/submissions.
+  Continue source evaluation read-only and do not interact with that project.
+
+After receiving the board report, choose the exact driver/runtime ABI tuple,
+then resolve SDK rights. Only then prepare a pinned isolated ARM64 candidate
+build. Keep one NPU-owning process; no multi-process NPU concurrency. The
+gateway remains device-free. Actual inference must compare deterministic
+outputs with CPU and record operator placement, TTFT, prompt/decode speed,
+peak RSS/shared-memory headroom, utilization, power and temperature.

@@ -70,12 +70,24 @@ GGUFs. The inspected Rockchip source reference is
 it is not yet an approved Carbide production pin.
 
 The community `Mojo24x7/rk-llama.cpp` RKNPU2 branch was inspected at
-`712f4de2de8e75f0ce2193779144bee1a4e35447`. It rebases an RKNPU2 backend
-onto a current llama.cpp snapshot and is a promising GGUF route, but remains a
-fork requiring full diff, build, model/operator coverage, runtime provenance
-and licensing review. Do not float its branch. Its own `AGENTS.md` prohibits
-autonomous agent contributions; Carbide's current work is read-only
-evaluation only.
+`712f4de2de8e75f0ce2193779144bee1a4e35447` (2026-07-30). It is based on
+llama.cpp `f5b9bd39b56c7a7839a9795a100b6a00b84ac961` (2026-07-29); current
+upstream is `489b7443e8611f256bef3bdd0d3344ec4510060` (2026-12-05), 2,837
+commits beyond that base. The fork is 16 commits beyond its base, and its
+lineage document has stale commit-count/branch-name claims. It remains a
+promising GGUF route, but must not be transplanted wholesale.
+
+The source review found proprietary/confidential Rockchip notices in the
+vendored RKNN headers, including the matmul API required by this backend, plus
+an unprovenanced 7.7 MB `librknnrt.so`. The official RKNN SDK is governed by
+a separate Rockchip agreement; the fork's MIT license does not establish
+redistribution rights for vendor headers or runtime binaries. Treat vendor
+SDK rights and runtime provenance as hard gates. The next steps are physical
+driver/runtime inventory, SDK license review, then an isolated backend-specific
+port/reconciliation and operator telemetry design. Keep vendor files out of
+Carbide unless their exact use and redistribution rights are established.
+Its own `AGENTS.md` prohibits autonomous agent contributions; Carbide's
+evaluation remains read-only.
 
 That project's older Mali OpenCL path measured 22-32x slower than CPU on its
 tested ROCK 5B+ setup and was not carried to its current RKNPU2 branch. This
