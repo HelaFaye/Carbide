@@ -14,7 +14,6 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-import tempfile
 from typing import Any
 
 SOURCE_REPOSITORIES = (
@@ -168,26 +167,24 @@ def clone_source(name: str, workspace: Path) -> dict[str, Any]:
         print(f"  reuse existing checkout (no fetch/update): {target}")
         return inspect_checkout(target, name)
 
-    staging_root = Path(tempfile.mkdtemp(prefix=f".{name}.clone-", dir=workspace))
-    staged_checkout = staging_root / name
-    try:
-        command = clone_command(name, staged_checkout)
-        result = subprocess.run(
-            ["git", *command],
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            check=False,
+    # mkdir is an exclusive reservation: if another process/user creates the
+    # path after our existence check, this fails instead of replacing it.
+    target.mkdir()
+    command = clone_command(name, target)
+    result = subprocess.run(
+        ["git", *command],
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    if result.returncode:
+        detail = result.stderr.strip() or result.stdout.strip()
+        raise CloneError(
+            f"clone failed for proxmox/{name}: {detail}; the incomplete "
+            f"destination was left in place for inspection: {target}"
         )
-        if result.returncode:
-            detail = result.stderr.strip() or result.stdout.strip()
-            raise CloneError(f"clone failed for proxmox/{name}: {detail}")
-        record = inspect_checkout(staged_checkout, name)
-        os.replace(staged_checkout, target)
-        record["path"] = str(target)
-        return record
-    finally:
-        shutil.rmtree(staging_root, ignore_errors=True)
+    return inspect_checkout(target, name)
 
 
 def write_manifest(workspace: Path, records: dict[str, Any],
