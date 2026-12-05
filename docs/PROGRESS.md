@@ -307,24 +307,26 @@ The complete repository-by-repository evidence and next actions are in
 [PROXMOX-SOURCE-FORKS.md](PROXMOX-SOURCE-FORKS.md).
 
 
-## 2026-12-04 — fork execution helper and regression tests
 
-Added `scripts/fork-proxmox-sources.sh`. Its default invocation is a
-non-mutating dry run. `--apply` uses GitHub CLI to create direct forks under
-`HelaFaye`, verifies the authenticated account, skips existing direct forks,
-rejects unrelated name collisions, and does not clone repositories locally.
-The script's initial list contains 33 core/conditional source candidates from
-`docs/PROXMOX-SOURCE-FORKS.md`; it is not the final closed package-source
-set.
+## 2026-12-04 — switch Proxmox fork instructions to GitHub web UI
 
-Added `tools/test_proxmox_fork_script.py` with six tests for shell syntax,
-dry-run safety, expected apply calls, idempotent existing-fork handling,
-account validation, and repository-name collision handling. The existing
-tools unittest discovery step includes this test automatically. CI was
-triggered for the modified PR head; verify its exact-head result before
-treating these tests as passing.
+The user does not use GitHub CLI. The CLI-dependent helper
+`scripts/fork-proxmox-sources.sh` and its test were removed, and the CI step
+that exercised that helper was removed. There is no `gh auth status`,
+`gh auth login`, or terminal-based fork operation in the handoff.
 
-No GitHub forks were created by this session: the connected GitHub actions do
-not expose Create Fork, and this environment cannot execute the workstation's
-authenticated `gh` CLI. Run the helper locally after reviewing the source
-closure and confirming `gh auth status` reports `HelaFaye`.
+The inventory `docs/PROXMOX-SOURCE-FORKS.md` now places a **create fork**
+web link beside each selected upstream repository. The intended operation is
+to open the upstream repository's Fork page, select owner `HelaFaye`, retain
+the repository name, create the default-branch fork, then verify GitHub shows
+the correct upstream parent and matching default-branch commit.
+
+No forks have been created by this session. The connected GitHub actions do
+not expose GitHub's Create Fork operation, so repository inspection and
+source-document updates are possible here, but actual fork creation must be
+done through GitHub's web UI. Do not claim forks exist until verified.
+
+The current source inventory remains provisional: resolve the outstanding
+`proxmox-termproxy`, `proxmox-mini-journalreader`, and `novnc-pve`
+sources and reconcile all versions against the signed PVE 9.2 Trixie package
+index before treating the 33 initial candidates as final.
