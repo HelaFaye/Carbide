@@ -532,81 +532,98 @@ hardware qualification was performed in this session.
 
 ## 2026-12-05 — current Proxmox APT and source-provenance handoff
 
-The live Trixie snapshot workflow now contains an APT-solver simulation stage.
-It uses the signed Proxmox Trixie no-subscription repository plus Debian
-Trixie main/contrib/non-free-firmware, Trixie updates and Trixie security,
-with APT's target architecture set to arm64 and an isolated status/cache.
-The three seed packages are pve-manager, pve-container and qemu-server. Both
-no-Recommends and default-Recommends plans are retained.
+The live Trixie snapshot workflow authenticates the official Proxmox archive
+keyring, verifies the InRelease signature and validates the ARM64 Packages.gz
+hash and size. The captured Release is dated
+`Fri, 04 Dec 2026 01:29:30 +0000`, with `Suite: stable`,
+`Codename: trixie`, component `pve-no-subscription`, architecture
+`arm64`. It contains 799 ARM64/architecture-independent binary records,
+290 source package/version pairs and 80 Source names. It exposes
+`pve-manager 9.3.1` and `proxmox-ve 9.3.0`; the old PVE 9.2-only
+description is stale. This no-subscription snapshot is for public version
+discovery, not an approved enterprise production baseline.
 
-Successful initial APT run:
-[47489445120](https://github.com/HelaFaye/Carbide/actions/runs/47489445120).
-The no-Recommends plan selected 531 binaries, 89 from Proxmox. The normal
-Recommends plan selected 836 binaries, 124 from Proxmox, and pulls Proxmox
-kernel packages. Keep the no-Recommends plan as the Armbian-kernel image
-candidate; the default-Recommends plan is not safe to apply unchanged while
-the Armbian kernel remains the platform kernel owner.
+The solver stage simulates the ARM64 installation of `pve-manager`,
+`pve-container` and `qemu-server` against Debian Trixie
+main/contrib/non-free-firmware, updates and security, plus the authenticated
+Proxmox component. It keeps no-Recommends and normal-Recommends plans separate:
 
-The no-Recommends plan contains 52 distinct Proxmox Source package names.
-Current map coverage for those selected names is 37 mapped, consisting of
-34 exact immutable version/changelog commit matches and three canonical
-Git-service mappings awaiting exact commit proof:
-- novnc-pve 1.7.0-3;
-- proxmox-mini-journalreader 1.7;
-- rust-proxmox-backup 4.2.14-1.
+- no Recommends: 531 binary packages, 89 from Proxmox, 52 Proxmox Source names;
+- normal Recommends: 836 binary packages, 124 from Proxmox, 71 Proxmox Source
+  names, including the Proxmox host-kernel family.
 
-Fifteen selected Source names remain unmapped. Do not infer their VCS URLs.
-Inspect their Debian control/changelog provenance, determine whether they are
-Proxmox forks or third-party dependencies, and decide whether to consume the
-signed binary or build from source. The full source map contains 40 entries,
-37 with exact changelog-version commit evidence overall.
+The no-Recommends simulation is the candidate profile while Carbide retains
+the Armbian kernel. Do not apply the normal-Recommends plan unchanged. Neither
+plan installs packages or resolves source Build-Depends.
 
-The clone workspace plan is now 39 repositories (32 GitHub plus seven
-canonical Proxmox Git-service repositories). The additional Git-service
-sources include corosync-pve, kronosnet, proxmox-perl-rs and proxmox-backup,
-alongside pve-xtermjs, novnc-pve and proxmox-mini-journalreader. The
-proxmox-perl-rs clone supplies the common/pkg/ and pve-rs/ source layouts.
-The Proxmox Backup Git-service URL replaces the stale public GitHub mirror;
-its exact source version commit still needs to be verified from that clone.
+The source map has 40 entries and all 40 include immutable commits whose first
+Debian changelog line matches the signed source/version. The no-Recommends
+plan includes 37 mapped Proxmox Source names; all 37 match the selected
+source versions, with no mismatches. The canonical Git-service sources are
+also reconciled:
+- `novnc-pve 1.7.0-3`:
+  `25ef2ee4a26e6aa2c1c91e7b644c7297cc17894a`;
+- `proxmox-mini-journalreader 1.7`:
+  `a5dca1a3044226df598b24aaec73f3fc707f4302`;
+- `rust-proxmox-backup 4.2.14-1`:
+  `b6aa2aa4f45c9bc5aa25b5239604e258bf0ab4cb`.
 
-The current source map also records exact changelog-version commit evidence
-for:
-- ceph 20.2.4-pve4;
-- corosync 3.2.0-pve1;
-- kronosnet 1.36-pve1;
-- libproxmox-rs-perl 0.4.4;
-- libpve-rs-perl 0.16.8;
-- proxmox-firewall-data 0.1.
+The exact-tag audit in run
+[47491481716](https://github.com/HelaFaye/Carbide/actions/runs/47491481716)
+checked 40 source-package commits across 37 unique remotes. All lookups
+completed without error; none of the 40 tags resolved exactly to its
+changelog-version commit. The Proxmox Backup remote advertised 77 tag refs,
+but none pointed at the `4.2.14-1` commit. This does not mean that a commit
+has no tagged ancestors or that its repository has no releases. Ancestry and
+full diff review are still required before approving build pins.
 
-The APT workflow now reruns when config/proxmox-source-repository-map.json
-changes, so the first APT artifact's map counts are historical and must not
-be treated as current. Verify the newest run and ensure its artifact source-map
-SHA matches the exact map revision being reviewed.
+The retained artifact is
+`proxmox-trixie-arm64-source-inventory` (artifact ID `15921035511`,
+SHA-256
+`4808992ce76cc750267d763cb612814e3e803823ce014fc4ed7ab83acfefdc82`).
+Its APT source-map digest is
+`3182f4b97e3f21cc14ad1d794542d293b5ea176a3c4e8927b9345c1ad38a86a0`.
+
+Fifteen Source names in the no-Recommends plan remain unmapped:
+`apparmor`, `fonts-font-logos`, `ifupdown2`,
+`libcrypt-openssl-rsa-perl`, `libjs-extjs`, `libjs-qrcodejs`,
+`libproxmox-acme`, `librados2-perl`, `libtpms`, `lvm2`, `lxcfs`,
+`proxmox-enterprise-support-keyring`, `rrdtool`, `smartmontools`,
+and `swtpm`. Their Debian Vcs fields, source packaging, provenance and
+licensing need review. Decide individually whether Carbide rebuilds them or
+consumes a signed Debian/Proxmox binary; do not infer repository URLs.
+
+The local clone plan is 39 unique upstream repositories: 32 GitHub candidates
+and seven official Proxmox Git-service repositories. It includes Corosync,
+Kronosnet, the Proxmox Perl/Rust monorepo, and the canonical Proxmox Backup
+repository, alongside pve-xtermjs, novnc-pve and mini-journalreader. The
+Proxmox Perl/Rust package layouts are `common/pkg/` and `pve-rs/`.
 
 ### Next actions, in order
 
-1. Verify the exact current PR-head Carbide CI and the map-triggered live APT
-   snapshot workflow; confirm the newer retained artifact records the current
-   40-entry source map.
-2. Inspect the APT artifact's per-binary repository origin and source mapping.
-   Resolve the three pending Git-service source commits from the canonical
-   clones, especially Proxmox Backup rather than the stale GitHub mirror.
-3. Classify the 15 remaining selected sources from their Debian Vcs and
-   packaging metadata. Decide explicitly which are source-built and which
-   remain signed binary dependencies.
-4. Run the 39-repository clone helper on the maintainer's workstation in the
-   chosen external workspace. Keep clones outside Carbide, preserve history
-   and tags, retain canonical origins, and do not force-checkout a version
-   commit before reviewing ancestry and the complete source diff.
-5. Solve Debian Build-Depends for each source chosen for rebuilding in the
-   isolated Trixie build roots. Produce a real source build DAG and immutable
-   source/build manifest; the APT install plan is not that DAG.
-6. Review source diffs, tags, package tests, architecture constraints and
-   cross-build support, then build ARM64 .deb packages in isolated Trixie
-   environments.
-7. Preserve Armbian's kernel/DT/U-Boot, qualify KVM/LXC/network/storage/UI on
-   Orange Pi 5 Plus, and separately validate MI50 ROCm/HIP on Trixie before
-   changing the Resolute MI50 baseline.
+1. Verify the current exact PR-head Carbide CI and latest map-triggered live
+   snapshot workflow. The current source-map changes after artifact
+   `15921035511` are metadata-only; retain a fresh artifact if the source map
+   or resolver code changes again.
+2. Classify the 15 unmapped selected Source names from their Debian
+   `Vcs-Git`, `Vcs-Browser`, packaging history, provenance and licenses.
+   Decide which are source-built and which remain signed binary dependencies.
+3. Run the 39-repository clone helper on the maintainer's workstation in the
+   chosen external workspace. Keep clones outside Carbide, preserve full
+   history and canonical origins, record submodules and exact heads, and do
+   not force-checkout candidate commits before ancestry and full-diff review.
+4. Review the 40 changelog-matched commits, tags and relevant source diffs.
+   Zero exact tag-at-commit matches is not release approval.
+5. Solve Debian Build-Depends for each source selected for rebuilding in
+   isolated Trixie build roots. Generate a real source-build DAG and immutable
+   build manifest; the APT install plan is not that DAG.
+6. Build ARM64 .deb packages in isolated Trixie environments, retaining
+   .dsc, source archives, .buildinfo, .changes, hashes, toolchain manifests
+   and logs. No package build has been performed yet.
+7. Preserve Armbian kernel/DT/U-Boot, validate MI50 ROCm/HIP on Trixie before
+   changing the Resolute base, and keep Orange Pi KVM/LXC/network/storage/UI
+   and physical MI50 qualification as separate hardware gates.
 
-No local Proxmox source workspace, package build, Trixie image or physical
-hardware qualification has been completed in this continuation.
+No local Proxmox source workspace has been cloned, no PVE package has been
+built, no Trixie image has been assembled, and no Orange Pi or MI50 hardware
+qualification has been completed in this continuation.
