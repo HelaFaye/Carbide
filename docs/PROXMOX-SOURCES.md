@@ -159,8 +159,8 @@ package in different subdirectories.
 | Git checkout | Official Git URL | Debian source package(s) | Evidence and status |
 | --- | --- | --- | --- |
 | `pve-xtermjs` | `https://git.proxmox.com/git/pve-xtermjs.git` | `pve-xtermjs` in `xterm.js/`; `proxmox-termproxy` in `termproxy/` | Both nested control files identify the same Vcs-Git repository. The mirror head `57c1ad7c6937b7a6e42733c4938330866c36ba5c` (2026-11-30) has advanced to xterm.js `6.0.0-4`, while the signed 2026-12-04 index contains `pve-xtermjs 6.0.0-3`. Exact version commits: xterm.js `83a17e9c32aa2e6a795b26f5412ca7256e115e1c`; termproxy `2.1.0`, `e1ab45d3d60239e4ee3ba5058258ccdc34d6e43b`. |
-| `novnc-pve` | `https://git.proxmox.com/git/novnc-pve.git` | `novnc-pve` | Proxmox Git-service URL identified; exact package-version tag/commit must be verified |
-| `proxmox-mini-journalreader` | `https://git.proxmox.com/git/proxmox-mini-journalreader.git` | `proxmox-mini-journalreader` | Signed Trixie version `1.7`; exact Git-service changelog commit pending |
+| `novnc-pve` | `https://git.proxmox.com/git/novnc-pve.git` | `novnc-pve` | Signed Trixie `1.7.0-3` matches changelog commit `25ef2ee4a26e6aa2c1c91e7b644c7297cc17894a`; no exact tag points to the commit |
+| `proxmox-mini-journalreader` | `https://git.proxmox.com/git/proxmox-mini-journalreader.git` | `proxmox-mini-journalreader` | Signed Trixie `1.7` matches changelog commit `a5dca1a3044226df598b24aaec73f3fc707f4302`; no exact tag points to the commit |
 | `corosync-pve` | `https://git.proxmox.com/git/corosync-pve.git` | `corosync` | `3.2.0-pve1` changelog exact-match commit `7c144feb3a7bdce9fb2f5a5fb87cf1bee15e60a2` |
 | `kronosnet` | `https://git.proxmox.com/git/kronosnet.git` | `kronosnet` | `1.36-pve1` changelog exact-match commit `628257e5aa3c1f7cd211536a4a458ea6658cb89d` |
 | `proxmox-perl-rs` | `https://git.proxmox.com/git/proxmox-perl-rs.git` | `libproxmox-rs-perl` in `common/pkg/`; `libpve-rs-perl` in `pve-rs/` | Exact changelog commits `7b0d1c06e24ca85148b7ae2dfd464b8772483a31` (`0.4.4`) and `34cfa65acf5176fb54d6042acb1f732bc7e48c0f` (`0.16.8`) |
@@ -178,10 +178,11 @@ read-only mirror; the clone tool now uses the canonical Proxmox Git-service
 URL for `pve-xtermjs`.
 
 The upstream GitHub repository `proxmox/novnc` is empty; it is not the source
-for `novnc-pve`. The official Git-service source URLs for `novnc-pve` and
-`proxmox-mini-journalreader` are clone candidates, but their source package
-changelogs and exact source commit/tag matches still require inspection after
-cloning. Do not mark them as approved immutable build pins.
+for `novnc-pve`. The canonical Git-service changelogs for `novnc-pve` and
+`proxmox-mini-journalreader` now match the signed Trixie versions at exact
+commits. Neither commit has a tag pointing to it. Retain the immutable commit
+SHA plus changelog line as the provenance evidence; do not invent a tag or
+claim full source-diff/build review is complete.
 
 The clone helper now includes **32 GitHub repositories plus seven official
 Proxmox Git-service repositories, 39 checkouts total**. The `pve-xtermjs`
@@ -385,7 +386,7 @@ binary-only.
 - No PVE source package has been built by Carbide.
 - The package list is not yet a closed dependency graph. The signed Proxmox
   binary index can identify source package versions but does not supply source
-  archives or VCS URLs. The explicit source map now covers 40 of the 80 distinct Source names in the signed snapshot, with 37 exact changelog-version/commit matches. The ARM64 no-Recommends APT plan selects 52 Proxmox Source names: 37 are mapped (34 exact commit matches and three pending canonical Git-service commits), while 15 remain unmapped. The other source names include base-system, firmware and other non-Proxmox inputs; do not automatically clone them. Review each unresolved package's Debian Vcs fields and decide whether to consume the signed binary or source-build it.
+  archives or VCS URLs. The explicit source map now covers 40 of the 80 distinct Source names in the signed snapshot, with 39 exact changelog-version/commit matches. The ARM64 no-Recommends APT plan selects 52 Proxmox Source names: 37 are mapped (36 exact commit matches and one pending canonical Git-service commit), while 15 remain unmapped. The other source names include base-system, firmware and other non-Proxmox inputs; do not automatically clone them. Review each unresolved package's Debian Vcs fields and decide whether to consume the signed binary or source-build it.
 - No Trixie MI50 ROCm compatibility result exists.
 - No Orange Pi KVM/LXC, Proxmox UI/API, firewall, storage or MI50 runtime
   qualification exists.
@@ -477,11 +478,14 @@ must not be installed unchanged because it pulls the Proxmox host kernel.
 
 The APT workflow now reruns when the signed source map changes, so the
 previous artifact's pre-expansion map counts are not treated as current. The
-updated map has 40 entries overall, 37 of them with exact immutable
+updated map has 40 entries overall, 39 of them with exact immutable
 changelog-version commit evidence. For the no-Recommends plan, 37 of the 52
-selected Proxmox Source names are now mapped: 34 exact source/version commit
-matches and three pending mappings (novnc-pve, proxmox-mini-journalreader,
-and rust-proxmox-backup). The latter is now a canonical Git-service clone
+selected Proxmox Source names are now mapped: 36 exact source/version commit
+matches and one pending mapping (`rust-proxmox-backup 4.2.14-1`). The
+canonical novnc-pve and proxmox-mini-journalreader matches are
+`25ef2ee4a26e6aa2c1c91e7b644c7297cc17894a` and
+`a5dca1a3044226df598b24aaec73f3fc707f4302`; neither has an exact tag pointing
+to it. The Proxmox Backup source is now a canonical Git-service clone
 candidate because the public GitHub mirror is stale; its exact commit remains
 unverified until the canonical checkout is inspected. The final APT snapshot
 rerun must refresh these counts against the current map SHA.
