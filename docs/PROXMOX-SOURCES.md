@@ -454,9 +454,9 @@ selected 531 binaries in the no-Recommends plan, including 89 from the Proxmox
 repository and 52 distinct Proxmox Source names. The Recommends plan selected
 836 binaries, including 124 Proxmox binaries and the Proxmox kernel package
 family. The latest 49-entry map-triggered snapshot is run
-[47492453042](https://github.com/HelaFaye/Carbide/actions/runs/47492453042),
-artifact `15921561131` (SHA-256
-`d5a8bc74c2fd2075b709ab66bb6700764574163ea48276121ad4313248825bda`). It
+[47492933490](https://github.com/HelaFaye/Carbide/actions/runs/47492933490),
+artifact `15921676782` (SHA-256
+`4efc804fb3e0d5159ac7354c8fbfa59981525eb586a0119d389d55ea8aa7bc95`). It
 resolves 46 of the 52 selected Proxmox sources, with six unresolved and zero
 mapped version mismatches. For the Armbian-kernel target, the no-Recommends
 plan remains the candidate; the default-Recommends plan must not be installed
@@ -468,9 +468,9 @@ A discovery-only workflow first probed candidate upstreams for the 15 Source
 names then unmapped in the ARM64 no-Recommends install profile. Nine exact
 source/version matches were verified and promoted to map entries. The final
 49-entry snapshot repeated the probe and retained its result in run
-[47492453042](https://github.com/HelaFaye/Carbide/actions/runs/47492453042),
-artifact `15921561131` (SHA-256
-`d5a8bc74c2fd2075b709ab66bb6700764574163ea48276121ad4313248825bda`).
+[47492933490](https://github.com/HelaFaye/Carbide/actions/runs/47492933490),
+artifact `15921676782` (SHA-256
+`4efc804fb3e0d5159ac7354c8fbfa59981525eb586a0119d389d55ea8aa7bc95`).
 It checked 15 candidate remotes, found 12 reachable, and confirmed nine exact
 source-name/version changelog matches. The probe did not add map entries
 automatically: each exact match was reviewed and then promoted into the map.
@@ -501,10 +501,10 @@ The source map now contains **49 entries, all 49 with exact immutable
 source-version/changelog commits**. The latest APT simulation selected 52
 Proxmox Source names; 46 are mapped and all 46 have exact matching changelog
 commits, with zero mismatches. Six remain unresolved. The retained final
-49-entry artifact is ID `15921561131`, SHA-256
-`d5a8bc74c2fd2075b709ab66bb6700764574163ea48276121ad4313248825bda`.
+49-entry artifact is ID `15921676782`, SHA-256
+`4efc804fb3e0d5159ac7354c8fbfa59981525eb586a0119d389d55ea8aa7bc95`.
 Its APT source-map digest is
-`bd4af7ac75ecbbb1de9809909540d7ca5789d2ff7c3f9902e7c0fa1e4ddbb694`.
+`36d0b915fe37321b0f550908055b46b84953a8627309587c4b41f3e84d16811f`.
 
 The six unresolved Source names and probe results are:
 
