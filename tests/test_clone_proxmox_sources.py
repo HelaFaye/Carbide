@@ -159,6 +159,10 @@ class SourceInventoryTests(unittest.TestCase):
                 "pve-rs",
             )
             self.assertEqual(
+                manifest["source_package_layouts"]["libproxmox-rs-perl"]["subdirectory"],
+                "common/pkg",
+            )
+            self.assertEqual(
                 manifest["source_package_layouts"]["proxmox-firewall-data"]["subdirectory"],
                 "proxmox-firewall-data",
             )
