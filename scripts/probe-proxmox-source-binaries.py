@@ -223,7 +223,7 @@ def inspect_package(
     evidence_files: list[dict[str, str]] = []
     if docs.exists():
         for path in sorted(docs.rglob("*")):
-            if not path.is_file():
+            if path.is_symlink() or not path.is_file():
                 continue
             if path.name == "SOURCE" or path.name in {
                 "changelog.Debian.gz", "changelog.gz", "copyright"
