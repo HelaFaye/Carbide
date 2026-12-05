@@ -675,80 +675,80 @@ evidence, not approved immutable build pins: full source-diff review, tag
 review, build-system guidance and source Build-Depends solves remain open.
 
 
-## 2026-12-05 — complete mapped-source reconciliation and tag audit
+## 2026-12-05 — final 49-source reconciliation and APT/tag audit
 
-The 2026-12-04 signed Trixie package snapshot remains the source-version
-baseline for this discovery pass. The live inventory authenticated the
-Proxmox archive keyring, InRelease signature and ARM64 Packages.gz digest.
-Its Release identifies `Codename: trixie` under the moving `Suite: stable`
-alias. The snapshot contains 799 binary records, 290 source/version pairs and
-80 distinct Source names; it shows `pve-manager 9.3.1` and
-`proxmox-ve 9.3.0`, so the old PVE 9.2-only description is stale.
+The authenticated Trixie snapshot remains the discovery baseline. It verified
+the official Proxmox archive keyring, InRelease signature and ARM64 Packages.gz
+size/digest. The Release identifies `Codename: trixie` under the moving
+`Suite: stable` alias. It contains 799 binary records, 290 source/version
+pairs and 80 Source names. The package index includes `pve-manager 9.3.1`
+and `proxmox-ve 9.3.0`; the old PVE 9.2-only target description is stale.
 
-The source map now contains 40 Debian Source-to-upstream mappings. **All 40
-have exact immutable commits whose first Debian changelog line matches the
-signed-index source name and version.** This includes the three canonical
-Proxmox Git-service-only package sources:
+The source map contains **49 Debian Source-to-upstream mappings**, all with
+exact immutable commits whose first Debian changelog line matches the signed
+index source name/version. The 49 commits include the three canonical
+Git-service-only source matches:
 - `novnc-pve 1.7.0-3`: `25ef2ee4a26e6aa2c1c91e7b644c7297cc17894a`;
 - `proxmox-mini-journalreader 1.7`:
   `a5dca1a3044226df598b24aaec73f3fc707f4302`;
 - `rust-proxmox-backup 4.2.14-1`:
   `b6aa2aa4f45c9bc5aa25b5239604e258bf0ab4cb`.
 
-The Git-service reconciliation confirmed these commits from their canonical
-repository histories. It also exposed why the stale public GitHub
-`proxmox/proxmox-backup` mirror must not be used as the package source:
-`rust-proxmox-backup` is verified against
-`https://git.proxmox.com/git/proxmox-backup.git`.
+The selected-source probe found nine more exact source-version/changelog
+matches and added their canonical origins to the map and clone plan:
+`apparmor`, `fonts-font-logos`, `ifupdown2`, `libjs-extjs`,
+`libjs-qrcodejs`, `libproxmox-acme`, `librados2-perl`, `lxcfs`,
+and `smartmontools`. AppArmor's matching commit has the exact tag
+`proxmox/4.1.1-pmx1`. Three changelog distribution labels differ from
+Trixie despite exact signed-index package name/version matches: AppArmor
+reports `unstable`, fonts-font-logos reports `bookworm`, and qrcodejs
+reports `stable`. Preserve these caveats for source compatibility review.
 
-The latest successful live APT/tag-audit workflow is
-[47491717897](https://github.com/HelaFaye/Carbide/actions/runs/47491717897).
-Its retained artifact is `proxmox-trixie-arm64-source-inventory`
-(artifact ID `15921165482`, SHA-256
-`f75f4404a3743cc319978aaee25f58a528173b715412c602175fed00cc927ee3`).
-The APT result records source-map SHA-256
-`12265d9242ce920b12090247fae398dd0352331fc6a170aca88d418a99e59a77`.
+The final 49-entry snapshot/tag/probe workflow
+[47492453042](https://github.com/HelaFaye/Carbide/actions/runs/47492453042)
+passed every stage. Its retained artifact is
+`proxmox-trixie-arm64-source-inventory` (artifact ID `15921561131`,
+SHA-256 `d5a8bc74c2fd2075b709ab66bb6700764574163ea48276121ad4313248825bda`).
+The artifact's APT source-map SHA-256 is
+`bd4af7ac75ecbbb1de9809909540d7ca5789d2ff7c3f9902e7c0fa1e4ddbb694`.
 
-APT simulated the ARM64 install of `pve-manager`, `pve-container` and
-`qemu-server` against Debian Trixie main/contrib/non-free-firmware,
+APT simulated the ARM64 installation of `pve-manager`, `pve-container`
+and `qemu-server` against Debian Trixie main/contrib/non-free-firmware,
 updates/security, and the authenticated Proxmox no-subscription component:
-- no Recommends: 531 binary packages, 89 from Proxmox, 52 Proxmox Source
-  names; 37 mapped and all 37 source-version matched, with 15 unresolved
-  Source names and no mapped-version mismatches;
-- normal Recommends: 836 binary packages, 124 from Proxmox, 71 Proxmox Source
-  names; this profile pulls the Proxmox host-kernel family.
+- no Recommends: 531 binaries, 89 from Proxmox, 52 distinct Proxmox Source
+  names; 46 mapped and all 46 exact-version matched, six unresolved, and
+  zero mapped source-version mismatches;
+- normal Recommends: 836 binaries, 124 from Proxmox, 71 Proxmox Source names;
+  this profile pulls the Proxmox host-kernel family.
 
 Because Carbide retains the Armbian kernel, keep the no-Recommends simulation
-as the candidate install profile and do not apply the default-Recommends plan
-unchanged. These are simulations, not package installs or source
-Build-Depends solves. The conservative 324-node component closure remains an
-over-approximation, not an APT solver result.
+as the install-profile candidate; do not apply the normal-Recommends plan
+unchanged. The simulations do not install packages or resolve source
+Build-Depends. The conservative 324-node closure remains an over-approximation,
+not the APT-selected install plan or a source build DAG.
 
-The separate exact-tag audit checked 40 source-package commits across 37
-unique Git remotes. Every tag lookup completed without error; **zero tags
-resolved exactly to the selected changelog-version commit**. The
-`proxmox-backup` remote advertised 77 tag refs, but none pointed directly at
-its `4.2.14-1` changelog commit. Most other remotes advertised no tag refs in
-this scan. This result concerns exact tag-to-commit identity only: it does not
-prove that a commit lacks tagged ancestors or that a repository has no other
-releases. An ancestry review and complete source diff review are still needed
-before approving immutable build pins.
+The complete tag audit checked all 49 mapped source commits across 46 unique
+Git remotes. All lookups completed without error. **One exact tag match** was
+found: AppArmor `proxmox/4.1.1-pmx1`. The other 48 commits have no tag
+resolving exactly to the selected changelog-version commit. The Proxmox Backup
+remote advertised 77 tag refs, none pointing at its `4.2.14-1` commit.
+This result does not establish that those commits lack tagged ancestors or
+that their repositories contain no other releases; ancestry review remains
+required.
 
-The 15 remaining unmapped Proxmox-origin Source names in the no-Recommends
-APT plan are:
-`apparmor`, `fonts-font-logos`, `ifupdown2`,
-`libcrypt-openssl-rsa-perl`, `libjs-extjs`, `libjs-qrcodejs`,
-`libproxmox-acme`, `librados2-perl`, `libtpms`, `lvm2`, `lxcfs`,
-`proxmox-enterprise-support-keyring`, `rrdtool`, `smartmontools`,
-and `swtpm`. They must be classified from Debian Vcs fields, source
-packaging, provenance and licensing before deciding whether they are
-third-party binaries to consume or sources Carbide should rebuild. Do not
-invent VCS URLs or assume they all belong in the Proxmox clone set.
+Six Source names selected by the no-Recommends APT plan remain unresolved:
+`libcrypt-openssl-rsa-perl`, `libtpms`, `lvm2`,
+`proxmox-enterprise-support-keyring`, `rrdtool`, and `swtpm`.
+The candidate probe did not find three proposed Proxmox Git-service origins;
+two third-party candidate repositories were reachable without an exact
+package changelog match, and the LVM candidate likewise did not contain the
+exact signed package changelog. Determine their Debian Vcs, package history,
+provenance and license before choosing source builds versus signed binaries.
+Do not invent repository URLs or assume all six are PVE-owned.
 
-The clone plan remains 39 unique upstream repositories (32 GitHub candidates
-and seven canonical Proxmox Git-service repositories). No local source
-workspace has been cloned in this execution environment. No PVE .deb has
-been built, no Trixie image assembled, and no Orange Pi or MI50 hardware
-qualification performed. The 40 changelog commits are source-version
-evidence only; full source diffs, ancestry/tags, component build guidance,
-source Build-Depends solves, package builds and hardware tests remain gates.
+The clone helper now plans **48 unique upstream checkouts**: 32 GitHub
+repositories and 16 canonical Proxmox Git-service repositories. No local
+source workspace has been cloned in this environment. No source diff/ancestry
+review has approved the 49 commit candidates as build pins, no source
+Build-Depends graph has been resolved, no PVE .deb package has been built, and
+no Trixie image or Orange Pi/MI50 hardware qualification has been completed.
