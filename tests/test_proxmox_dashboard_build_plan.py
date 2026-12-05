@@ -127,7 +127,7 @@ class ProxmoxDashboardPlanTests(unittest.TestCase):
         self.assertTrue(any(path.endswith("_bundle.js") for path in paths))
         self.assertGreaterEqual(len(target["additional_pinned_submodule_inputs"]), 8)
 
-    def test_dashboard_build_tool_source_pins_are_explicit_blockers(self):
+    def test_dashboard_build_tool_source_pins_match_signed_devel_sources(self):
         rows = self.plan["targets"]["mobile_web_ui"]["build_process"]["build_tool_source_dependencies"]
         tools = {row["binary_package"]: row for row in rows}
         self.assertEqual(
@@ -136,16 +136,26 @@ class ProxmoxDashboardPlanTests(unittest.TestCase):
         )
         self.assertIn("git.proxmox.com", tools["proxmox-biome"]["source_url"])
         self.assertIn("git.proxmox.com", tools["proxmox-wasm-builder"]["source_url"])
-        self.assertTrue(all(
-            row["status"] == "build-only-source-pin-unresolved"
-            for row in rows
-        ))
+        expected = {
+            "proxmox-biome": ("2.4.6-2", "82dcf88a737c72a1d71fd196b6beaddbdd6834f0", "proxmox-biome"),
+            "proxmox-wasm-builder": ("0.3.0-2", "3f9346fbf64866cd4989f131c09959d5c7081d47", "rust-proxmox-wasm-builder"),
+        }
+        for name, (version, commit, source_package) in expected.items():
+            self.assertEqual(tools[name]["version"], version)
+            self.assertEqual(tools[name]["commit"], commit)
+            self.assertEqual(tools[name]["source_package"], source_package)
+            self.assertEqual(tools[name]["status"], "exact-source-pin-verified")
+            self.assertFalse(tools[name]["image_install"])
+            self.assertEqual(len(tools[name]["commit"]), 40)
         self.assertTrue(self.plan["build_only_source_dependencies_policy"]["no_devel_binary_fallback_for_proxmox_owned_build_tools"])
         classic_tools = self.plan["targets"]["classic_web_dashboard"]["build_tool_source_dependencies"]
         self.assertEqual(len(classic_tools), 1)
         self.assertEqual(classic_tools[0]["binary_package"], "proxmox-biome")
         self.assertEqual(set(classic_tools[0]["required_by"]), {"proxmox-widget-toolkit", "pve-manager"})
-        self.assertEqual(classic_tools[0]["status"], "build-only-source-pin-unresolved")
+        self.assertEqual(classic_tools[0]["status"], "exact-source-pin-verified")
+        self.assertEqual(classic_tools[0]["commit"], "82dcf88a737c72a1d71fd196b6beaddbdd6834f0")
+        self.assertEqual(classic_tools[0]["version"], "2.4.6-2")
+        self.assertFalse(classic_tools[0]["image_install"])
 
     def test_console_backends_are_not_mislabelled_as_frontend_assets(self):
         target = self.plan["targets"]["browser_console_backends"]
