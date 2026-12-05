@@ -25,7 +25,7 @@ class ProxmoxDashboardPlanTests(unittest.TestCase):
         for name in (
             "pve-manager", "pve-docs", "proxmox-widget-toolkit",
             "proxmox-i18n", "extjs", "libjs-qrcodejs",
-            "fonts-font-logos", "novnc-pve", "pve-xtermjs",
+            "fonts-font-logos", "novnc-pve", "pve-xtermjs", "libjs-extjs",
         ):
             self.assertIn(name, sources)
             self.assertEqual(len(sources[name]["commit"]), 40)
