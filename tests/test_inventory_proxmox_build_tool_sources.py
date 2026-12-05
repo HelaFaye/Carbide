@@ -12,6 +12,27 @@ SPEC.loader.exec_module(MODULE)
 
 
 class BuildToolSourceInventoryTests(unittest.TestCase):
+    def test_display_binary_package_handles_resolved_source_rows(self):
+        row = {
+            "source_package": "proxmox-biome",
+            "binary_packages": [{"package": "proxmox-biome", "version": "2.4.6-2", "architecture": "all"}],
+        }
+        self.assertEqual(MODULE.display_binary_package(row), "proxmox-biome")
+
+    def test_display_binary_package_handles_blocked_rows(self):
+        row = {
+            "binary_package": "proxmox-wasm-builder",
+            "source_package": "rust-proxmox-wasm-builder",
+            "binary_packages": [],
+        }
+        self.assertEqual(MODULE.display_binary_package(row), "proxmox-wasm-builder")
+
+    def test_display_binary_package_falls_back_to_source_name(self):
+        self.assertEqual(
+            MODULE.display_binary_package({"source_package": "rust-proxmox-wasm-builder"}),
+            "rust-proxmox-wasm-builder",
+        )
+
     def test_policy_selects_candidate_only_from_signed_devel_origin(self):
         policy = """proxmox-biome:
   Installed: (none)

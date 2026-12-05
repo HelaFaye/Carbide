@@ -386,6 +386,22 @@ def inventory(
     }
 
 
+def display_binary_package(row: dict[str, Any]) -> str:
+    """Return a useful label for both resolved and blocked build-tool rows."""
+    binary = row.get("binary_package")
+    if isinstance(binary, str) and binary:
+        return binary
+    packages = [
+        item.get("package")
+        for item in row.get("binary_packages", [])
+        if isinstance(item, dict) and isinstance(item.get("package"), str)
+    ]
+    if packages:
+        return ", ".join(packages)
+    source = row.get("source_package")
+    return source if isinstance(source, str) and source else "<unknown>"
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apt-config", required=True, type=Path)
@@ -411,7 +427,11 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Dashboard build tool sources: {report['summary']['tool_binary_count']}")
     print(f"Exact source commits verified: {report['summary']['exact_source_commits_verified']}")
     for row in report["sources"]:
-        print(row["binary_package"], row["source_revision_status"], row.get("source_revision") or "")
+        print(
+            display_binary_package(row),
+            row.get("source_revision_status", "not-verified"),
+            row.get("source_revision") or "",
+        )
     print(f"Source inventory: {args.output}")
     return 0 if not report["summary"]["blocked_tools"] else 1
 
