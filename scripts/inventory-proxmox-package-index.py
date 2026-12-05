@@ -414,11 +414,7 @@ def parse_packages_index(
             for package in source["binaries"]
         ],
     }
-    enriched = attach_source_repository_mappings(result, source_mappings or {})
-    enriched["dependency_closure"] = build_dependency_closure(
-        enriched["binary_packages"], DEFAULT_SEED_PACKAGES
-    )
-    return enriched
+    return attach_source_repository_mappings(result, source_mappings or {})
 
 
 def verify_inrelease(path: Path, keyring: Path) -> None:
