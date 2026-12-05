@@ -719,23 +719,6 @@
       "https://git.proxmox.com/git/proxmox-backup.git"
     ],
     "tag_audit_note": "Checks whether any tag (including peeled annotated tags) resolves exactly to the changelog-version commit. Zero exact matches does not mean there are no tags or that the commit is not reachable from a tagged ancestor; full tag/ancestry review remains required.",
-    "unmapped_source_package_names": [
-      "apparmor",
-      "fonts-font-logos",
-      "ifupdown2",
-      "libcrypt-openssl-rsa-perl",
-      "libjs-extjs",
-      "libjs-qrcodejs",
-      "libproxmox-acme",
-      "librados2-perl",
-      "libtpms",
-      "lvm2",
-      "lxcfs",
-      "proxmox-enterprise-support-keyring",
-      "rrdtool",
-      "smartmontools",
-      "swtpm"
-    ],
     "unmapped_source_probe_run": 47492075003,
     "unmapped_source_probe_artifact_id": 15920574425,
     "unmapped_source_probe_artifact_sha256": "df4050033cb9574c1ba4b15b289a1761d7c3078e3da41a05c597b33b51c850bb",
@@ -752,6 +735,33 @@
       "lvm2",
       "swtpm"
     ],
-    "unmapped_source_probe_note": "Candidate URL probes were discovery only. The nine exact changelog matches were promoted to mappings after the signed-index source/version was matched at an immutable canonical repository commit. The six remaining source names require further upstream/Debian source provenance or an explicit signed-binary decision."
+    "unmapped_source_probe_note": "Discovery only: nine canonical Proxmox Git-service candidates were added after exact changelog source/version matches. Six selected Source names remain unresolved; no URL is asserted for those six.",
+    "unmapped_source_probe_promoted_to_mappings": [
+      "apparmor",
+      "fonts-font-logos",
+      "ifupdown2",
+      "libjs-extjs",
+      "libjs-qrcodejs",
+      "libproxmox-acme",
+      "librados2-perl",
+      "lxcfs",
+      "smartmontools"
+    ],
+    "unmapped_source_probe_exact_tag_matches": [
+      "apparmor"
+    ],
+    "unmapped_source_probe_unresolved": [
+      "libcrypt-openssl-rsa-perl",
+      "libtpms",
+      "lvm2",
+      "proxmox-enterprise-support-keyring",
+      "rrdtool",
+      "swtpm"
+    ],
+    "unmapped_source_probe_remote_not_found": [
+      "libcrypt-openssl-rsa-perl",
+      "proxmox-enterprise-support-keyring",
+      "rrdtool"
+    ]
   }
 }
