@@ -390,7 +390,7 @@ No online index snapshot was downloaded from this isolated session, and no
 Proxmox source clone/package build or Trixie image build was performed. The
 workstation-side inventory command is documented in
 `docs/PROXMOX-SOURCES.md`. Source mapping for packages whose Git origin is
-not represented by the 33 candidate repositories remains open.
+not represented by the 36 candidate checkouts remains open.
 
 
 ## 2026-12-04 — locate Proxmox Git-service sources missing from GitHub
