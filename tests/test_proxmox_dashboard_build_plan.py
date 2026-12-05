@@ -57,6 +57,41 @@ class ProxmoxDashboardPlanTests(unittest.TestCase):
                     mapped.get("subdirectory", ""),
                 )
 
+    def test_dashboard_build_recipes_match_exact_upstream_outputs(self):
+        classic = self.plan["targets"]["classic_web_dashboard"]
+        sources = {row["name"]: row for row in classic["source_packages"]}
+        self.assertEqual(sources["proxmox-widget-toolkit"]["build_recipe"]["command"], "make deb")
+        self.assertEqual(sources["pve-docs"]["build_recipe"]["command"], "make deb")
+        self.assertEqual(sources["pve-manager"]["build_recipe"]["command"], "make deb")
+        self.assertEqual(
+            sources["pve-xtermjs"]["build_recipe"]["command"],
+            "make -C xterm.js deb",
+        )
+        self.assertEqual(
+            sources["proxmox-termproxy"]["build_recipe"]["command"],
+            "make -C termproxy deb",
+        )
+        self.assertEqual(sources["pve-yew-mobile-gui"]["build_recipe"]["command"], "make deb")
+        self.assertEqual(
+            sources["novnc-pve"]["build_recipe"]["recipe_status"],
+            "requires-exact-worktree-audit",
+        )
+        self.assertIsNone(sources["novnc-pve"]["build_recipe"]["command"])
+
+    def test_multi_binary_source_outputs_are_retained_but_not_all_installed(self):
+        classic = self.plan["targets"]["classic_web_dashboard"]
+        outputs = {row["package"]: row for row in classic["expected_binary_packages"]}
+        for name in ("pve-doc-generator", "pve-docs-mediawiki", "pve-docs"):
+            self.assertIn(name, outputs)
+        self.assertIn("pve-i18n", outputs)
+        for name in (
+            "pmg-i18n", "pbs-i18n", "pdm-i18n", "pmg-yew-quarantine-i18n",
+        ):
+            self.assertIn(name, outputs)
+            self.assertFalse(outputs[name]["image_install"])
+        self.assertFalse(outputs["pve-docs-mediawiki"]["image_install"])
+        self.assertTrue(outputs["pve-manager"]["image_install"])
+
     def test_mobile_dashboard_is_a_distinct_wasm_target(self):
         target = self.plan["targets"]["mobile_web_ui"]
         self.assertIn("wasm", target["build_process"]["source_recipe"].lower())
@@ -123,6 +158,8 @@ class ProxmoxDashboardPlanTests(unittest.TestCase):
                 "version": "9.3.1",
                 "architecture": "all",
                 "required_paths": ["usr/share/pve-manager/js/pvemanagerlib.js"],
+                "image_install": False,
+                "build_source": "pve-manager",
             }],
         }
         fake_deb = Path("/tmp/pve-manager_9.3.1_all.deb")
@@ -136,6 +173,8 @@ class ProxmoxDashboardPlanTests(unittest.TestCase):
             report = MODULE.audit_target("classic_web_dashboard", target, package_index)
         self.assertEqual(report["status"], "passed")
         self.assertEqual(report["packages"][0]["sha256"], "a" * 64)
+        self.assertFalse(report["packages"][0]["image_install"])
+        self.assertEqual(report["packages"][0]["build_source"], "pve-manager")
 
 
 if __name__ == "__main__":
