@@ -149,7 +149,7 @@ class BuildWorktreeTests(unittest.TestCase):
             run("remote", "set-url", "origin", "https://github.com/proxmox/pve-manager.git", cwd=destination)
             result = MODULE.make_manifest(self.make_plan(commit), source_workspace, build_workspace)
             self.assertEqual(result["sources"][0]["status"], "failed")
-            self.assertIn("not a standalone worktree", result["sources"][0]["error"])
+            self.assertIn("not a linked worktree", result["sources"][0]["error"])
 
     def test_rejects_wrong_origin_and_exact_changelog_mismatch(self):
         with tempfile.TemporaryDirectory() as temp:
