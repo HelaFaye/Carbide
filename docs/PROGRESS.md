@@ -1228,3 +1228,34 @@ two downstream TPM changelog items:
 The source-map status is unchanged: all six packages remain unresolved and
 blocked. These upstream commit references are not substitutes for the full
 PVE source patch series.
+
+
+## 2026-12-05 — exact LVM2 and RRDtool patch anchors
+
+The six-source audit now has exact Proxmox downstream references for additional
+LVM2 and RRDtool changelog entries:
+
+- LVM2: Debian bug [#1110994](https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1110994),
+  filed by Proxmox, identifies the missing configure-time
+  `THIN_CHECK_NEEDS_CHECK` feature probe and points to Proxmox
+  `package-rebuilds` commit
+  `2605288fbbbc78a4511996f10bd840bdf86b2fe0`. Debian Salsa
+  [MR !22](https://salsa.debian.org/lvm-team/lvm2/-/merge_requests/22)
+  shows the exact `Build-Depends-Arch: thin-provisioning-tools` addition.
+  A final comparison with the Proxmox repo commit/tree and a built
+  `lvmconfig` output assertion remain required.
+- RRDtool pve2: applied Proxmox `package-rebuilds` commit
+  `2b3eaa79e7b51fc71910c806e25384a5503454cf` adds
+  `/var/lib/rrdcached/db` and `/var/lib/rrdcached/journal`.
+- RRDtool pve4: applied commit
+  `879a230da9c2451ecaec76421529eb3dd5147c5e` changes the socket from
+  `/var/run/rrdcached.sock` to `/run/rrdcached.sock`.
+- RRDtool pve1 references short commit `7bf2117` for the systemd unit
+  conversion. pve3 and pve5 exact commit IDs remain unlocated. The pve4
+  build mail reports hermetic-build/test issues (`list1`, `rpn2`, and
+  host-installed librados affecting `dh_missing`), which must be
+  investigated in a clean sbuild rather than papered over.
+
+These patch references have been added to `docs/PROXMOX-SOURCES.md`.
+They do not close the source blockers: no complete Proxmox package-rebuilds
+tree has yet been fetched, compared, or built.
