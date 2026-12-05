@@ -160,7 +160,7 @@ def load_source_repository_map(path: Path) -> tuple[dict[str, dict[str, str]], s
                 raise InventoryError(
                     f"incomplete source-version reconciliation for {source_name!r}"
                 )
-            if not re.fullmatch(r"[0-9A-Za-z.+:~\\-]+", version):
+            if not re.fullmatch(r"[0-9A-Za-z.+:~-]+", version):
                 raise InventoryError(
                     f"invalid signed-index source version for {source_name!r}"
                 )
