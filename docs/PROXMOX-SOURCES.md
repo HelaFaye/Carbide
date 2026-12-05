@@ -226,7 +226,6 @@ GitHub mirror is current.
 | --- | --- | --- |
 | [proxmox-widget-toolkit](https://github.com/proxmox/proxmox-widget-toolkit) | `9aa9f1f9d0541dd4aafe0196e3beeaafb30ff037` | ExtJS UI toolkit; pve-manager dependency |
 | [pve-yew-mobile-gui](https://github.com/proxmox/pve-yew-mobile-gui) | `0889b25b46b2a9a5d883f7550dfb9748767a58f0` | Current pve-manager dependency |
-| [pve-xtermjs](https://github.com/proxmox/pve-xtermjs) | `57c1ad7c6937b7a6e42733c4938330866c36ba5c` | Web terminal frontend package |
 | [pve-docs](https://github.com/proxmox/pve-docs) | `a253d3b3f2488a87286ff0e4b444b75ef9c2a970` | Produces `pve-docs` and `pve-doc-generator`; latter is a build dependency for many PVE packages |
 | [proxmox-i18n](https://github.com/proxmox/proxmox-i18n) | `5741a3c46a2645f8eae3ba666276eb2ffedd6321` | Produces `pve-i18n` and `pve-yew-mobile-i18n` |
 | [proxmox-yew-widget-toolkit](https://github.com/proxmox/proxmox-yew-widget-toolkit) | `e4af828ec21e19c639739367ad0a0a8bf48143b8` | Rust/Yew UI component toolkit used by the mobile GUI |
