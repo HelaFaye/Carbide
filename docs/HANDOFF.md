@@ -528,3 +528,85 @@ The current conservative closure is not an APT solver result. The source
 version/changelog matches are evidence, not build pins. No Proxmox upstream
 workspace was cloned, no .deb package or Trixie image was built, and no
 hardware qualification was performed in this session.
+
+
+## 2026-12-05 — current Proxmox APT and source-provenance handoff
+
+The live Trixie snapshot workflow now contains an APT-solver simulation stage.
+It uses the signed Proxmox Trixie no-subscription repository plus Debian
+Trixie main/contrib/non-free-firmware, Trixie updates and Trixie security,
+with APT's target architecture set to arm64 and an isolated status/cache.
+The three seed packages are pve-manager, pve-container and qemu-server. Both
+no-Recommends and default-Recommends plans are retained.
+
+Successful initial APT run:
+[47489445120](https://github.com/HelaFaye/Carbide/actions/runs/47489445120).
+The no-Recommends plan selected 531 binaries, 89 from Proxmox. The normal
+Recommends plan selected 836 binaries, 124 from Proxmox, and pulls Proxmox
+kernel packages. Keep the no-Recommends plan as the Armbian-kernel image
+candidate; the default-Recommends plan is not safe to apply unchanged while
+the Armbian kernel remains the platform kernel owner.
+
+The no-Recommends plan contains 52 distinct Proxmox Source package names.
+Current map coverage for those selected names is 37 mapped, consisting of
+34 exact immutable version/changelog commit matches and three canonical
+Git-service mappings awaiting exact commit proof:
+- novnc-pve 1.7.0-3;
+- proxmox-mini-journalreader 1.7;
+- rust-proxmox-backup 4.2.14-1.
+
+Fifteen selected Source names remain unmapped. Do not infer their VCS URLs.
+Inspect their Debian control/changelog provenance, determine whether they are
+Proxmox forks or third-party dependencies, and decide whether to consume the
+signed binary or build from source. The full source map contains 40 entries,
+37 with exact changelog-version commit evidence overall.
+
+The clone workspace plan is now 39 repositories (32 GitHub plus seven
+canonical Proxmox Git-service repositories). The additional Git-service
+sources include corosync-pve, kronosnet, proxmox-perl-rs and proxmox-backup,
+alongside pve-xtermjs, novnc-pve and proxmox-mini-journalreader. The
+proxmox-perl-rs clone supplies the common/pkg/ and pve-rs/ source layouts.
+The Proxmox Backup Git-service URL replaces the stale public GitHub mirror;
+its exact source version commit still needs to be verified from that clone.
+
+The current source map also records exact changelog-version commit evidence
+for:
+- ceph 20.2.4-pve4;
+- corosync 3.2.0-pve1;
+- kronosnet 1.36-pve1;
+- libproxmox-rs-perl 0.4.4;
+- libpve-rs-perl 0.16.8;
+- proxmox-firewall-data 0.1.
+
+The APT workflow now reruns when config/proxmox-source-repository-map.json
+changes, so the first APT artifact's map counts are historical and must not
+be treated as current. Verify the newest run and ensure its artifact source-map
+SHA matches the exact map revision being reviewed.
+
+### Next actions, in order
+
+1. Verify the exact current PR-head Carbide CI and the map-triggered live APT
+   snapshot workflow; confirm the newer retained artifact records the current
+   40-entry source map.
+2. Inspect the APT artifact's per-binary repository origin and source mapping.
+   Resolve the three pending Git-service source commits from the canonical
+   clones, especially Proxmox Backup rather than the stale GitHub mirror.
+3. Classify the 15 remaining selected sources from their Debian Vcs and
+   packaging metadata. Decide explicitly which are source-built and which
+   remain signed binary dependencies.
+4. Run the 39-repository clone helper on the maintainer's workstation in the
+   chosen external workspace. Keep clones outside Carbide, preserve history
+   and tags, retain canonical origins, and do not force-checkout a version
+   commit before reviewing ancestry and the complete source diff.
+5. Solve Debian Build-Depends for each source chosen for rebuilding in the
+   isolated Trixie build roots. Produce a real source build DAG and immutable
+   source/build manifest; the APT install plan is not that DAG.
+6. Review source diffs, tags, package tests, architecture constraints and
+   cross-build support, then build ARM64 .deb packages in isolated Trixie
+   environments.
+7. Preserve Armbian's kernel/DT/U-Boot, qualify KVM/LXC/network/storage/UI on
+   Orange Pi 5 Plus, and separately validate MI50 ROCm/HIP on Trixie before
+   changing the Resolute MI50 baseline.
+
+No local Proxmox source workspace, package build, Trixie image or physical
+hardware qualification has been completed in this continuation.
