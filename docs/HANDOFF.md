@@ -366,31 +366,28 @@ No forks, source package builds, Trixie image builds, or physical hardware
 qualification were completed in this work turn.
 
 
-### Proxmox fork helper execution
+### Proxmox fork creation — GitHub web UI only
 
-The initial fork inventory and safe helper are committed on this branch:
+The source inventory is
+[`docs/PROXMOX-SOURCE-FORKS.md`](PROXMOX-SOURCE-FORKS.md). It has a **create
+fork** link next to every selected upstream repository.
 
-- `docs/PROXMOX-SOURCE-FORKS.md`
-- `scripts/fork-proxmox-sources.sh`
-- `tools/test_proxmox_fork_script.py`
+No GitHub CLI is required or expected. For each repository approved by the
+closed package-source review:
 
-On the authenticated workstation, from the Carbide checkout:
+1. Open its **create fork** link in the inventory.
+2. Select `HelaFaye` as the owner and keep the upstream repository name.
+3. Create a default-branch-only fork, leaving its content unchanged.
+4. Verify the new repository says it is forked from `proxmox/<name>`.
+5. Verify its default branch resolves to the same commit SHA as the recorded
+   upstream snapshot before any Carbide patches are applied.
 
-```bash
-gh auth status
-bash scripts/fork-proxmox-sources.sh
-bash scripts/fork-proxmox-sources.sh --apply
-```
+The connected GitHub actions available to this session cannot invoke
+GitHub's Create Fork operation. No forks have been created yet. Do not mark
+the inventory as forked until each repository has been checked.
 
-The first helper invocation is dry-run only. The `--apply` invocation
-creates the 33 listed upstream forks under `HelaFaye`, does not clone them,
-and verifies each fork's direct parent. It refuses an unrelated repository
-name collision and fails before making changes if the authenticated account
-is not `HelaFaye`. Do not run `--apply` until the current package-source
-closure and unresolved upstream sources in the inventory have been reviewed.
-
-This chat session did not create forks because the connected GitHub toolset
-does not provide the GitHub Create Fork operation and cannot run the
-workstation's authenticated GitHub CLI. The new test file is covered by the
-existing tools unittest discovery; the latest exact-head CI must be inspected
-before claiming it passed.
+The initial 33 candidates are not yet a closed source set. Locate the
+authoritative source of `proxmox-termproxy`,
+`proxmox-mini-journalreader`, and `novnc-pve`; verify the matching
+Proxmox Backup client source; and reconcile package versions against the
+signed PVE 9.2 Trixie repository before finalizing the list.
