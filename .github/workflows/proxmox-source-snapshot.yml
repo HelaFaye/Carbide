@@ -327,6 +327,11 @@ jobs:
                   "version": "4.2.14-1",
                   "url": "https://git.proxmox.com/git/proxmox-backup.git",
               },
+              {
+                  "source_package": "rust-proxmox-backup",
+                  "version": "4.2.14-1",
+                  "url": "https://git.proxmox.com/git/proxmox-backup.git",
+              },
           ]
           result = {"repositories": [], "all_matches_found": True}
           for source in sources:
