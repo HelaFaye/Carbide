@@ -247,12 +247,24 @@ Provides: pve-api
             mappings["apparmor"]["exact_tag_name"], "proxmox/4.1.1-pmx1"
         )
         self.assertEqual(
+            mappings["fonts-font-logos"]["version_changelog_commit"],
+            "063091d1a7ea70eba36c5684d20428ba215cb769",
+        )
+        self.assertIn(
+            "bookworm",
+            mappings["fonts-font-logos"]["version_changelog_line"],
+        )
+        self.assertEqual(
             mappings["ifupdown2"]["version_changelog_commit"],
             "af9424ab03726b035721f6bb71192ed0b071f7e6",
         )
         self.assertEqual(
             mappings["libjs-extjs"]["version_changelog_commit"],
             "5dee2e81b7b2275a9cf69131142fd46160d38c5b",
+        )
+        self.assertEqual(
+            mappings["libjs-qrcodejs"]["version_changelog_commit"],
+            "4a28dec7f15ac06e0505a4c2c4fb899a1f45845e",
         )
         self.assertEqual(
             mappings["libproxmox-acme"]["repository"], "proxmox-acme"
