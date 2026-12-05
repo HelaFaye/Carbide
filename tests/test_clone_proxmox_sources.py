@@ -22,8 +22,8 @@ def git(*args, cwd=None):
 class SourceInventoryTests(unittest.TestCase):
     def test_contains_32_github_candidates_and_seven_proxmox_git_sources(self):
         self.assertEqual(len(MODULE.GITHUB_SOURCE_REPOSITORIES), 32)
-        self.assertEqual(len(MODULE.SOURCE_REPOSITORIES), 39)
-        self.assertEqual(len(set(MODULE.SOURCE_REPOSITORIES)), 39)
+        self.assertEqual(len(MODULE.SOURCE_REPOSITORIES), 48)
+        self.assertEqual(len(set(MODULE.SOURCE_REPOSITORIES)), 48)
         self.assertIn("proxmox-backup", MODULE.ADDITIONAL_SOURCE_URLS)
         self.assertIn("pve-qemu", MODULE.SOURCE_REPOSITORIES)
         self.assertIn("pve-xtermjs", MODULE.SOURCE_REPOSITORIES)
@@ -31,6 +31,12 @@ class SourceInventoryTests(unittest.TestCase):
         self.assertIn("corosync-pve", MODULE.SOURCE_REPOSITORIES)
         self.assertIn("kronosnet", MODULE.SOURCE_REPOSITORIES)
         self.assertIn("proxmox-perl-rs", MODULE.SOURCE_REPOSITORIES)
+        for name in (
+            "apparmor", "fonts-font-logos", "ifupdown2", "extjs",
+            "libjs-qrcodejs", "proxmox-acme", "librados2-perl",
+            "lxcfs", "smartmontools",
+        ):
+            self.assertIn(name, MODULE.SOURCE_REPOSITORIES)
         self.assertNotIn("proxmox", MODULE.SOURCE_REPOSITORIES)
 
     def test_only_pve_qemu_recursively_clones_its_nested_qemu_source(self):
@@ -74,6 +80,14 @@ class SourceInventoryTests(unittest.TestCase):
         self.assertEqual(
             MODULE.source_url("proxmox-perl-rs"),
             "https://git.proxmox.com/git/proxmox-perl-rs.git",
+        )
+        self.assertEqual(
+            MODULE.source_url("ifupdown2"),
+            "https://git.proxmox.com/git/ifupdown2.git",
+        )
+        self.assertEqual(
+            MODULE.source_url("libjs-qrcodejs"),
+            "https://git.proxmox.com/git/libjs-qrcodejs.git",
         )
         self.assertEqual(
             MODULE.source_url("proxmox-backup"),
