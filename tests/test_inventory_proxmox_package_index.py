@@ -3,6 +3,7 @@
 import gzip
 import importlib.util
 from pathlib import Path
+import tempfile
 import unittest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/inventory-proxmox-package-index.py"
@@ -91,6 +92,12 @@ Provides: pve-api
         )
         self.assertEqual(
             mappings["proxmox-termproxy"]["subdirectory"], "termproxy"
+        )
+        self.assertEqual(
+            mappings["pve-xtermjs"]["subdirectory"], "xterm.js"
+        )
+        self.assertEqual(
+            mappings["proxmox-termproxy"]["repository"], "pve-xtermjs"
         )
         self.assertTrue(
             mappings["proxmox-termproxy"]["url"].startswith("https://git.proxmox.com/")
