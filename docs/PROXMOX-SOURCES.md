@@ -1059,3 +1059,39 @@ the final order/content of the patch series. In particular:
   negotiated response limits, ObjectFlush and OAEP constant-time behavior.
 
 Do not mark `libtpms 0.10.2+pve1` as resolved from this list alone.
+
+
+### swtpm pve1–pve3: temporal matching of header and migration fixes
+
+The upstream `stefanberger/swtpm` history confirms these exact header
+validation commits before the PVE pve1 package timestamp (2026-10-20
+17:13:56+02:00):
+
+| Upstream commit | Date (UTC) | Change | PVE pve1 match |
+| --- | --- | --- | --- |
+| `dc5f5ee3d8261a4d9814ad5da69164a118822401` | 2026-08-14 | Fix length check in `SWTPM_NVRAM_CheckHeader()` | Direct header-length candidate |
+| `15b6e592647b9b688d4caa74c789506b220af15a` | 2026-09-05 | Check `st_size` and backing-store size for values above `UINT32_MAX` | Direct file-state size validation candidate |
+| `c559659eb940bc608d4fd2ba8a458feb9a96fa9f` | 2026-09-05 | Check integer overflow from user-provided size | Direct header/size validation candidate |
+| `9d9a3ca26e079294399b0655c8fb8b67362291c5` | 2026-09-05 | Handle zero length in ancient v1 state header | Direct header validation candidate |
+| `8a91320d422d00c2a5cea639173f1d7bc57dd9cc` | 2026-09-08 | Validate a very large blob length | Direct file-state size validation candidate |
+
+The PVE pve2 migration changelog timestamp is 2026-11-12
+12:48:54+01:00. Upstream commit
+`ae67c413023bd0e1ce427eed6d741df0d36f702f` ("Do not send TPM2_Shutdown
+after the state was handed over") is timestamped 2026-11-12T22:37:48Z,
+later on the same day than the pve2 changelog. Upstream test commit
+`2c0800e847b58d1f9b00618f9c456089b1bb6652` is timestamped
+2026-11-12T23:14:31Z. These commits are therefore not assumed to be the
+exact pve2 source commits. They are strong candidates for the revised
+behavior explicitly named by PVE pve3, dated 2026-11-18
+00:18:36+01:00 ("follow the revised upstream version of the live-migration
+fix from 0.10.2+pve2"). The original pve2 patch may have been local or
+submitted upstream later; its exact patch identity remains unverified.
+
+For a complete reconstruction, compare the pve1 header series and pve2/pve3
+handover series against the exact Debian `0.10.2-2` source baseline and
+the actual final PVE package source. Test corrupt/truncated headers,
+integer-overflow lengths, v1 zero-length headers, live migration with shared
+state storage, state immutability after handover, QEMU stopping the TPM before
+source exit, and source reset while paused. Keep the final patch series
+ordered and hash-recorded. These findings do not resolve `swtpm` yet.
