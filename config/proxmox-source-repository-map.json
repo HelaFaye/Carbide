@@ -185,6 +185,20 @@
       "upstream_discovery_commit": "680dfc7595269dff54d7d262f3cb7dc4b5297f3d",
       "debian_control_blob": "a91a2f4fe94f3996dd1869baab8b8c839fbd86f7",
       "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "rust-pxar": {
+      "repository": "pxar",
+      "url": "https://github.com/proxmox/pxar.git",
+      "upstream_discovery_commit": "091a8a382d0d6fc71025351fb35c51b1f3b0074d",
+      "debian_control_blob": "bf24900181729641cf0357a0ed43b51901fb55af",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
+    },
+    "rust-proxmox-websocket-tunnel": {
+      "repository": "proxmox-websocket-tunnel",
+      "url": "https://github.com/proxmox/proxmox-websocket-tunnel.git",
+      "upstream_discovery_commit": "111d6efc5268100a7c8a2a44871c5158849b6826",
+      "debian_control_blob": "0deaed9992174017aa4fa5f4338125b17eaec6c9",
+      "mapping_status": "source-field-and-repository-verified; package-version-match-pending"
     }
   }
 }
