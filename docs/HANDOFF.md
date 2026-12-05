@@ -903,3 +903,25 @@ The snapshot artifact now retains `proxmox-dashboard-build-tool-sources.json`, d
 ### Latest validation expected
 
 PR CI is being rerun on the current branch head after adding the source-tool inventory unit tests/CLI smoke test and signed devel index snapshot step. Verify exact-head CI and the Proxmox source snapshot before treating the build-tool source pins as resolved. No source package has been compiled yet.
+
+
+### Follow-up: shared Biome source build input
+
+The exact `proxmox-widget-toolkit` and `pve-manager` Debian control files
+both declare `proxmox-biome` in Build-Depends. The dashboard plan now
+explicitly attaches this Proxmox-owned build tool to the classic dashboard
+path, required by both source packages. It remains a build-only source
+prerequisite and must be pinned from the authenticated devel source index and
+exact Debian changelog commit. The mobile Yew build also consumes Biome, so
+one reviewed source build can satisfy both targets. Do not use the devel
+binary package as a build input or install it in the target runtime image.
+
+Changed in this follow-up:
+- `config/proxmox-dashboard-build-plan.json` — explicit classic target
+  Biome dependency and consumers.
+- `tests/test_proxmox_dashboard_build_plan.py` — enforce the relationship.
+- `docs/PLAN.md` and `docs/PROGRESS.md` — record the shared build-only input.
+
+The exact-head CI for the earlier handoff commit must be treated as stale once
+this branch advances; verify the new run on the final branch head before
+calling the regression tests green.
