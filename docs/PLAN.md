@@ -200,10 +200,10 @@ compatibility with Trixie must be tested first.
 
 See [PROXMOX-SOURCES.md](PROXMOX-SOURCES.md) and
 [config/proxmox-source-repository-map.json](../config/proxmox-source-repository-map.json)
-for the 39 candidate upstream checkouts (32 GitHub candidates plus seven
-official Proxmox Git-service repositories), 40 Debian Source-to-Git mappings,
-40 exact signed-version/changelog-commit matches, no unresolved canonical
-Git-service commit matches, discovery SHAs, exclusions and remaining source gaps.
+for the 48 current upstream checkouts (32 GitHub candidates plus 16 canonical
+Proxmox Git-service repositories), 49 Debian Source-to-Git mappings, 49 exact
+signed-version/changelog-commit matches, and six unresolved selected-profile
+Source names, with discovery SHAs, exclusions and remaining provenance gaps.
 
 Ordered work:
 1. Run `scripts/inventory-proxmox-package-index.py` with the installed Proxmox
@@ -345,20 +345,19 @@ Proxmox commits:
 - `proxmox-mini-journalreader 1.7`: `a5dca1a3044226df598b24aaec73f3fc707f4302`
 - `rust-proxmox-backup 4.2.14-1`: `b6aa2aa4f45c9bc5aa25b5239604e258bf0ab4cb`
 
-The exact-tag audit checked 40 source-package commits across 37 unique
-Git remotes. All lookups succeeded; no tag resolved exactly to those 40
-commits. The subsequent candidate probe found an exact tag on AppArmor's new
-version commit (`proxmox/4.1.1-pmx1`); the eight other new source commits had
-no exact tag. The Proxmox Backup remote advertised 77 tags, none at the
-selected `4.2.14-1` commit. A full tag audit of all 49 map entries is required;
-exact tag-to-commit absence does not imply that a commit has no tagged ancestor.
+The complete tag audit checked all 49 mapped source commits across 46 unique
+Git remotes. All lookups succeeded. Exactly one tag resolves to the changelog-
+version commit: AppArmor `proxmox/4.1.1-pmx1`; the other 48 commits have no
+tag resolving exactly to them. The Proxmox Backup remote advertised 77 tags,
+none at the selected `4.2.14-1` commit. Exact tag-to-commit absence does not
+imply that a commit has no tagged ancestor.
  
 The latest successful APT/tag-audit snapshot is workflow run
-[47491717897](https://github.com/HelaFaye/Carbide/actions/runs/47491717897),
-artifact `15921165482`, SHA-256
-`f75f4404a3743cc319978aaee25f58a528173b715412c602175fed00cc927ee3`.
+[47492453042](https://github.com/HelaFaye/Carbide/actions/runs/47492453042),
+artifact `15921561131`, SHA-256
+`d5a8bc74c2fd2075b709ab66bb6700764574163ea48276121ad4313248825bda`.
 Its APT source-map digest is
-`12265d9242ce920b12090247fae398dd0352331fc6a170aca88d418a99e59a77`.
+`bd4af7ac75ecbbb1de9809909540d7ca5789d2ff7c3f9902e7c0fa1e4ddbb694`.
 
 The source map now has 49 entries with 49 exact changelog commit matches. Of
 the 52 Proxmox source names selected by the no-Recommends APT simulation, 46
