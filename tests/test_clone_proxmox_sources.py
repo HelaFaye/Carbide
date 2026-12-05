@@ -20,21 +20,21 @@ def git(*args, cwd=None):
 
 
 class SourceInventoryTests(unittest.TestCase):
-    def test_contains_32_github_candidates_and_sixteen_proxmox_git_sources(self):
+    def test_contains_32_github_candidates_and_eighteen_proxmox_git_sources(self):
         self.assertEqual(len(MODULE.GITHUB_SOURCE_REPOSITORIES), 32)
-        self.assertEqual(len(MODULE.SOURCE_REPOSITORIES), 48)
-        self.assertEqual(len(set(MODULE.SOURCE_REPOSITORIES)), 48)
+        self.assertEqual(len(MODULE.SOURCE_REPOSITORIES), 50)
+        self.assertEqual(len(set(MODULE.SOURCE_REPOSITORIES)), 50)
         self.assertIn("proxmox-backup", MODULE.ADDITIONAL_SOURCE_URLS)
         self.assertIn("pve-qemu", MODULE.SOURCE_REPOSITORIES)
         self.assertIn("pve-xtermjs", MODULE.SOURCE_REPOSITORIES)
-        self.assertEqual(len(MODULE.ADDITIONAL_SOURCE_URLS), 16)
+        self.assertEqual(len(MODULE.ADDITIONAL_SOURCE_URLS), 18)
         self.assertIn("corosync-pve", MODULE.SOURCE_REPOSITORIES)
         self.assertIn("kronosnet", MODULE.SOURCE_REPOSITORIES)
         self.assertIn("proxmox-perl-rs", MODULE.SOURCE_REPOSITORIES)
         for name in (
             "apparmor", "fonts-font-logos", "ifupdown2", "extjs",
             "libjs-qrcodejs", "proxmox-acme", "librados2-perl",
-            "lxcfs", "smartmontools",
+            "lxcfs", "smartmontools", "proxmox-biome", "proxmox-wasm-builder",
         ):
             self.assertIn(name, MODULE.SOURCE_REPOSITORIES)
         self.assertNotIn("proxmox", MODULE.SOURCE_REPOSITORIES)
@@ -169,6 +169,14 @@ class SourceInventoryTests(unittest.TestCase):
         self.assertEqual(
             MODULE.source_url("proxmox-backup"),
             "https://git.proxmox.com/git/proxmox-backup.git",
+        )
+        self.assertEqual(
+            MODULE.source_url("proxmox-biome"),
+            "https://git.proxmox.com/git/proxmox-biome.git",
+        )
+        self.assertEqual(
+            MODULE.source_url("proxmox-wasm-builder"),
+            "https://git.proxmox.com/git/ui/proxmox-wasm-builder.git",
         )
         with self.assertRaises(MODULE.CloneError):
             MODULE.source_url("not-a-source")
