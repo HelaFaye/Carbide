@@ -140,6 +140,7 @@ def load_source_repository_map(path: Path) -> tuple[dict[str, dict[str, str]], s
         for hash_field in (
                 "upstream_discovery_commit", "debian_control_blob",
                 "debian_changelog_blob", "cargo_manifest_blob",
+                "version_changelog_commit",
         ):
             digest = mapping.get(hash_field)
             if digest is not None and (
@@ -147,6 +148,32 @@ def load_source_repository_map(path: Path) -> tuple[dict[str, dict[str, str]], s
                     or not re.fullmatch(r"[0-9a-f]{40}", digest)):
                 raise InventoryError(
                     f"invalid {hash_field} for source map entry {source_name!r}"
+                )
+        version = mapping.get("index_max_source_version")
+        version_commit = mapping.get("version_changelog_commit")
+        version_path = mapping.get("version_changelog_path")
+        version_line = mapping.get("version_changelog_line")
+        version_fields = (version, version_commit, version_path, version_line)
+        if any(value is not None for value in version_fields):
+            if not all(isinstance(value, str) and value.strip()
+                       for value in version_fields):
+                raise InventoryError(
+                    f"incomplete source-version reconciliation for {source_name!r}"
+                )
+            if not re.fullmatch(r"[0-9A-Za-z.+:~\\-]+", version):
+                raise InventoryError(
+                    f"invalid signed-index source version for {source_name!r}"
+                )
+            if (Path(version_path).is_absolute()
+                    or ".." in Path(version_path).parts
+                    or not version_path.endswith("debian/changelog")):
+                raise InventoryError(
+                    f"unsafe version changelog path for {source_name!r}"
+                )
+            expected_line_prefix = f"{source_name} ({version}) "
+            if not version_line.startswith(expected_line_prefix):
+                raise InventoryError(
+                    f"version changelog line does not match source/version for {source_name!r}"
                 )
         validated[source_name] = {
             str(key): str(value)
