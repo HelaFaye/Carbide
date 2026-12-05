@@ -318,9 +318,10 @@ Added:
   a workspace outside the Carbide checkout, retains upstream as `origin`,
   recursively initializes the `pve-qemu/qemu` mirror submodule, and writes
   `proxmox-source-manifest.json` with exact commits and checkout state.
-- `tests/test_clone_proxmox_sources.py` — offline coverage for the inventory,
-  clone flags, upstream-origin validation, safe reuse of existing checkouts,
-  and manifest content.
+- `tests/test_clone_proxmox_sources.py` — offline coverage for all 33
+  candidates, recursive QEMU submodule selection, upstream-origin validation,
+  non-destructive reuse, workspace-outside-Carbide enforcement, and manifest
+  content.
 - A CI step that runs the source-clone unit tests and a no-network CLI dry run.
 - `docs/PROXMOX-SOURCES.md` — replaces the former fork inventory with the
   clone workflow, source candidates, unresolved dependencies, and package
@@ -338,8 +339,13 @@ included in the 33-repository clone set.
 No local Proxmox clone was completed in this turn: the isolated command
 environment cannot resolve `github.com` and does not expose the maintainer's
 large-volume workstation mount. The local clone tool is prepared for execution
-from the Carbide checkout on that workstation. The new CI run must validate
-the added tests before the tool is treated as CI-verified.
+from the Carbide checkout on that workstation. Exact-head Carbide CI run
+[47483472539](https://github.com/HelaFaye/Carbide/actions/runs/47483472539)
+passed on code commit `ac9827d7365022b8704810c6fd717013f6c1714f`. The run passed
+Go race tests, static analysis, Studio credential tests, systemd provisioning,
+source-pin policy tests, the new Proxmox clone utility unit tests and CLI dry
+run, pinned/external MI50 image-adapter tests, and the static ARM64 gateway
+cross-build.
 
 No Proxmox source package has been built, no Trixie image has been produced,
 and no MI50 ROCm compatibility or Orange Pi KVM/LXC hardware test has been
