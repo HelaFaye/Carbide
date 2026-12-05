@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline tests for Proxmox source-package inventory parsing."""
 import gzip
+import json
 import importlib.util
 from pathlib import Path
 import tempfile
