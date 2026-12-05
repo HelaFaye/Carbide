@@ -39,12 +39,56 @@ class SourceInventoryTests(unittest.TestCase):
             self.assertIn(name, MODULE.SOURCE_REPOSITORIES)
         self.assertNotIn("proxmox", MODULE.SOURCE_REPOSITORIES)
 
-    def test_only_pve_qemu_recursively_clones_its_nested_qemu_source(self):
+    def test_qemu_and_i18n_recursively_clone_pinned_submodules(self):
         normal = MODULE.clone_command("pve-manager", Path("/tmp/pve-manager"))
         qemu = MODULE.clone_command("pve-qemu", Path("/tmp/pve-qemu"))
+        i18n = MODULE.clone_command("proxmox-i18n", Path("/tmp/proxmox-i18n"))
         self.assertNotIn("--recurse-submodules", normal)
         self.assertIn("--recurse-submodules", qemu)
+        self.assertIn("--recurse-submodules", i18n)
         self.assertNotIn("--depth", qemu)
+        self.assertNotIn("--depth", i18n)
+
+    def test_i18n_checkout_records_exact_initialized_submodule_gitlinks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            remote = root / "translation-source"
+            remote.mkdir()
+            git("init", "-q", "--initial-branch=main", cwd=remote)
+            git("config", "user.name", "Test", cwd=remote)
+            git("config", "user.email", "test@example.invalid", cwd=remote)
+            (remote / "README").write_text("pinned translation source\\n")
+            git("add", "README", cwd=remote)
+            git("commit", "-qm", "translation fixture", cwd=remote)
+            expected_commit = git("rev-parse", "HEAD", cwd=remote).stdout.strip()
+
+            checkout = root / "proxmox-i18n"
+            checkout.mkdir()
+            git("init", "-q", "--initial-branch=main", cwd=checkout)
+            git("config", "user.name", "Test", cwd=checkout)
+            git("config", "user.email", "test@example.invalid", cwd=checkout)
+            required = (
+                "pmg-gui", "pmg-yew-quarantine-gui", "proxmox-backup",
+                "proxmox-datacenter-manager", "proxmox-widget-toolkit",
+                "proxmox-yew-comp", "proxmox-yew-widget-toolkit",
+                "pve-manager", "pve-yew-mobile-gui",
+            )
+            for name in required:
+                git("-c", "protocol.file.allow=always", "submodule", "add",
+                    str(remote), name, cwd=checkout)
+            git("add", ".gitmodules", *required, cwd=checkout)
+            git("commit", "-qm", "i18n fixture", cwd=checkout)
+            git("remote", "add", "origin",
+                "https://github.com/proxmox/proxmox-i18n.git", cwd=checkout)
+
+            record = MODULE.inspect_checkout(checkout, "proxmox-i18n")
+            self.assertEqual(
+                {row["path"] for row in record["submodules"]}, set(required)
+            )
+            self.assertTrue(all(
+                row["commit"] == expected_commit for row in record["submodules"]
+            ))
+            self.assertTrue(all(row["origin"] for row in record["submodules"]))
 
     def test_workspace_must_be_outside_carbide_checkout(self):
         with self.assertRaises(MODULE.CloneError):
