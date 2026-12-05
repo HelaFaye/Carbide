@@ -392,7 +392,9 @@ https://github.com/proxmox/pve-docs/blob/master/pve-package-repos.adoc
    inventory script. Record its Release date and both SHA-256 values.
 2. Clone the 35 provisional source checkouts into the external workspace with
    `scripts/clone-proxmox-sources.py`; review the exact-commit manifest and
-   keep all source checkouts outside Carbide.
+   keep all source checkouts outside Carbide. The source map is
+   `config/proxmox-source-repository-map.json`; inventory output includes its
+   SHA-256 and keeps unmapped Source package names visible.
 3. Match each binary Source package/version to its upstream Git repository,
    Debian changelog, tag and commit. The `pve-xtermjs` source has separately
    packaged `xterm.js/` and `termproxy/` subdirectories; compare their
