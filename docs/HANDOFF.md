@@ -386,6 +386,22 @@ It saves the signed InRelease, Packages.gz, JSON and Markdown output in the
 external output directory. Proxmox's official repository/keyring documentation:
 https://github.com/proxmox/pve-docs/blob/master/pve-package-repos.adoc
 
+The inventory generator also builds a conservative dependency closure by
+default from `pve-manager`, `pve-container`, and `qemu-server`. Repeat
+`--seed-package PACKAGE` to select a different root set. It retains
+`Pre-Depends`/`Depends` clauses, OR alternatives, version constraints,
+architecture qualifiers/restrictions and build profiles; it expands every
+alternative present in this component and follows virtual `Provides` records.
+Each closure node contains its Debian Source name/version and candidate Git
+mapping.
+
+This is not an APT solver. It does not evaluate version constraints,
+architecture restrictions, Multi-Arch, versioned Provides or build profiles.
+A missing alternative means only that it is absent from this component; it may
+come from Debian base repositories or another Proxmox component. Use this to
+review source closure and missing mapping evidence, not as a final package
+lock or build dependency DAG.
+
 ### Next actions, in order
 
 1. Generate and retain the signed ARM64 package-index snapshot using the new
@@ -401,9 +417,12 @@ https://github.com/proxmox/pve-docs/blob/master/pve-package-repos.adoc
    changelog versions to the signed index. Resolve exact tags/commits for
    `novnc-pve` and `proxmox-mini-journalreader`. Resolve Proxmox Backup
    client from a current source rather than its stale public GitHub mirror.
-4. Generate the single-node package dependency DAG and immutable source/build
-   manifest from the selected profile. Do not combine unrelated latest branch
-   heads or treat binary Source fields as VCS provenance.
+4. Review the new conservative component dependency closure, reconcile
+   unresolved clauses with Debian base packages and other signed Proxmox
+   components, then generate a solver-validated single-node install/build
+   dependency DAG and immutable source/build manifest from the selected
+   profile. Do not combine unrelated latest branch heads or treat binary
+   Source fields as VCS provenance.
 5. Build isolated ARM64 Debian packages and publish a signed local APT
    repository with .dsc, .buildinfo, .changes, package hashes,
    compiler/toolchain versions and logs.
@@ -420,12 +439,13 @@ The isolated execution container used for this session cannot resolve
 Proxmox clone, package build, Trixie image build, or physical hardware
 qualification was completed here.
 
-Exact-head Carbide CI run
-[47483472539](https://github.com/HelaFaye/Carbide/actions/runs/47483472539)
-passed on code commit `ac9827d7365022b8704810c6fd717013f6c1714f`. It passed
+The preceding exact-head Carbide CI run
+[47485752433](https://github.com/HelaFaye/Carbide/actions/runs/47485752433)
+passed on code commit `eb981f8f2a66639faadd28d4ee75e62bbb945486`. It passed
 the Go race suite, static analysis, Studio credential tests, systemd layout
-tests, source-pin policy tests, Proxmox clone utility unit tests and dry-run
-CLI smoke test, pinned/external MI50 image-adapter tests, and the static
-ARM64 gateway cross-build. This proves the clone tool's offline behaviour and
-CI integration; it does not prove that the 33 upstream repositories have
-been cloned or that their package set is buildable.
+tests, source-pin policy tests, Proxmox clone utility tests and dry-run,
+package inventory tests and CLI help smoke test, MI50 image-adapter tests, and
+the static ARM64 gateway cross-build. This run predates the latest dependency
+closure additions; recheck CI on the current branch head before treating those
+changes as validated. No evidence from this run proves that the 35 upstream
+repositories have been cloned or that the package set is buildable.
