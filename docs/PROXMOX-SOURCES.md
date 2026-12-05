@@ -561,3 +561,47 @@ Only one of the 15 binary packages contained a `SOURCE` file: `proxmox-enterpris
 The embedded PVE changelogs provide concrete source-delta requirements for the other five packages: `libcrypt-openssl-rsa-perl` has PSS-padding changes and reverts an earlier PKCS#1 v1.5 restriction; `libtpms` includes the PVE 0.10.2 update plus stable-branch security/correctness backports; `lvm2` adds `thin-provisioning-tools` as a build dependency to enable `--clear-needs-check-flag`; `rrdtool` changes the systemd socket activation mode to `0644` and records compatibility breaks; and `swtpm` includes a live-migration state-handoff fix. These exact changelog entries came from the hash-verified package archives; they are not a substitute for locating and reviewing the corresponding source patches.
 
 The provenance extractor is `scripts/probe-proxmox-source-binaries.py`; the exact Git commit verifier is `scripts/verify-proxmox-source-hints.py`. The next snapshot run adds the commit/changelog validation step. The source-build plan has not yet promoted the keyring hint, and all six packages remain blocked until their exact source revisions and build recipes are validated.
+
+
+## 2026-12-05 — exact source-build dependency inventory
+
+Carbide CI [run 47513313680](https://github.com/HelaFaye/Carbide/actions/runs/47513313680) passed on head 5b3729a561217a2410474dfd7be8c3ef4ed1b949. It includes the source-plan, signed-binary provenance, embedded SOURCE-hint verifier, exact-revision Build-Depends inventory, clone helper, package index, and ARM64 gateway cross-build tests.
+
+The latest completed authenticated package snapshot is [workflow run 47513108788](https://github.com/HelaFaye/Carbide/actions/runs/47513108788), artifact 15930270437, SHA-256 261d8e59a6c7266ed7c2179281206d32e17ccaca89604a1dcfe16aeded6adf3f. It retains:
+- the signed InRelease and hash-verified ARM64 Packages.gz;
+- the APT no-Recommends install simulation;
+- the source-only package build plan;
+- SHA-256-verified documentation provenance extracted from 15 selected binaries across the six unresolved Source names;
+- verified/failed embedded SOURCE pointer checks and the source/tag candidate probes.
+
+The machine-readable source plan contains **52 Proxmox Source package/version entries**, representing 89 Proxmox binary packages. Forty-six source entries have exact changelog-version commit mappings spanning 44 unique upstream repositories. Six remain unresolved. The keyring package's embedded SOURCE pointer is not sufficient to close its gap: both advertised Git transports failed in the follow-up verifier, so proxmox-enterprise-support-keyring 1.1 remains unresolved. The other five lack an exact source revision despite the version-specific PVE changelog changes recorded above.
+
+### Build-Depends inventory after cloning sources
+
+The runtime APT plan is not a source-build dependency closure. The exact source revisions have their own Build-Depends, including build-only PVE libraries, Rust/wasm compilers and crates, QEMU/EDK2 cross-toolchains, documentation generators and native build tools.
+
+The first 22 exact-revision debian/control spot-checks confirm that these constraints are material. For example:
+- pve-manager builds against PVE Perl libraries, pve-doc-generator, proxmox-widget-toolkit, pve-container and qemu-server;
+- pve-yew-mobile-gui requires a substantial Rust/wasm crate set, proxmox-wasm-builder and rust-llvm;
+- pve-edk2-firmware declares AArch64 and RISC-V cross-compilers;
+- pve-qemu-kvm, Ceph and LXC have their own source-specific build trees/submodules and build conventions.
+
+A read-only exact-revision inventory tool is now available:
+
+```bash
+python3 scripts/clone-proxmox-sources.py \
+  --destination /path/on/large-volume/proxmox-sources --dry-run
+python3 scripts/clone-proxmox-sources.py \
+  --destination /path/on/large-volume/proxmox-sources
+
+python3 scripts/inventory-proxmox-build-depends.py \
+  --source-build-plan /path/to/proxmox-source-build-plan.json \
+  --source-workspace /path/on/large-volume/proxmox-sources \
+  --output /path/on/large-volume/proxmox-build-depends.json
+```
+
+The second command requires the full-history upstream clones to exist already. It performs no network fetch, checkout, reset, source modification, build or install. For every mapped selected source it checks the canonical origin, clean worktree, exact commit object, exact selected changelog line and Debian Source field; then records Build-Depends/Build-Depends-Arch/Build-Depends-Indep, parsed alternatives/build profiles, selected-PVE-source dependency edges, source metadata hashes/previews and gitlink submodules. It deliberately reports unresolved sources as blockers.
+
+This is an **inventory**, not yet a Build-Depends APT solve or source-build DAG. It cannot choose OR alternatives based on repository availability, validate versioned virtual Provides, include architecture/profile semantics fully, or infer a safe build order. Resolve the extracted relations in isolated Debian Trixie build roots and extend the graph with all required non-runtime build tools and source packages before building.
+
+**Build status:** no Proxmox source package has been compiled or emitted as a .deb. No source workspace has been cloned in this environment. The 52-source exact diff/license/ancestry review, complete Build-Depends solve, ARM64 build DAG, ARM64 package builds, local APT repo and image assembly remain open.
