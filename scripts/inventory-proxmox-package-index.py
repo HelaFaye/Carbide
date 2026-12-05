@@ -220,7 +220,7 @@ def parse_dependency_field(value: str) -> list[list[dict[str, str | None]]]:
         return []
     clauses: list[list[dict[str, str | None]]] = []
     pattern = re.compile(
-        r"^([a-z0-9][a-z0-9+.-]*)(?::([a-z0-9][a-z0-9-]*))?(?=\\s|$|[([]<])"
+        r"^([a-z0-9][a-z0-9+.-]*)(?::([a-z0-9][a-z0-9-]*))?(?=\s|$|\(|\[|<)"
     )
     for clause_text in split_debian_relationships(value, ","):
         alternatives: list[dict[str, str | None]] = []
@@ -232,8 +232,8 @@ def parse_dependency_field(value: str) -> list[list[dict[str, str | None]]]:
                 )
             package_name, architecture_qualifier = match.groups()
             remainder = alternative_text[match.end():].strip()
-            version_match = re.search(r"\\(([^()]*)\\)", remainder)
-            architecture_match = re.search(r"\\[([^\\]]*)\\]", remainder)
+            version_match = re.search(r"\(([^()]*)\)", remainder)
+            architecture_match = re.search(r"\[([^\]]*)\]", remainder)
             profiles = re.findall(r"<([^<>]*)>", remainder)
             alternatives.append({
                 "package": package_name,
