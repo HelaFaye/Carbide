@@ -368,14 +368,20 @@
       "build_tool_source_dependencies": [
         {
           "binary_package": "proxmox-biome",
+          "source_package": "proxmox-biome",
           "source_repository": "proxmox-biome",
           "source_url": "https://git.proxmox.com/git/proxmox-biome.git",
+          "version": "2.4.6-2",
+          "commit": "82dcf88a737c72a1d71fd196b6beaddbdd6834f0",
+          "changelog_path": "debian/changelog",
+          "changelog_line": "proxmox-biome (2.4.6-2) trixie; urgency=medium",
+          "status": "exact-source-pin-verified",
+          "image_install": false,
           "required_by": [
             "proxmox-widget-toolkit",
             "pve-manager"
           ],
-          "reason": "Both exact Debian control files declare proxmox-biome in Build-Depends; it is a Proxmox-owned build tool and must be source-built from an exact signed devel source-version/changelog commit.",
-          "status": "build-only-source-pin-unresolved"
+          "reason": "Both exact Debian control files declare proxmox-biome in Build-Depends."
         }
       ],
       "deployment_target": "proxmox_ve_host"
@@ -575,20 +581,35 @@
         ],
         "build_tool_source_dependencies": [
           {
-            "binary_package": "proxmox-wasm-builder",
-            "source_repository": "proxmox-wasm-builder",
-            "source_url": "https://git.proxmox.com/git/ui/proxmox-wasm-builder.git",
-            "observed_devel_binary_version": "0.3.0-2",
-            "evidence": "Official Proxmox devel Trixie ARM64 package index directory listing; version and source changelog/commit not yet confirmed against a signed devel index.",
-            "status": "build-only-source-pin-unresolved"
-          },
-          {
             "binary_package": "proxmox-biome",
+            "source_package": "proxmox-biome",
             "source_repository": "proxmox-biome",
             "source_url": "https://git.proxmox.com/git/proxmox-biome.git",
-            "observed_devel_binary_version": "2.4.6-2",
-            "evidence": "Official Proxmox devel Trixie ARM64 package index directory listing; version and source changelog/commit not yet confirmed against a signed devel index.",
-            "status": "build-only-source-pin-unresolved"
+            "version": "2.4.6-2",
+            "commit": "82dcf88a737c72a1d71fd196b6beaddbdd6834f0",
+            "changelog_path": "debian/changelog",
+            "changelog_line": "proxmox-biome (2.4.6-2) trixie; urgency=medium",
+            "status": "exact-source-pin-verified",
+            "image_install": false,
+            "required_by": [
+              "proxmox-yew-widget-toolkit",
+              "pve-yew-mobile-gui"
+            ]
+          },
+          {
+            "binary_package": "proxmox-wasm-builder",
+            "source_package": "rust-proxmox-wasm-builder",
+            "source_repository": "proxmox-wasm-builder",
+            "source_url": "https://git.proxmox.com/git/ui/proxmox-wasm-builder.git",
+            "version": "0.3.0-2",
+            "commit": "3f9346fbf64866cd4989f131c09959d5c7081d47",
+            "changelog_path": "debian/changelog",
+            "changelog_line": "rust-proxmox-wasm-builder (0.3.0-2) trixie; urgency=medium",
+            "status": "exact-source-pin-verified",
+            "image_install": false,
+            "required_by": [
+              "pve-yew-mobile-gui"
+            ]
           }
         ]
       },
@@ -666,6 +687,12 @@
         "evidence": "Official Proxmox devel Trixie ARM64 package index directory listing; version and source changelog/commit not yet confirmed against a signed devel index.",
         "status": "build-only-source-pin-unresolved"
       }
-    ]
+    ],
+    "evidence_snapshot": {
+      "workflow_run": "https://github.com/HelaFaye/Carbide/actions/runs/47517517028",
+      "artifact_id": 15931692106,
+      "artifact_sha256": "84058836a36cd1273a3eb88f1f4875e864d906aa4a07e4063e3cbd2a4e3af702",
+      "generated_at": "2026-12-05T12:03:35.195624+00:00"
+    }
   }
 }
