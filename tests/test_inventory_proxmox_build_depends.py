@@ -93,7 +93,7 @@ class BuildDependsInventoryTests(unittest.TestCase):
             self.assertEqual(row["raw_build_fields"]["Build-Depends"].splitlines()[0],
                              "debhelper-compat (= 13),")
             self.assertIn("libpve-common-perl", str(row["parsed_build_fields"]))
-            self.assertIn("pve-manager", row["build_dependency_clauses"][0]["field"])
+            self.assertEqual(row["build_dependency_clauses"][0]["field"], "Build-Depends")
             self.assertEqual(result["summary"]["blocked_source_count"], 1)
             self.assertFalse(result["policy"]["source_checkouts_modified"])
 
