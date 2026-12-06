@@ -11,7 +11,7 @@ so their commit histories and component-specific instructions stay authoritative
 
 | Component | Gitlink revision | Current status |
 | --- | --- | --- |
-| `platform/mi50-arm` | `ed4fa7ee3a93e407b2991cbb9065237d8b430e73` | Armbian Docker .tmp tmpfs compatibility fix; exact-head main CI passed; gfx906 lane pending; cached ROCm prefix needs exact-source manifest refresh; image assembly outstanding |
+| `platform/mi50-arm` | `bb2bcf53f050b7adf52b3c5dbab5717b949ca95b` | Exact pinned-Armbian `.tmp` patch test and normal/gfx906 CI passed; prior local builder/ROCm cache deleted; full `all` rebuild required |
 | `workbench/omnicortex` | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; CPU/x86 CI evidence only |
 
 A local recursive clone/submodule checkout has not yet been performed; the
@@ -1679,3 +1679,41 @@ source provenance in ROCm mode before image mode. The ROCm version, prefix
 input hash `b76f2aad31ac557cf3f009e01d8b550c945663edd139397c2bbc2a0cb649a95e`
 and Armbian ref `db15c9ea657a9723dfb62d0c862d17a33987d12a` remain unchanged.
 Image assembly and physical Orange Pi/MI50 qualification remain outstanding.
+
+
+## 2026-12-06 — Fresh MI50 image-builder workspace and exact-source patch fix
+
+The maintainer reports deleting the previous external MI50 builder workspaces
+and the separate Carbide image-build checkout, while retaining the original
+Carbide, MI50 and OmniCortex repositories and the external Docker/containerd
+storage root. The deleted builder root also held the previously verified
+ROCm 6.3.3 ARM64 prefix and its provenance manifest. That cache is therefore
+not available for reuse. The next local attempt must use the MI50 runner's
+`all` mode to rebuild the prefix and then assemble the platform image; image
+mode alone is not valid for this clean workspace.
+
+The prior image attempt failed at the Armbian `.tmp` compatibility patch,
+before kernel/rootfs compilation. The earlier synthetic CI fixture had masked
+that failure. The corrected MI50 patch is a one-line zero-context diff, applied
+with `git apply --unidiff-zero`. CI now fetches
+`lib/functions/host/mountpoints.sh` from the exact pinned Armbian commit
+`db15c9ea657a9723dfb62d0c862d17a33987d12a`, requires the complete removed
+line to occur exactly once, applies the patch, proves only that line changed,
+and reverses it back to the byte-identical source.
+
+MI50 PR #5 remains open/unmerged and Carbide now pins immutable feature commit
+`bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`. Exact-head normal MI50 CI
+[47693312068](https://github.com/HelaFaye/mi50-arm/actions/runs/47693312068)
+passed, including the exact-source patch test, ARM64 Resolute customizer and
+Linux v6.18 ARM64 AMDGPU TTM object compile. The separate gfx906 compile run
+[47693312028](https://github.com/HelaFaye/mi50-arm/actions/runs/47693312028)
+also passed the gfx906 HSACO/bitsandbytes and x86-64/AArch64 libdrm jobs. The
+self-hosted physical-MI50 job is skipped.
+
+No local ROCm rebuild, Armbian image assembly, image audit, Orange Pi boot,
+MI50 PCIe/KFD test or HIP workload has been completed in this fresh workspace.
+The retained Docker/containerd directory has not yet been confirmed as the
+active Docker data root. Before a build, inspect `docker info`, mount flags,
+free space on both the builder and Docker filesystems, and host RAM. Use a
+fresh integration checkout; do not reset or delete the retained source repos
+or prune the retained container storage.
