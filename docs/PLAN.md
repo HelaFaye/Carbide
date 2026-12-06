@@ -1109,3 +1109,29 @@ active data root rather than assuming it matches the retained directory, and
 check the 120 GiB builder / 50 GiB separate Docker storage / 24 GiB RAM
 requirements. No local image, image-integrity audit or physical hardware
 qualification is claimed yet.
+
+
+## 2026-12-06 — Build in retained source repositories
+
+Do not create a second Carbide or MI50 checkout for image work. Use the
+existing `$VOL/Carbide`, `$VOL/mi50-arm`, and `$VOL/OmniCortex`
+repositories, with one repository-root `build/` directory per project.
+MI50's and OmniCortex's tracked ignore rules already exclude `/build/`;
+add only a clone-local `/build/` entry to Carbide's `.git/info/exclude`
+to keep generated integration files out of the source tree.
+
+For the current platform-base stage, set
+`MI50_BUILDER_ROOT="$VOL/mi50-arm/build"` and invoke the Carbide adapter
+with `--platform-source "$VOL/mi50-arm"`. The adapter enforces the exact
+MI50 gitlink from Carbide HEAD. Inspect all retained checkout states before
+updating refs; do not overwrite local work. Reserve
+`$VOL/Carbide/build` for integration/product-image artifacts and
+`$VOL/OmniCortex/build` for its independent workbench build. OmniCortex is
+not a dependency of the MI50 platform-base stage.
+
+The previous builder workspace and its certified ROCm prefix were deleted.
+After the existing source repos are verified at the intended immutable pins,
+run `all --check-only`, verify host RAM/storage and the actual Docker data
+root, then run `all --no-publish`. The builder and Armbian working trees
+remain under `$VOL/mi50-arm/build`. Do not use image-only mode or prune the
+retained external containerd storage.
