@@ -1714,8 +1714,9 @@ No local ROCm rebuild, Armbian image assembly, image audit, Orange Pi boot,
 MI50 PCIe/KFD test or HIP workload has been completed in this fresh workspace.
 The retained Docker/containerd directory has not yet been confirmed as the
 active Docker data root. Before a build, inspect `docker info`, mount flags,
-free space on both the builder and Docker filesystems, and host RAM. Use a
-fresh integration checkout; do not reset or delete the retained source repos
+free space on both the builder and Docker filesystems, and host RAM. Use the
+retained Carbide, MI50 and OmniCortex source checkouts with per-repository
+`build/` directories; do not create replacement clones, reset source repos,
 or prune the retained container storage.
 
 
