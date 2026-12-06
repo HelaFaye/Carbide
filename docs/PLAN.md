@@ -1084,3 +1084,28 @@ The existing ROCm 6.3.3 prefix was built under MI50 commit
 `59233334f4f34b291b4aec3fbd47120c4683b745`. Its manifest must be
 recertified against `ed4fa7ee3a93e407b2991cbb9065237d8b430e73` before image mode. ROCm prefix inputs and the
 pinned Armbian ref are unchanged. No image has yet completed or passed audit.
+
+
+## 2026-12-06 — Image build blocker resolved; workspace reset
+
+The Armbian `.tmp` patch blocker was corrected in the MI50 platform builder.
+The patch targets only the complete `.tmp` assignment at the exact pinned
+Armbian revision and uses `git apply --unidiff-zero`. Normal CI fetches the
+real `mountpoints.sh` at the immutable Armbian ref, verifies uniqueness,
+application, exact one-line output and reverse application. Exact-head normal
+MI50 CI [47693312068](https://github.com/HelaFaye/mi50-arm/actions/runs/47693312068)
+passed this check, the ARM64 Resolute customizer and the Linux v6.18 AMDGPU
+TTM object compile. The separate gfx906 job
+[47693312028](https://github.com/HelaFaye/mi50-arm/actions/runs/47693312028)
+also passed its HSACO/bitsandbytes and x86-64/AArch64 libdrm jobs. The physical
+MI50 job was skipped.
+
+The maintainer removed the old MI50 builder root and the separate image
+checkout. This also removed the certified ROCm prefix cache, so the next local
+build must run `all`, not `image`. The original Carbide, MI50 and OmniCortex
+source repositories and the external Docker/containerd directory were kept.
+Before starting, confirm the retained source checkout state, verify Docker's
+active data root rather than assuming it matches the retained directory, and
+check the 120 GiB builder / 50 GiB separate Docker storage / 24 GiB RAM
+requirements. No local image, image-integrity audit or physical hardware
+qualification is claimed yet.
