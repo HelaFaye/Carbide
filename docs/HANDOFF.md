@@ -19,7 +19,7 @@ git status --short
 
 Pinned source commits:
 
-- `platform/mi50-arm`: `5e3a328d34dfed43a975381967cc2d2a59d57e16` (reviewed builder feature commit; PR #5)
+- `platform/mi50-arm`: `59233334f4f34b291b4aec3fbd47120c4683b745` (reviewed builder feature commit; PR #5)
 - `workbench/omnicortex`: `c310dbcb5194d4208024ae04e85b53da75ee555b`
 
 Do not advance gitlinks just to follow upstream branches. Read each
@@ -1855,3 +1855,42 @@ rebuilds it and writes a manifest.
 
 Avoid running image mode with the old prefix marker absent. Do not reset the
 original MI50 checkout or delete the persistent ROCm build cache.
+
+
+## 2026-12-06 — MI50 image build continuation
+
+Current Carbide feature gitlink:
+`platform/mi50-arm` → `59233334f4f34b291b4aec3fbd47120c4683b745`.
+MI50 PR #5 remains open/unmerged. This exact-head update fixes image-preparation
+source discovery for Git worktrees and passes normal CI
+[47687290427](https://github.com/HelaFaye/mi50-arm/actions/runs/47687290427),
+including the separate-git-dir regression, Resolute customizer and Linux 6.18
+ARM64 AMDGPU TTM compile. Gfx906 compile workflow
+[47687290356](https://github.com/HelaFaye/mi50-arm/actions/runs/47687290356)
+was still running at the time of this handoff. Its self-hosted MI50 job is
+skipped.
+
+The local ROCm prefix is now certified. Its manifest must continue to match:
+- `ROCM_VER=6.3.3`
+- `PREFIX_INPUTS_SHA=b76f2aad31ac557cf3f009e01d8b550c945663edd139397c2bbc2a0cb649a95e`
+- `MI50_REPO_SHA=59233334f4f34b291b4aec3fbd47120c4683b745`
+- `ARMBIAN_REF=db15c9ea657a9723dfb62d0c862d17a33987d12a`
+
+The actual local prefix manifest was created at the previous MI50 source
+revision `2e85fe5a153a0744a468bc2de1173d66bc8147a5`. Because image mode checks
+the exact source commit, it must be recertified with ROCm mode after syncing
+the new platform source revision. The build implementation itself is
+unchanged by the worktree fix, but the runner intentionally refuses stale
+source provenance.
+
+The latest image-mode preflight passed with 126 GiB free on the builder
+filesystem, 126 GiB free on Docker storage and 30 GiB RAM. The first image
+attempt cloned and pinned both Armbian worktrees, then stopped before the
+Armbian build at the source-path validation defect. No full image has been
+created. After syncing Carbide and MI50 to the new exact pins, run the
+ROCm-only preflight and ROCm mode to refresh the manifest, then image-mode
+preflight and image mode. Publication remains opt-in.
+
+Keep the certified ROCm cache, original MI50 checkout and external Armbian
+build checkout intact. Physical Orange Pi boot, MI50 PCIe/KFD, HIP parity and
+inference soak remain outstanding.

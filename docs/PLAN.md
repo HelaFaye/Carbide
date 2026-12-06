@@ -1026,3 +1026,34 @@ then run the non-destructive ROCm preflight. If the workspace is consistent,
 run ROCm mode to complete/verify the prefix and write its current manifest;
 only then run image mode. Preserve physical Orange Pi boot, PCIe/KFD, HIP
 correctness and inference soak as separate gates.
+
+
+## 2026-12-06 — MI50 prefix certification and image-build source fix
+
+Carbide now advances its immutable MI50 platform gitlink to
+`59233334f4f34b291b4aec3fbd47120c4683b745`, a narrow follow-up to the
+previously pinned `2e85fe5a153a0744a468bc2de1173d66bc8147a5`. The update
+resolves the MI50 source root from the preparation script's own checkout,
+validates it with Git rather than assuming `.git` is a directory, and passes
+`MI50_REPO` explicitly from the image runner. The separate-git-dir regression
+test passes in exact-head normal CI
+[47687290427](https://github.com/HelaFaye/mi50-arm/actions/runs/47687290427),
+along with the Resolute customizer and ARM64 Linux 6.18 AMDGPU TTM compile.
+MI50 PR #5 remains open and unmerged.
+
+The local ROCm 6.3.3 ARM64 prefix is now fully cross-built and certified:
+the manifest binds the pinned MI50 source commit, build-script/patch input
+hash and Armbian framework ref. Verification audited 99 installed ELF
+objects, 110 objects including dependencies, an AArch64 HIP smoke binary,
+Noble ABI ceilings and QEMU loader startup. QEMU's inability to emulate the
+KFD version ioctl is explicitly distinguished from a loader failure; this
+does not qualify physical hardware.
+
+The Resolute image build has not completed. Image-mode preflight passed with
+126 GiB free on both builder and Docker filesystems, but the first attempt
+stopped in preparation due to the `.git`-directory assumption. The
+worktree-aware fix now passes its regression test. After the new pin is
+synced locally, recertify the prefix against that exact commit, then resume
+image mode. Do not claim a complete Carbide image, Orange Pi boot, MI50
+PCIe/KFD, HIP correctness, model parity or inference soak until those gates
+actually pass.

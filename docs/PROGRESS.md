@@ -11,7 +11,7 @@ so their commit histories and component-specific instructions stay authoritative
 
 | Component | Gitlink revision | Current status |
 | --- | --- | --- |
-| `platform/mi50-arm` | `5e3a328d34dfed43a975381967cc2d2a59d57e16` | Exact builder pin from platform PR #5; source CI and gfx906 compile CI passed; full image build outstanding |
+| `platform/mi50-arm` | `59233334f4f34b291b4aec3fbd47120c4683b745` | Exact builder pin from platform PR #5; exact-head normal CI passed; local ROCm prefix certified; Resolute image assembly outstanding |
 | `workbench/omnicortex` | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; CPU/x86 CI evidence only |
 
 A local recursive clone/submodule checkout has not yet been performed; the
@@ -1607,3 +1607,42 @@ The 2.9 GiB installed prefix is present, but its certification manifest was
 not present in the observed cache listing. CMake cache values, installed ELF
 inventory, image staging state and final prefix verification remain pending.
 No image assembly or physical Orange Pi/MI50 test is claimed.
+
+
+## 2026-12-06 — MI50 prefix certification and image-preparation fix
+
+Advanced the Carbide `platform/mi50-arm` gitlink to immutable MI50 platform
+commit `59233334f4f34b291b4aec3fbd47120c4683b745`. This follows the previously
+pinned `2e85fe5a153a0744a468bc2de1173d66bc8147a5` with a narrow fix for source
+discovery in Git worktrees and a regression fixture using a separate Git
+directory. MI50 PR #5 remains open and unmerged.
+
+Exact-head normal MI50 CI
+[47687290427](https://github.com/HelaFaye/mi50-arm/actions/runs/47687290427)
+passed, including the worktree regression, source tests, ARM64 Resolute image
+customizer and Linux 6.18 AMDGPU TTM compile. The separate gfx906 compile run
+[47687290356](https://github.com/HelaFaye/mi50-arm/actions/runs/47687290356)
+was still in progress at this documentation update; the physical-MI50 job is
+skipped.
+
+The local ROCm 6.3.3 ARM64 prefix completed successfully. Its provenance
+manifest records the exact MI50 commit, cross-build input SHA
+`b76f2aad31ac557cf3f009e01d8b550c945663edd139397c2bbc2a0cb649a95e`, and
+Armbian commit `db15c9ea657a9723dfb62d0c862d17a33987d12a`. The audit checked
+99 installed ELF objects and 110 total objects including resolved
+dependencies; the HIP smoke executable linked as AArch64 and passed the same
+dependency/ABI audit. QEMU rocminfo reached KFD initialization; its expected
+unemulated `AMDKFD_IOC_GET_VERSION` ioctl returned `ENOTTY`, which the
+verification explicitly recognizes. This is not physical MI50 validation.
+
+The EGL development overlay was also recovered without weakening its
+provenance checks: both original EGL headers were reconstructed from the
+SHA-256-pinned Ubuntu Noble `libegl-dev` archive and the overlay marker now
+records their original and installed hashes. Image-mode resource preflight
+passed with 126 GiB free on both builder and Docker storage and 30 GiB host
+RAM. The first image attempt stopped at preparation because the prior script
+incorrectly required `.git` to be a directory. The new source commit validates
+worktrees through Git, passes the regression fixture and explicitly supplies
+`MI50_REPO` from the CI runner. The actual Armbian image has not yet been
+assembled; physical Orange Pi boot, PCIe/KFD, HIP runtime correctness and soak
+remain separate gates.
