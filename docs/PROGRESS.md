@@ -1717,3 +1717,36 @@ active Docker data root. Before a build, inspect `docker info`, mount flags,
 free space on both the builder and Docker filesystems, and host RAM. Use a
 fresh integration checkout; do not reset or delete the retained source repos
 or prune the retained container storage.
+
+
+## 2026-12-06 — Build-directory layout in retained source repositories
+
+The build handoff has been corrected to use the maintainer's existing
+`$VOL/Carbide`, `$VOL/mi50-arm` and `$VOL/OmniCortex` source checkouts.
+No second integration or platform checkout is required. Each project uses
+its own repository-root `build/` directory. MI50 and OmniCortex already
+ignore that directory in their tracked `.gitignore`; Carbide's local
+`build/` path is excluded in the clone-local `.git/info/exclude` so
+generated files do not become source changes.
+
+For the current MI50 platform-base build, the actual builder root is
+`$VOL/mi50-arm/build`. This location is intentionally inside the MI50
+source directory and passes the runner's clean-tree policy because
+`/build/` is ignored. `$VOL/Carbide/build` is reserved for integration
+manifests/logs and later product-image composition. `$VOL/OmniCortex/build`
+is reserved for its independent build; OmniCortex is not needed for this
+platform-base stage.
+
+Before building, inspect all three existing repository heads and working
+trees, fetch/update only by a verified fast-forward or exact clean checkout,
+and require Carbide's gitlink and the separate MI50 checkout to match
+`bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`. Use the Carbide adapter with
+`--platform-source "$VOL/mi50-arm"` and
+`MI50_BUILDER_ROOT="$VOL/mi50-arm/build"`. Since the former builder root and
+its ROCm prefix were deleted, use `all --check-only` followed by
+`all --no-publish`; do not use image-only mode. The active Docker data root
+must be read from `docker info`; the retained `$VOL/docker-root` is not
+assumed to be active storage.
+
+No local rebuild or image assembly has been run yet under this directory
+layout.
