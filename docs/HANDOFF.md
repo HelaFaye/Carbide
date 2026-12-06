@@ -19,7 +19,7 @@ git status --short
 
 Pinned source commits:
 
-- `platform/mi50-arm`: `ed4fa7ee3a93e407b2991cbb9065237d8b430e73` (reviewed Docker .tmp compatibility builder commit; PR #5)
+- `platform/mi50-arm`: `bb2bcf53f050b7adf52b3c5dbab5717b949ca95b` (exact Armbian patch regression verified in normal CI; PR #5)
 - `workbench/omnicortex`: `c310dbcb5194d4208024ae04e85b53da75ee555b`
 
 Do not advance gitlinks just to follow upstream branches. Read each
@@ -1942,3 +1942,81 @@ job repeats the independent zero-length MEM_SYNC failures in cases 14–16
 (`ret=-22`); invalid-input cases 17–18 remain correctly rejected. RKNPU
 MODPOST and gateway/ARM64 cross-build checks remain separate from this MI50
 image task.
+
+
+## 2026-12-06 — Fresh local MI50 platform-image build
+
+The maintainer removed the previous external build roots, including
+`$VOL/mi50-builder` and the separate Carbide image-build checkout, and kept
+the original source repositories at `$VOL/Carbide`, `$VOL/mi50-arm` and
+`$VOL/OmniCortex`, together with `$VOL/docker-root`. The old builder root
+contained the previously certified ROCm 6.3.3 ARM64 prefix and its manifest;
+treat that cache as deleted. Do not attempt image-only mode against this
+fresh workspace.
+
+Current immutable MI50 gitlink:
+`bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`. MI50 PR #5 remains open and
+unmerged. Exact-head normal MI50 CI
+[47693312068](https://github.com/HelaFaye/mi50-arm/actions/runs/47693312068)
+passed the source-pinned Armbian patch application/reversal test, native
+ARM64 Resolute customizer and Linux v6.18 ARM64 AMDGPU TTM object compile.
+The separate gfx906 compile run
+[47693312028](https://github.com/HelaFaye/mi50-arm/actions/runs/47693312028)
+also passed gfx906 HSACO/bitsandbytes and x86-64/AArch64 libdrm compiles.
+Physical MI50 CI is skipped.
+
+### Fresh build sequence
+
+Use a new Carbide integration checkout so the retained source repositories
+are not modified:
+
+```bash
+VOL=/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7
+CARBIDE_BUILD="$VOL/Carbide-mi50-image-build"
+MI50_BUILDER_ROOT="$VOL/mi50-builder"
+
+git clone --branch feat/arm64-platform-image-build \
+  https://github.com/HelaFaye/Carbide.git "$CARBIDE_BUILD"
+git -C "$CARBIDE_BUILD" submodule update --init platform/mi50-arm
+git -C "$CARBIDE_BUILD" rev-parse HEAD
+git -C "$CARBIDE_BUILD" rev-parse HEAD:platform/mi50-arm
+git -C "$CARBIDE_BUILD" submodule status
+git -C "$CARBIDE_BUILD" status --short
+
+docker info --format '{{.DockerRootDir}}'
+df -h "$VOL" "$VOL/docker-root"
+findmnt -T "$VOL"
+findmnt -T "$VOL/docker-root"
+free -h
+sudo -v
+
+MI50_BUILDER_ROOT="$MI50_BUILDER_ROOT" \
+  bash "$CARBIDE_BUILD/image/build-platform-base.sh" all --check-only
+```
+
+Proceed only if the new checkout is clean, the MI50 gitlink resolves to the
+exact revision above, Docker's actual data root is known, the builder
+filesystem has at least 120 GiB free, a separate Docker filesystem has at
+least 50 GiB free, the host has at least 24 GiB RAM, and the full preflight
+passes. The retained `$VOL/docker-root` is not assumed to be the active
+Docker root merely because it exists; `docker info` must confirm that.
+Do not run Docker prune commands or delete the retained container storage.
+
+Then run the full prefix-plus-image path with publication disabled:
+
+```bash
+MI50_BUILDER_ROOT="$MI50_BUILDER_ROOT" \
+  bash "$CARBIDE_BUILD/image/build-platform-base.sh" all --no-publish
+```
+
+This rebuilds the ROCm 6.3.3 ARM64 prefix from the pinned sources, then builds
+and audits the MI50/Resolute platform base. It does not produce the complete
+standalone Carbide product image, which still needs the gateway, selected
+engine, OmniCortex Studio/workbench and worker integration packaged and
+audited. Keep output and provenance under the fresh `$MI50_BUILDER_ROOT`;
+publication is a separate opt-in action.
+
+The exact Armbian patch fix is verified in CI; the fresh local build has not
+yet been run. Orange Pi boot, MI50 PCIe/KFD, HIP correctness, GPU parity and
+inference soak remain separate qualification gates tied to the final image
+SHA-256.
