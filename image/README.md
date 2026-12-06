@@ -80,12 +80,24 @@ Carbide's Go gateway, the pinned MX inference engine, or OmniCortex Studio.
 Consequently, this is not a complete Carbide release.
 
 The current Carbide integration branch pins
-`platform/mi50-arm` to `5e3a328d34dfed43a975381967cc2d2a59d57e16`, which includes
-the reviewed local builder from MI50 platform PR #5, now ready for review.
-Its exact-head source CI passed: shell/static regression suite, image/rootfs
-fixtures, native ARM64 Resolute customizer, and ARM64 Linux 6.18 AMDGPU TTM
-compile. The separate gfx906 compile lane also passed. The self-hosted MI50
-runtime job was skipped. The adapter verifies the selected source SHA against the Carbide gitlink. It defaults to the submodule, but also accepts `--platform-source DIR` or `MI50_PLATFORM_SOURCE_DIR` for a separate local checkout; this does not bypass or change the pin.
+`platform/mi50-arm` to `2e85fe5a153a0744a468bc2de1173d66bc8147a5`, an immutable exact-head revision of
+MI50 platform PR #5. Normal CI
+[47684427612](https://github.com/HelaFaye/mi50-arm/actions/runs/47684427612)
+passed, including the regression suite, ARM64 Resolute customizer and Linux
+6.18 AMDGPU TTM compile. The gfx906 lane
+[47684427578](https://github.com/HelaFaye/mi50-arm/actions/runs/47684427578)
+also passed gfx906 HSACO generation, bitsandbytes HIP compilation and x86-64 /
+AArch64 libdrm builds. The physical-MI50 job was skipped. The PR remains open
+and is not merged; this gitlink records the reviewed commit without following
+the branch head.
+
+Before image mode reuses a cached ROCm prefix, the MI50 builder validates the
+manifest's ROCm version, cross-build input hash, exact MI50 source commit and
+Armbian framework ref. A cache created from another MI50 commit or Armbian
+ref must be recertified with ROCm mode first. The adapter verifies the selected
+source SHA against the Carbide gitlink. It defaults to the submodule, but also
+accepts `--platform-source DIR` or `MI50_PLATFORM_SOURCE_DIR` for a separate
+local checkout; this does not bypass or change the pin.
 
 ## Remaining image integration
 

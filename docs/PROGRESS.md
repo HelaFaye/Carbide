@@ -1,6 +1,6 @@
 # Progress
 
-Updated: 2026-12-05
+Updated: 2026-12-06
 
 ## Integration structure and source pins
 
@@ -1577,3 +1577,33 @@ upstream v6.18 tag baseline with Armbian config, not yet that exact patched
 source. A dedicated follow-up must build against the pinned Armbian stable
 commit and apply its selected series before claiming exact image-kernel
 compatibility.
+
+
+## 2026-12-06 — MI50 pin update and provenance gate
+
+Advanced the Carbide `platform/mi50-arm` gitlink from
+`5e3a328d34dfed43a975381967cc2d2a59d57e16` to immutable commit `2e85fe5a153a0744a468bc2de1173d66bc8147a5`. The source compare is
+27 commits ahead with no divergence. MI50 PR #5 remains open/unmerged; the
+gitlink deliberately records the exact tested commit instead of tracking its
+branch.
+
+Exact-head MI50 normal CI
+[47684427612](https://github.com/HelaFaye/mi50-arm/actions/runs/47684427612)
+passed, including regression tests, ARM64 Resolute image customizer and Linux
+6.18 AMDGPU TTM compile. Gfx906 CI
+[47684427578](https://github.com/HelaFaye/mi50-arm/actions/runs/47684427578)
+passed gfx906 HSACO generation, bitsandbytes HIP compilation and x86-64 /
+AArch64 libdrm builds. The self-hosted MI50 runtime job was skipped.
+
+The image builder now rejects cached prefixes whose manifest does not match
+the current MI50 commit and requested Armbian ref, in addition to the existing
+ROCm version and build-input hash. The local builder worktree is clean at
+`2e85fe5a153a0744a468bc2de1173d66bc8147a5`. The persistent workspace has the expected ROCm 6.3.3 tags in
+all six source repositories, and all eight compatibility patches were
+confirmed applied using reverse-apply checks against the correct
+`patches/` directory.
+
+The 2.9 GiB installed prefix is present, but its certification manifest was
+not present in the observed cache listing. CMake cache values, installed ELF
+inventory, image staging state and final prefix verification remain pending.
+No image assembly or physical Orange Pi/MI50 test is claimed.

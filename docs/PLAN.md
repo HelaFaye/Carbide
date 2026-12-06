@@ -1,6 +1,6 @@
 # Integration plan
 
-Updated: 2026-12-05
+Updated: 2026-12-06
 
 This plan is the single ordering for the Carbide monorepo. Detailed source-
 component plans remain in their submodules and are not copied here.
@@ -996,3 +996,33 @@ restore all system settings. Keep Rocket and vendor RKNPU unbound from the
 same NPU nodes simultaneously and retain one NPU owner until concurrency is
 qualified.
 
+
+
+## 2026-12-06 — MI50 platform pin and cached-prefix provenance
+
+The Carbide `platform/mi50-arm` gitlink now points to
+`2e85fe5a153a0744a468bc2de1173d66bc8147a5` on `feat/arm64-platform-image-build`. This is a reviewed,
+immutable feature-branch commit from MI50 PR #5, not a floating branch
+reference. It is 27 commits ahead of the previous pin
+`5e3a328d34dfed43a975381967cc2d2a59d57e16` with no divergence. PR #5 remains open and unmerged; the exact
+commit is pinned independently of its PR merge state.
+
+Exact-head MI50 normal CI
+[47684427612](https://github.com/HelaFaye/mi50-arm/actions/runs/47684427612)
+and gfx906 CI
+[47684427578](https://github.com/HelaFaye/mi50-arm/actions/runs/47684427578)
+passed. The normal lane includes source regressions, Resolute ARM64 image
+customizer and Linux 6.18 AMDGPU TTM compile. The gfx906 lane includes HSACO
+generation, bitsandbytes HIP compilation and x86-64/AArch64 libdrm compiles.
+The self-hosted MI50 runtime lane was skipped. These results do not prove a
+local full ROCm prefix, an assembled image, or physical target operation.
+
+The image-mode cache contract now checks all manifest identity fields:
+ROCm version, cross-build script/patch input hash, exact MI50 repository SHA
+and requested Armbian framework ref. The local cache's existing prefix must
+therefore be recertified against this source commit before image mode can use
+it. Continue with the builder CMake-cache and installed-prefix inspection,
+then run the non-destructive ROCm preflight. If the workspace is consistent,
+run ROCm mode to complete/verify the prefix and write its current manifest;
+only then run image mode. Preserve physical Orange Pi boot, PCIe/KFD, HIP
+correctness and inference soak as separate gates.

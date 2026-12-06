@@ -1,6 +1,6 @@
 # Engineering handoff
 
-Updated: 2026-12-05
+Updated: 2026-12-06
 
 ## Repository and source pins
 
@@ -1778,3 +1778,80 @@ Before any physical test, create/review a Carbide-owned wrapper that captures
 the original state and restores it on success, failure, signal and timeout.
 No such test has been run. Keep Rocket and RKNPU mutually exclusive and use
 one NPU owner with a recovery path.
+
+
+## 2026-12-06 — MI50 platform pin and local cache handoff
+
+Carbide branch: `feat/arm64-platform-image-build`.
+Pinned platform gitlink: `2e85fe5a153a0744a468bc2de1173d66bc8147a5`.
+Previous pin: `5e3a328d34dfed43a975381967cc2d2a59d57e16`.
+The MI50 compare is 27 commits ahead, with no divergence. MI50 PR #5 remains
+open and unmerged; do not describe it as merged. The selected exact commit is
+pinned independently.
+
+Exact-head source CI:
+[47684427612](https://github.com/HelaFaye/mi50-arm/actions/runs/47684427612)
+passed its regular suite, ARM64 Resolute customizer and Linux 6.18 AMDGPU TTM
+compile. Exact-head gfx906 CI:
+[47684427578](https://github.com/HelaFaye/mi50-arm/actions/runs/47684427578)
+passed gfx906 HSACO, bitsandbytes HIP and x86-64/AArch64 libdrm compile.
+The physical-MI50 job was skipped.
+
+The MI50 image builder's image mode now requires a matching cached manifest
+for ROCm version, build-script/patch hash, exact MI50 source SHA and Armbian
+framework ref. The existing prefix predates the current manifest certification
+and must not be used in image mode until ROCm mode successfully verifies or
+rebuilds it and writes a manifest.
+
+### Maintainer workstation state observed
+
+- Carbide build checkout:
+  `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/Carbide-mi50-image-build`,
+  detached at the pre-gitlink-update base `e59d198ebb89b1e920695a2b958ccdf99510faa8`.
+- Isolated MI50 build checkout:
+  `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/mi50-arm-image-build-e3c1d2a`,
+  clean detached at `2e85fe5a153a0744a468bc2de1173d66bc8147a5`. Directory name retains its earlier `e3c1d2a`
+  label; the actual HEAD is authoritative.
+- Persistent cross-build workspace:
+  `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/mi50-builder/ArmbianOPi5P/build/cache/mi50-arm64-cross`.
+  The target prefix occupies approximately 2.9 GiB.
+- Cached source checkouts `rocm-cmake`, `llvm-project`, `ROCR-Runtime`,
+  `rocminfo`, `HIP` and `clr` report exact tag `rocm-6.3.3` and ROCm
+  upstream origins. Expected local modifications are present.
+- Compatibility patches 0001 through 0007 and 0011 all returned
+  `APPLIED` using `git apply --reverse --check` with patch paths under
+  `$PLATFORM_BUILD/patches/`.
+- Armbian build framework checkout was at
+  `db15c9ea657a9723dfb62d0c862d17a33987d12a`, clean detached; the Noble
+  sysroot completion marker exists.
+- The prefix provenance manifest was not visible in the earlier
+  `ls -la "$WORK"` output. CMake cache configuration, installed target
+  executable/ELF inventory, image staging state and the final `verify`
+  stage remain to be checked. No image-mode run has been authorized by a
+  valid manifest.
+
+### Next actions
+
+1. Fetch the updated Carbide feature branch in both local Carbide clones and
+   confirm the gitlink resolves to `2e85fe5a153a0744a468bc2de1173d66bc8147a5`. Do not update to branch HEAD
+   implicitly; use the exact committed gitlink.
+2. Inspect CMake caches for host/target compiler, sysroot, toolchain file and
+   install-prefix consistency. Check the installed AArch64 `hipcc`,
+   `rocminfo`, target Clang/Clang++ executables and their ELF headers.
+3. Inspect the existing `mi50-resolute-stage` before ROCm mode, because a
+   successful prefix recertification invalidates that generated staging tree.
+   Preserve unrelated data; do not manually delete or clean build directories.
+4. Run `bash image/build-platform-base.sh rocm --check-only` from the updated
+   Carbide checkout with the isolated MI50 source path and configured builder
+   root. If preflight passes and the caches are consistent, run ROCm mode.
+   Its completion must verify the prefix and write the current manifest.
+5. Confirm the manifest fields equal the current MI50 commit and Armbian ref.
+   Only then run image mode and retain the raw image, compressed image,
+   checksums, manifest, rootfs audit and Armbian build log.
+6. The resulting artifact is only the MI50/Resolute platform base. Carbide
+   gateway, engine, Studio/workbench packaging and their rootfs/security audit
+   remain separate. Physical Orange Pi boot, MI50 PCIe/KFD, HIP correctness,
+   parity and soak are not proven by the CI or cross-build.
+
+Avoid running image mode with the old prefix marker absent. Do not reset the
+original MI50 checkout or delete the persistent ROCm build cache.

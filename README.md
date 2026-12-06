@@ -24,7 +24,7 @@ guidance:
 
 | Component | Pinned source | Revision | State |
 | --- | --- | --- | --- |
-| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `5e3a328d34dfed43a975381967cc2d2a59d57e16` | Reviewed Resolute local image builder from PR #5; exact-head source and gfx906 compile CI passed |
+| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `2e85fe5a153a0744a468bc2de1173d66bc8147a5` | Exact-head normal and gfx906 CI passed; local prefix certification and image build remain pending |
 | OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; pin unchanged pending a stable release or integration need |
 
 Clone with submodules:
@@ -145,7 +145,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 - The OmniCortex PR #12 head passed its exact-head CI run
   [47003800221](https://github.com/HelaFaye/OmniCortex/actions/runs/47003800221).
   That is software/CPU integration evidence, not MI50/HIP qualification.
-- MI50 image-builder PR #3 was stale and non-mergeable; its replacement, [PR #5](https://github.com/HelaFaye/mi50-arm/pull/5), is based on the current platform tip and has passed exact-head source and gfx906 compile CI. Carbide pins its exact builder commit. The expensive full ROCm/image build and physical hardware tests remain outstanding.
+- MI50 image-builder [PR #5](https://github.com/HelaFaye/mi50-arm/pull/5) remains open; its feature branch is pinned here at immutable commit `2e85fe5a153a0744a468bc2de1173d66bc8147a5`. Exact-head normal CI [47684427612](https://github.com/HelaFaye/mi50-arm/actions/runs/47684427612) and gfx906 compile CI [47684427578](https://github.com/HelaFaye/mi50-arm/actions/runs/47684427578) passed. The self-hosted MI50 job was skipped. Local ROCm-prefix provenance certification, Armbian image assembly and physical hardware tests remain outstanding.
 - Carbide CI run [47023158723](https://github.com/HelaFaye/Carbide/actions/runs/47023158723)
   passed Go race tests, `go vet`, Studio linked-host credential tests, systemd
   provisioning tests, and the static ARM64 Linux gateway cross-build. This is
