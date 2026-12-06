@@ -67,17 +67,63 @@ pin override. The adapter fails closed on a mismatched SHA, a non-Git path, a
 repository subdirectory, or a missing builder. It forwards all other arguments
 to the selected platform builder.
 
-Set `MI50_BUILDER_ROOT` to a persistent volume with at least 120 GiB free.
-The build host must be x86-64 Linux with at least 24 GiB RAM, Docker, the
-documented Clang/LLVM AMDGPU toolchain, QEMU AArch64 user-mode support, sysroot
-bootstrap tools, and read-only image-audit mount privileges. If Docker storage
-is on a separate filesystem, it needs at least 50 GiB free as well.
+Set `MI50_BUILDER_ROOT` to a persistent directory with at least 120 GiB
+free. The build host must be x86-64 Linux with at least 24 GiB RAM, Docker,
+the documented Clang/LLVM AMDGPU toolchain, QEMU AArch64 user-mode support,
+sysroot bootstrap tools, and read-only image-audit mount privileges. If
+Docker storage is on a separate filesystem, it needs at least 50 GiB free.
 
-The platform build emits its logs, manifests, hashes, and image assets under
-the external builder root, not inside the Git checkout. It creates an MI50
-**platform base image** with the core ROCm/HIP runtime. It does not yet install
-Carbide's Go gateway, the pinned MX inference engine, or OmniCortex Studio.
-Consequently, this is not a complete Carbide release.
+### Use the retained source repositories and their own build directories
+
+A second clone is not required. For a maintainer who already has the Carbide,
+MI50 and OmniCortex repositories on the same volume, use those exact source
+directories and keep generated output under each repository's `build/`:
+
+```bash
+VOL=/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7
+CARBIDE_SOURCE="$VOL/Carbide"
+MI50_SOURCE="$VOL/mi50-arm"
+OMNI_SOURCE="$VOL/OmniCortex"
+
+CARBIDE_BUILD="$CARBIDE_SOURCE/build"
+MI50_BUILDER_ROOT="$MI50_SOURCE/build"
+OMNI_BUILD="$OMNI_SOURCE/build"
+```
+
+MI50 and OmniCortex already ignore their root `/build/` directories. Carbide's
+generated integration directory should be excluded locally through
+`.git/info/exclude` (not by adding build artifacts to tracked source).
+Inspect branch, HEAD and `git status --short` in all three existing
+repositories before changing refs. The MI50 checkout must match the exact
+`platform/mi50-arm` gitlink in Carbide HEAD. The Carbide adapter enforces that
+equality when given `--platform-source "$MI50_SOURCE"`.
+
+The platform builder stores its Armbian worktrees, ROCm cross-build prefix,
+manifests, reports, logs and image assets under `$MI50_BUILDER_ROOT`. For
+this platform-base stage, OmniCortex is not built; `$OMNI_BUILD` is reserved
+for its own later build. `$CARBIDE_BUILD` is reserved for integration
+manifests and full Carbide image-composition outputs.
+
+With the retained Carbide source tree at the pinned integration revision,
+run from that repository root:
+
+```bash
+cd "$CARBIDE_SOURCE"
+MI50_BUILDER_ROOT="$MI50_BUILDER_ROOT" \\
+  bash image/build-platform-base.sh \\
+    --platform-source "$MI50_SOURCE" all --check-only
+
+MI50_BUILDER_ROOT="$MI50_BUILDER_ROOT" \\
+  bash image/build-platform-base.sh \\
+    --platform-source "$MI50_SOURCE" all --no-publish
+```
+
+Use `all` because deleting the previous builder directory also deleted the
+certified ROCm prefix and manifest; `image` mode cannot reuse that cache.
+The platform build creates an MI50 **platform base image** with the core
+ROCm/HIP runtime. It does not yet install Carbide's Go gateway, the pinned MX
+inference engine, or OmniCortex Studio. Consequently, it is not a complete
+Carbide release.
 
 The current Carbide integration branch pins
 `platform/mi50-arm` to `bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`, an immutable exact-head
