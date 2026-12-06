@@ -169,16 +169,34 @@ The ordered engineering plan and handoff are maintained in `docs/`.
 Carbide's thin platform-base adapter is
 [`image/build-platform-base.sh`](image/build-platform-base.sh), with its
 requirements and scope documented in [`image/README.md`](image/README.md).
-Once the reviewed local builder is present in the pinned MI50 platform
-submodule, run:
+When using the pinned MI50 submodule, initialize it and run:
 
 ```bash
-git submodule update --init --recursive
+git submodule update --init platform/mi50-arm
 sudo -v
 export MI50_BUILDER_ROOT=/path/to/large-volume/mi50-builder
 bash image/build-platform-base.sh all --check-only
 bash image/build-platform-base.sh all --no-publish
 ```
+
+For an existing separate MI50 source checkout, use that directory directly
+instead of cloning or initializing another copy:
+
+```bash
+MI50_SOURCE=/path/to/existing/mi50-arm
+export MI50_BUILDER_ROOT="$MI50_SOURCE/build"
+sudo -v
+bash image/build-platform-base.sh --platform-source "$MI50_SOURCE" all --check-only
+bash image/build-platform-base.sh --platform-source "$MI50_SOURCE" all --no-publish
+```
+
+The separate MI50 checkout must resolve to the exact gitlink SHA in the
+current Carbide HEAD. The MI50 repository already ignores its root
+`/build/` directory, so the builder, Armbian worktrees, ROCm cache, reports
+and image outputs can live inside that source repository without dirtying its
+tracked source tree. The directory still needs the full builder-space
+capacity. See [image/README.md](image/README.md) for the retained-source
+directory layout and the clean-checkout checks.
 
 This first builds the MI50/Resolute platform base, not the finished Carbide
 standalone product image. The gateway, separately pinned inference engine,
