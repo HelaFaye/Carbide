@@ -24,7 +24,7 @@ guidance:
 
 | Component | Pinned source | Revision | State |
 | --- | --- | --- | --- |
-| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `ed4fa7ee3a93e407b2991cbb9065237d8b430e73` | Image-builder fix for Armbian Docker .tmp on nodev storage; exact-head normal CI passed; cached ROCm prefix needs manifest refresh for this SHA; image assembly remains outstanding |
+| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `bb2bcf53f050b7adf52b3c5dbab5717b949ca95b` | Exact pinned-Armbian patch regression and normal/gfx906 CI passed; prior builder cache was deleted, so the next local run must rebuild the ROCm prefix and image |
 | OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; pin unchanged pending a stable release or integration need |
 
 Clone with submodules:
@@ -145,7 +145,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 - The OmniCortex PR #12 head passed its exact-head CI run
   [47003800221](https://github.com/HelaFaye/OmniCortex/actions/runs/47003800221).
   That is software/CPU integration evidence, not MI50/HIP qualification.
-- MI50 image-builder [PR #5](https://github.com/HelaFaye/mi50-arm/pull/5) remains open; its feature branch is pinned here at immutable commit `ed4fa7ee3a93e407b2991cbb9065237d8b430e73`. Exact-head normal CI [47690586532](https://github.com/HelaFaye/mi50-arm/actions/runs/47690586532) passed, including the new Armbian Docker temporary-mount regression checks, ARM64 Resolute customizer and Linux 6.18 AMDGPU TTM compile. The separate gfx906 compile lane [47690586187](https://github.com/HelaFaye/mi50-arm/actions/runs/47690586187) is still running; its physical-MI50 job is skipped. The existing ROCm 6.3.3 ARM64 prefix was certified under the preceding MI50 SHA and needs its exact-source manifest refreshed in ROCm mode before image mode. Image assembly and physical hardware qualification remain outstanding.
+- MI50 image-builder [PR #5](https://github.com/HelaFaye/mi50-arm/pull/5) remains open; the feature branch is pinned here at immutable commit `bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`. Exact-head normal CI [47693312068](https://github.com/HelaFaye/mi50-arm/actions/runs/47693312068) and gfx906 CI [47693312028](https://github.com/HelaFaye/mi50-arm/actions/runs/47693312028) passed their non-hardware jobs, including the exact pinned-Armbian patch application/reversal test, ARM64 Resolute customizer, Linux 6.18 AMDGPU TTM compile, gfx906 HSACO/bitsandbytes, and x86-64/AArch64 libdrm builds. The physical-MI50 job was skipped. The previous local builder root was deleted, including its certified ROCm prefix, so the next local run must use `all` to rebuild the prefix before image assembly. No image has yet been produced or hardware-qualified.
 - Carbide CI run [47023158723](https://github.com/HelaFaye/Carbide/actions/runs/47023158723)
   passed Go race tests, `go vet`, Studio linked-host credential tests, systemd
   provisioning tests, and the static ARM64 Linux gateway cross-build. This is
@@ -177,7 +177,7 @@ git submodule update --init --recursive
 sudo -v
 export MI50_BUILDER_ROOT=/path/to/large-volume/mi50-builder
 bash image/build-platform-base.sh all --check-only
-bash image/build-platform-base.sh all
+bash image/build-platform-base.sh all --no-publish
 ```
 
 This first builds the MI50/Resolute platform base, not the finished Carbide
