@@ -80,17 +80,32 @@ Carbide's Go gateway, the pinned MX inference engine, or OmniCortex Studio.
 Consequently, this is not a complete Carbide release.
 
 The current Carbide integration branch pins
-`platform/mi50-arm` to `59233334f4f34b291b4aec3fbd47120c4683b745`, an immutable exact-head revision of
+`platform/mi50-arm` to `ed4fa7ee3a93e407b2991cbb9065237d8b430e73`, an immutable exact-head revision of
 MI50 platform PR #5. Exact-head normal CI
-[47687290427](https://github.com/HelaFaye/mi50-arm/actions/runs/47687290427)
-passed, including the separate-git-dir worktree regression, ARM64 Resolute
-customizer and Linux 6.18 AMDGPU TTM compile. The local ROCm 6.3.3 ARM64 prefix
-was successfully built against the preceding MI50 source pin and passed its
-ELF closure/ABI audit and AArch64 HIP smoke compile. Its manifest still names
-that preceding commit, so run ROCm mode once more to refresh exact-source
-provenance for the current gitlink before image mode. No MI50 hardware lane is
-claimed. The PR remains open and unmerged; this gitlink records the reviewed
-commit without following the branch head.
+[47690586532](https://github.com/HelaFaye/mi50-arm/actions/runs/47690586532)
+passed, including the Armbian Docker `.tmp` mount compatibility checks,
+ARM64 Resolute customizer and Linux 6.18 AMDGPU TTM compile. The gfx906
+compile workflow
+[47690586187](https://github.com/HelaFaye/mi50-arm/actions/runs/47690586187)
+is still running; x86-64 and AArch64 libdrm compile jobs passed, while the
+gfx906 HSACO/bitsandbytes job is pending. The physical-MI50 job is skipped.
+
+The first image build stopped before kernel/rootfs compilation because the
+external ext4 filesystem and Docker data root are mounted `nodev,nosuid`.
+The new MI50 builder patch changes only Armbian's Linux `.tmp` Docker
+mountpoint to a host bind mount backed by a dedicated `dev,exec,nosuid`
+tmpfs. It checks the tmpfs options before launch and requires Armbian's
+in-container `.tmp` mount check to pass in the build log. The temporary
+mount and patch are cleaned up after compilation. The SSD and Docker
+data-root mount flags remain unchanged.
+
+The local ROCm 6.3.3 ARM64 prefix was successfully built and verified under
+the preceding MI50 source pin `59233334f4f34b291b4aec3fbd47120c4683b745`.
+Its manifest still names that preceding commit, so run ROCm mode once more
+to refresh exact-source provenance for the current gitlink before image mode.
+The cross-build input hash and Armbian framework ref are unchanged. No MI50
+hardware lane is claimed. The PR remains open and unmerged; this gitlink
+records the reviewed commit without following the branch head.
 
 Before image mode reuses a cached ROCm prefix, the MI50 builder validates the
 manifest's ROCm version, cross-build input hash, exact MI50 source commit and

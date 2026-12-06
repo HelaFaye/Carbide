@@ -19,7 +19,7 @@ git status --short
 
 Pinned source commits:
 
-- `platform/mi50-arm`: `59233334f4f34b291b4aec3fbd47120c4683b745` (reviewed builder feature commit; PR #5)
+- `platform/mi50-arm`: `ed4fa7ee3a93e407b2991cbb9065237d8b430e73` (reviewed Docker .tmp compatibility builder commit; PR #5)
 - `workbench/omnicortex`: `c310dbcb5194d4208024ae04e85b53da75ee555b`
 
 Do not advance gitlinks just to follow upstream branches. Read each
@@ -1857,10 +1857,11 @@ Avoid running image mode with the old prefix marker absent. Do not reset the
 original MI50 checkout or delete the persistent ROCm build cache.
 
 
-## 2026-12-06 — MI50 image build continuation
+## 2026-12-06 — MI50 image build continuation (previous pin snapshot)
 
-Current Carbide feature gitlink:
+At this handoff snapshot, the Carbide feature gitlink was
 `platform/mi50-arm` → `59233334f4f34b291b4aec3fbd47120c4683b745`.
+This snapshot is superseded by the latest update at the end of this file.
 MI50 PR #5 remains open/unmerged. This exact-head update fixes image-preparation
 source discovery for Git worktrees and passes normal CI
 [47687290427](https://github.com/HelaFaye/mi50-arm/actions/runs/47687290427),
@@ -1896,3 +1897,48 @@ preflight and image mode. Publication remains opt-in.
 Keep the certified ROCm cache, original MI50 checkout and external Armbian
 build checkout intact. Physical Orange Pi boot, MI50 PCIe/KFD, HIP parity and
 inference soak remain outstanding.
+
+
+## 2026-12-06 — Latest MI50 image-builder pin and next steps
+
+Current Carbide feature commit: `bf8007546f4c0f6a7b68f4456e2a101d450c15c0`.
+Current `platform/mi50-arm` gitlink:
+`ed4fa7ee3a93e407b2991cbb9065237d8b430e73`. MI50 PR #5 remains open and unmerged.
+
+Exact-head MI50 normal CI
+[47690586532](https://github.com/HelaFaye/mi50-arm/actions/runs/47690586532)
+passed its full main workflow, including the Armbian Docker `.tmp` regression
+fixture and in-container mount assertion, Resolute ARM64 customizer and
+Linux 6.18 AMDGPU TTM compile. The gfx906 workflow
+[47690586187](https://github.com/HelaFaye/mi50-arm/actions/runs/47690586187)
+has its x86-64 and AArch64 libdrm jobs green; gfx906 HSACO/bitsandbytes was
+still running at this update. The self-hosted physical-MI50 job is skipped.
+
+The local build's first Armbian container run failed before kernel/rootfs
+compilation because the external ext4 volume and Docker data root are mounted
+`nodev,nosuid`. The builder now uses a dedicated host tmpfs for Armbian's
+Linux `.tmp` bind mount with `dev,exec,nosuid`, verifies the mount options,
+and checks the in-container Armbian mount audit in the build log. It retains
+the original external filesystem and Docker mount flags.
+
+Next steps:
+1. Fetch and check out the Carbide feature commit and the exact MI50 gitlink
+   above in the two isolated local build checkouts. Keep the original
+   `$VOL/mi50-arm` checkout untouched.
+2. Run ROCm mode once more. The prefix manifest still records the previous
+   MI50 SHA; it must be refreshed to `ed4fa7ee3a93e407b2991cbb9065237d8b430e73` before image mode. Expected
+   values are `ROCM_VER=6.3.3`,
+   `PREFIX_INPUTS_SHA=b76f2aad31ac557cf3f009e01d8b550c945663edd139397c2bbc2a0cb649a95e`,
+   `MI50_REPO_SHA=ed4fa7ee3a93e407b2991cbb9065237d8b430e73`, and
+   `ARMBIAN_REF=db15c9ea657a9723dfb62d0c862d17a33987d12a`.
+3. Re-run image-mode preflight and then image mode with publication disabled.
+   Verify that the tmpfs mount passes both host and in-container checks before
+   accepting any kernel/rootfs work.
+4. Preserve physical Orange Pi boot, MI50 PCIe/KFD, HIP correctness, GPU
+   parity and inference soak as separate image-specific qualification gates.
+
+Carbide CI on this gitlink update is still running. The offline RKNPU regression
+job repeats the independent zero-length MEM_SYNC failures in cases 14–16
+(`ret=-22`); invalid-input cases 17–18 remain correctly rejected. RKNPU
+MODPOST and gateway/ARM64 cross-build checks remain separate from this MI50
+image task.

@@ -11,7 +11,7 @@ so their commit histories and component-specific instructions stay authoritative
 
 | Component | Gitlink revision | Current status |
 | --- | --- | --- |
-| `platform/mi50-arm` | `59233334f4f34b291b4aec3fbd47120c4683b745` | Exact builder pin from platform PR #5; exact-head normal CI passed; local ROCm prefix certified; Resolute image assembly outstanding |
+| `platform/mi50-arm` | `ed4fa7ee3a93e407b2991cbb9065237d8b430e73` | Armbian Docker .tmp tmpfs compatibility fix; exact-head main CI passed; gfx906 lane pending; cached ROCm prefix needs exact-source manifest refresh; image assembly outstanding |
 | `workbench/omnicortex` | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; CPU/x86 CI evidence only |
 
 A local recursive clone/submodule checkout has not yet been performed; the
@@ -1649,3 +1649,33 @@ worktrees through Git, passes the regression fixture and explicitly supplies
 `MI50_REPO` from the CI runner. The actual Armbian image has not yet been
 assembled; physical Orange Pi boot, PCIe/KFD, HIP runtime correctness and soak
 remain separate gates.
+
+
+## 2026-12-06 — Armbian Docker temporary-mount compatibility
+
+Advanced the Carbide MI50 gitlink to `ed4fa7ee3a93e407b2991cbb9065237d8b430e73`, keeping it as an immutable
+feature-branch commit while MI50 PR #5 remains open. Exact-head MI50 normal CI
+[47690586532](https://github.com/HelaFaye/mi50-arm/actions/runs/47690586532)
+passed, including the new Armbian `.tmp` mount fixture and in-container
+mount-check assertion, the Resolute ARM64 customizer and the Linux 6.18
+AMDGPU TTM object compile. The gfx906 compile workflow
+[47690586187](https://github.com/HelaFaye/mi50-arm/actions/runs/47690586187)
+is still running; x86-64 and AArch64 libdrm jobs passed, the HSACO/bitsandbytes
+job is in progress, and the physical-MI50 job is skipped.
+
+The first local image attempt stopped before kernel or rootfs compilation:
+the external ext4 volume and Docker data root have `nodev,nosuid` mount
+flags, which the pinned Armbian framework inherited for its anonymous
+`/armbian/.tmp` volume. The MI50 image builder now applies a one-line,
+version-checked Armbian patch in the isolated checkout, maps Linux `.tmp`
+from a dedicated host tmpfs mounted with `dev,exec,nosuid`, verifies its
+options, and requires Armbian's in-container mount check to pass. Cleanup
+unmounts the tmpfs and reverses the patch. The external filesystem and Docker
+data root are not remounted or weakened.
+
+The current persistent ROCm prefix and its manifest still name the previous
+MI50 commit `59233334f4f34b291b4aec3fbd47120c4683b745`. Refresh that exact
+source provenance in ROCm mode before image mode. The ROCm version, prefix
+input hash `b76f2aad31ac557cf3f009e01d8b550c945663edd139397c2bbc2a0cb649a95e`
+and Armbian ref `db15c9ea657a9723dfb62d0c862d17a33987d12a` remain unchanged.
+Image assembly and physical Orange Pi/MI50 qualification remain outstanding.

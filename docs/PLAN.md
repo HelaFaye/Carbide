@@ -1059,3 +1059,28 @@ synced locally, recertify the prefix against that exact commit, then resume
 image mode. Do not claim a complete Carbide image, Orange Pi boot, MI50
 PCIe/KFD, HIP correctness, model parity or inference soak until those gates
 actually pass.
+
+
+## 2026-12-06 — Armbian Docker temporary-mount compatibility
+
+The Carbide `platform/mi50-arm` gitlink advanced to
+`ed4fa7ee3a93e407b2991cbb9065237d8b430e73`, an immutable MI50 PR #5 feature commit. Exact-head normal MI50
+CI [47690586532](https://github.com/HelaFaye/mi50-arm/actions/runs/47690586532)
+passed its full main workflow, including the Docker `.tmp` regression
+fixture, Resolute ARM64 customizer and Linux 6.18 AMDGPU TTM compile. The
+gfx906 lane [47690586187](https://github.com/HelaFaye/mi50-arm/actions/runs/47690586187)
+was still running at this update; physical MI50 CI is skipped.
+
+The image build blocker was Armbian inheriting `nodev` from the external
+ext4 filesystem into its anonymous Docker `/armbian/.tmp` volume. The
+MI50 image builder now applies a version-checked patch only to the isolated
+Armbian checkout, replacing the Linux anonymous volume with a bind mount
+from a dedicated host tmpfs using `dev,exec,nosuid`. Both the host tmpfs
+options and Armbian's in-container mount check are required. Cleanup
+unmounts the tmpfs and reverses the Armbian patch; the external SSD and
+Docker data-root remain mounted with their original flags.
+
+The existing ROCm 6.3.3 prefix was built under MI50 commit
+`59233334f4f34b291b4aec3fbd47120c4683b745`. Its manifest must be
+recertified against `ed4fa7ee3a93e407b2991cbb9065237d8b430e73` before image mode. ROCm prefix inputs and the
+pinned Armbian ref are unchanged. No image has yet completed or passed audit.
