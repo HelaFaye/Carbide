@@ -1944,79 +1944,143 @@ MODPOST and gateway/ARM64 cross-build checks remain separate from this MI50
 image task.
 
 
-## 2026-12-06 — Fresh local MI50 platform-image build
+## 2026-12-06 — Build in the retained source repositories
 
-The maintainer removed the previous external build roots, including
-`$VOL/mi50-builder` and the separate Carbide image-build checkout, and kept
-the original source repositories at `$VOL/Carbide`, `$VOL/mi50-arm` and
-`$VOL/OmniCortex`, together with `$VOL/docker-root`. The old builder root
-contained the previously certified ROCm 6.3.3 ARM64 prefix and its manifest;
-treat that cache as deleted. Do not attempt image-only mode against this
-fresh workspace.
+Use the existing source directories. Do not clone a second Carbide checkout
+or a second MI50 checkout. The maintainer's retained paths are:
 
-Current immutable MI50 gitlink:
-`bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`. MI50 PR #5 remains open and
-unmerged. Exact-head normal MI50 CI
-[47693312068](https://github.com/HelaFaye/mi50-arm/actions/runs/47693312068)
-passed the source-pinned Armbian patch application/reversal test, native
-ARM64 Resolute customizer and Linux v6.18 ARM64 AMDGPU TTM object compile.
-The separate gfx906 compile run
-[47693312028](https://github.com/HelaFaye/mi50-arm/actions/runs/47693312028)
-also passed gfx906 HSACO/bitsandbytes and x86-64/AArch64 libdrm compiles.
-Physical MI50 CI is skipped.
+- Carbide: `$VOL/Carbide`
+- MI50 platform: `$VOL/mi50-arm`
+- OmniCortex: `$VOL/OmniCortex`
+- external Docker/containerd root: `$VOL/docker-root`
 
-### Fresh build sequence
+Each source project gets its own ignored `build/` subdirectory. The MI50
+runner already ignores the repository-root `/build/` path, so the runner's
+clean-checkout guard permits `MI50_BUILDER_ROOT="$VOL/mi50-arm/build"`.
+OmniCortex also ignores `/build/`. Carbide has no root `.gitignore` at this
+revision, so exclude only its local build directory through that clone's
+`.git/info/exclude`; do not add generated artifacts to the tracked tree.
 
-Use a new Carbide integration checkout so the retained source repositories
-are not modified:
+The current pinned revisions expected by the remote Carbide feature branch
+are:
+- Carbide feature branch head: `20e2e8de5b3ca1756444cdc9b4b17d28bd2c9bac`
+  (the branch head may advance when the handoff is edited)
+- MI50 gitlink: `bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`
+- OmniCortex gitlink: `c310dbcb5194d4208024ae04e85b53da75ee555b`
+
+The MI50 platform builder and its Armbian/ROCm working trees live under
+`$VOL/mi50-arm/build`. `$VOL/Carbide/build` is reserved for integration
+manifests/logs and later Carbide composition outputs. `$VOL/OmniCortex/build`
+is reserved for OmniCortex's own build outputs; OmniCortex is not needed for
+the current MI50 platform-base build and must not be rebuilt as an incidental
+step.
+
+### 1. Inspect the retained checkouts before changing any refs
 
 ```bash
 VOL=/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7
-CARBIDE_BUILD="$VOL/Carbide-mi50-image-build"
-MI50_BUILDER_ROOT="$VOL/mi50-builder"
+CARBIDE_SOURCE="$VOL/Carbide"
+MI50_SOURCE="$VOL/mi50-arm"
+OMNI_SOURCE="$VOL/OmniCortex"
 
-git clone --branch feat/arm64-platform-image-build \
-  https://github.com/HelaFaye/Carbide.git "$CARBIDE_BUILD"
-git -C "$CARBIDE_BUILD" submodule update --init platform/mi50-arm
-git -C "$CARBIDE_BUILD" rev-parse HEAD
-git -C "$CARBIDE_BUILD" rev-parse HEAD:platform/mi50-arm
-git -C "$CARBIDE_BUILD" submodule status
-git -C "$CARBIDE_BUILD" status --short
+for REPO in "$CARBIDE_SOURCE" "$MI50_SOURCE" "$OMNI_SOURCE"; do
+  printf '\\n===== %s =====\\n' "$REPO"
+  git -C "$REPO" rev-parse --show-toplevel
+  git -C "$REPO" branch --show-current
+  git -C "$REPO" rev-parse HEAD
+  git -C "$REPO" status --short
+done
 
-docker info --format '{{.DockerRootDir}}'
-df -h "$VOL" "$VOL/docker-root"
-findmnt -T "$VOL"
-findmnt -T "$VOL/docker-root"
-free -h
-sudo -v
+printf '\\n===== Carbide MI50 gitlink =====\\n'
+git -C "$CARBIDE_SOURCE" ls-tree HEAD -- platform/mi50-arm
 
-MI50_BUILDER_ROOT="$MI50_BUILDER_ROOT" \
-  bash "$CARBIDE_BUILD/image/build-platform-base.sh" all --check-only
+printf '\\n===== Existing build ignore rules =====\\n'
+git -C "$MI50_SOURCE" check-ignore -v build
+git -C "$OMNI_SOURCE" check-ignore -v build
+git -C "$CARBIDE_SOURCE" check-ignore -v build
 ```
 
-Proceed only if the new checkout is clean, the MI50 gitlink resolves to the
-exact revision above, Docker's actual data root is known, the builder
-filesystem has at least 120 GiB free, a separate Docker filesystem has at
-least 50 GiB free, the host has at least 24 GiB RAM, and the full preflight
-passes. The retained `$VOL/docker-root` is not assumed to be the active
-Docker root merely because it exists; `docker info` must confirm that.
-Do not run Docker prune commands or delete the retained container storage.
+Do not switch, reset, stash, or overwrite a checkout with uncommitted changes.
+Fetch the feature refs only after inspecting the local status. The local Carbide
+HEAD must contain the MI50 gitlink above, and the separate MI50 source checkout
+must be exactly at that SHA before invoking the adapter. The adapter verifies
+this relationship and will fail closed otherwise.
 
-Then run the full prefix-plus-image path with publication disabled:
+### 2. Prepare only local build directories
+
+After confirming all retained repositories are clean and at the intended refs:
 
 ```bash
-MI50_BUILDER_ROOT="$MI50_BUILDER_ROOT" \
-  bash "$CARBIDE_BUILD/image/build-platform-base.sh" all --no-publish
+CARBIDE_EXCLUDE=$(git -C "$CARBIDE_SOURCE" rev-parse --git-path info/exclude)
+grep -qxF '/build/' "$CARBIDE_EXCLUDE" || printf '/build/\\n' >> "$CARBIDE_EXCLUDE"
+
+mkdir -p "$CARBIDE_SOURCE/build"
+mkdir -p "$MI50_SOURCE/build"
+mkdir -p "$OMNI_SOURCE/build"
+
+MI50_BUILDER_ROOT="$MI50_SOURCE/build"
 ```
 
-This rebuilds the ROCm 6.3.3 ARM64 prefix from the pinned sources, then builds
-and audits the MI50/Resolute platform base. It does not produce the complete
-standalone Carbide product image, which still needs the gateway, selected
-engine, OmniCortex Studio/workbench and worker integration packaged and
-audited. Keep output and provenance under the fresh `$MI50_BUILDER_ROOT`;
-publication is a separate opt-in action.
+The `/build/` rule in MI50's tracked `.gitignore` prevents its generated
+Armbian/ROCm trees from tripping the runner's clean-source check. The local
+Carbide exclude keeps integration staging artifacts out of `git status`;
+OmniCortex's own `.gitignore` already excludes its build directory. No
+project source files or Git history are deleted by this layout.
 
-The exact Armbian patch fix is verified in CI; the fresh local build has not
-yet been run. Orange Pi boot, MI50 PCIe/KFD, HIP correctness, GPU parity and
-inference soak remain separate qualification gates tied to the final image
-SHA-256.
+### 3. Verify actual Docker storage and preflight
+
+```bash
+DOCKER_ROOT=$(docker info --format '{{.DockerRootDir}}')
+printf 'Docker data root: %s\\n' "$DOCKER_ROOT"
+
+df -h "$VOL" "$DOCKER_ROOT"
+findmnt -T "$VOL"
+findmnt -T "$DOCKER_ROOT"
+free -h
+sudo -v
+```
+
+Do not assume `$VOL/docker-root` is the active Docker data root; `docker info`
+is authoritative. The builder filesystem needs at least 120 GiB free, a
+separate Docker filesystem at least 50 GiB free, and the host at least 24 GiB
+RAM. Do not prune Docker/containerd data.
+
+Run the adapter from the retained Carbide source root, explicitly selecting
+the retained MI50 repository and its own build directory:
+
+```bash
+cd "$CARBIDE_SOURCE"
+MI50_BUILDER_ROOT="$MI50_SOURCE/build" \\
+  bash image/build-platform-base.sh \\
+    --platform-source "$MI50_SOURCE" all --check-only
+```
+
+Proceed only when Carbide's HEAD gitlink and MI50's HEAD match exactly, both
+source repositories are clean (the ignored build directory is exempt), and
+the full preflight passes.
+
+### 4. Run the full platform-base build in MI50/build
+
+```bash
+cd "$CARBIDE_SOURCE"
+MI50_BUILDER_ROOT="$MI50_SOURCE/build" \\
+  bash image/build-platform-base.sh \\
+    --platform-source "$MI50_SOURCE" all --no-publish
+```
+
+Because the previous builder root was deleted, `all` is mandatory: it
+rebuilds the ROCm 6.3.3 ARM64 prefix and then assembles and audits the
+MI50/Resolute platform base. Do not use `image` mode. Publication remains
+disabled.
+
+The output, source caches, Armbian working trees, provenance manifest and
+image report remain under `$VOL/mi50-arm/build`. Keep the finished platform
+image there until its checksums and audit report have been reviewed. The full
+standalone Carbide image is a later composition stage; OmniCortex has its own
+build directory but is not part of this platform-base build.
+
+Exact pinned-Armbian patch verification, normal MI50 CI, ARM64 kernel-object
+compilation, Resolute customizer and gfx906 compile checks passed on MI50
+commit `bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`. No local rebuild, image
+assembly, image audit or physical Orange Pi/MI50 qualification has yet
+occurred. The self-hosted physical-MI50 CI job was skipped.
