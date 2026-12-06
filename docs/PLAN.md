@@ -1041,9 +1041,11 @@ test passes in exact-head normal CI
 along with the Resolute customizer and ARM64 Linux 6.18 AMDGPU TTM compile.
 MI50 PR #5 remains open and unmerged.
 
-The local ROCm 6.3.3 ARM64 prefix is now fully cross-built and certified:
-the manifest binds the pinned MI50 source commit, build-script/patch input
-hash and Armbian framework ref. Verification audited 99 installed ELF
+The local ROCm 6.3.3 ARM64 prefix was fully cross-built and verified under
+the preceding MI50 commit `2e85fe5a153a0744a468bc2de1173d66bc8147a5`. Its
+manifest still records that earlier MI50 SHA; run ROCm mode once more after
+syncing the new gitlink to refresh the exact-source provenance. The
+build-script/patch input hash and Armbian framework ref remain unchanged. Verification audited 99 installed ELF
 objects, 110 objects including dependencies, an AArch64 HIP smoke binary,
 Noble ABI ceilings and QEMU loader startup. QEMU's inability to emulate the
 KFD version ioctl is explicitly distinguished from a loader failure; this

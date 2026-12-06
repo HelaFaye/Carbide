@@ -1870,7 +1870,10 @@ ARM64 AMDGPU TTM compile. Gfx906 compile workflow
 was still running at the time of this handoff. Its self-hosted MI50 job is
 skipped.
 
-The local ROCm prefix is now certified. Its manifest must continue to match:
+The local ROCm prefix was successfully built and verified under the previous
+MI50 commit. The existing manifest still records that older SHA; rerun ROCm
+mode to refresh exact-source provenance for the current gitlink. Expected
+manifest values after that recertification:
 - `ROCM_VER=6.3.3`
 - `PREFIX_INPUTS_SHA=b76f2aad31ac557cf3f009e01d8b550c945663edd139397c2bbc2a0cb649a95e`
 - `MI50_REPO_SHA=59233334f4f34b291b4aec3fbd47120c4683b745`
@@ -1879,9 +1882,8 @@ The local ROCm prefix is now certified. Its manifest must continue to match:
 The actual local prefix manifest was created at the previous MI50 source
 revision `2e85fe5a153a0744a468bc2de1173d66bc8147a5`. Because image mode checks
 the exact source commit, it must be recertified with ROCm mode after syncing
-the new platform source revision. The build implementation itself is
-unchanged by the worktree fix, but the runner intentionally refuses stale
-source provenance.
+the new platform source revision. The cross-build script and patch inputs did
+not change, but the runner intentionally refuses stale source provenance.
 
 The latest image-mode preflight passed with 126 GiB free on the builder
 filesystem, 126 GiB free on Docker storage and 30 GiB RAM. The first image

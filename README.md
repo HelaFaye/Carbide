@@ -24,7 +24,7 @@ guidance:
 
 | Component | Pinned source | Revision | State |
 | --- | --- | --- | --- |
-| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `59233334f4f34b291b4aec3fbd47120c4683b745` | Exact-head normal CI passed; local ROCm 6.3.3 ARM64 prefix is certified; Resolute image assembly remains outstanding |
+| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `59233334f4f34b291b4aec3fbd47120c4683b745` | Exact-head normal CI passed; local ROCm prefix built under prior pin and needs manifest refresh for this SHA; image assembly remains outstanding |
 | OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; pin unchanged pending a stable release or integration need |
 
 Clone with submodules:
@@ -145,7 +145,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 - The OmniCortex PR #12 head passed its exact-head CI run
   [47003800221](https://github.com/HelaFaye/OmniCortex/actions/runs/47003800221).
   That is software/CPU integration evidence, not MI50/HIP qualification.
-- MI50 image-builder [PR #5](https://github.com/HelaFaye/mi50-arm/pull/5) remains open; its feature branch is pinned here at immutable commit `59233334f4f34b291b4aec3fbd47120c4683b745`. Exact-head normal CI [47687290427](https://github.com/HelaFaye/mi50-arm/actions/runs/47687290427) passed, including a separate-git-dir worktree regression, the Resolute customizer and Linux 6.18 AMDGPU TTM compile. The local ROCm 6.3.3 ARM64 prefix is now provenance-certified. Image assembly and physical hardware qualification remain outstanding; the self-hosted MI50 job is not claimed as tested.
+- MI50 image-builder [PR #5](https://github.com/HelaFaye/mi50-arm/pull/5) remains open; its feature branch is pinned here at immutable commit `59233334f4f34b291b4aec3fbd47120c4683b745`. Exact-head normal CI [47687290427](https://github.com/HelaFaye/mi50-arm/actions/runs/47687290427) passed, including a separate-git-dir worktree regression, the Resolute customizer and Linux 6.18 AMDGPU TTM compile. The local ROCm 6.3.3 ARM64 prefix was successfully built and verified under the preceding MI50 SHA; its manifest must be refreshed in ROCm mode for the new exact gitlink before image mode. Image assembly and physical hardware qualification remain outstanding; the self-hosted MI50 job is not claimed as tested.
 - Carbide CI run [47023158723](https://github.com/HelaFaye/Carbide/actions/runs/47023158723)
   passed Go race tests, `go vet`, Studio linked-host credential tests, systemd
   provisioning tests, and the static ARM64 Linux gateway cross-build. This is

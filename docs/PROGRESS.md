@@ -1625,10 +1625,13 @@ customizer and Linux 6.18 AMDGPU TTM compile. The separate gfx906 compile run
 was still in progress at this documentation update; the physical-MI50 job is
 skipped.
 
-The local ROCm 6.3.3 ARM64 prefix completed successfully. Its provenance
-manifest records the exact MI50 commit, cross-build input SHA
-`b76f2aad31ac557cf3f009e01d8b550c945663edd139397c2bbc2a0cb649a95e`, and
-Armbian commit `db15c9ea657a9723dfb62d0c862d17a33987d12a`. The audit checked
+The local ROCm 6.3.3 ARM64 prefix completed successfully under the preceding
+MI50 commit `2e85fe5a153a0744a468bc2de1173d66bc8147a5`. Its existing manifest
+therefore records that older source SHA, while the cross-build input SHA
+`b76f2aad31ac557cf3f009e01d8b550c945663edd139397c2bbc2a0cb649a95e` and Armbian
+commit `db15c9ea657a9723dfb62d0c862d17a33987d12a` remain unchanged. Run ROCm
+mode again to recertify the cached prefix against the new gitlink before image
+mode. The audit checked
 99 installed ELF objects and 110 total objects including resolved
 dependencies; the HIP smoke executable linked as AArch64 and passed the same
 dependency/ABI audit. QEMU rocminfo reached KFD initialization; its expected

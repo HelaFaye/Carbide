@@ -85,8 +85,10 @@ MI50 platform PR #5. Exact-head normal CI
 [47687290427](https://github.com/HelaFaye/mi50-arm/actions/runs/47687290427)
 passed, including the separate-git-dir worktree regression, ARM64 Resolute
 customizer and Linux 6.18 AMDGPU TTM compile. The local ROCm 6.3.3 ARM64 prefix
-is now certified with its source and toolchain provenance manifest, ELF
-closure/ABI audit and AArch64 HIP smoke compile. No MI50 hardware lane is
+was successfully built against the preceding MI50 source pin and passed its
+ELF closure/ABI audit and AArch64 HIP smoke compile. Its manifest still names
+that preceding commit, so run ROCm mode once more to refresh exact-source
+provenance for the current gitlink before image mode. No MI50 hardware lane is
 claimed. The PR remains open and unmerged; this gitlink records the reviewed
 commit without following the branch head.
 
