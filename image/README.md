@@ -37,7 +37,7 @@ The default source is the pinned `platform/mi50-arm` submodule:
 ```bash
 git submodule update --init platform/mi50-arm
 bash image/build-platform-base.sh all --check-only
-bash image/build-platform-base.sh all
+bash image/build-platform-base.sh all --no-publish
 ```
 
 A separate local checkout can be selected without initializing that submodule.
@@ -80,32 +80,34 @@ Carbide's Go gateway, the pinned MX inference engine, or OmniCortex Studio.
 Consequently, this is not a complete Carbide release.
 
 The current Carbide integration branch pins
-`platform/mi50-arm` to `ed4fa7ee3a93e407b2991cbb9065237d8b430e73`, an immutable exact-head revision of
-MI50 platform PR #5. Exact-head normal CI
-[47690586532](https://github.com/HelaFaye/mi50-arm/actions/runs/47690586532)
-passed, including the Armbian Docker `.tmp` mount compatibility checks,
-ARM64 Resolute customizer and Linux 6.18 AMDGPU TTM compile. The gfx906
+`platform/mi50-arm` to `bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`, an immutable exact-head
+revision of MI50 platform PR #5. Exact-head normal CI
+[47693312068](https://github.com/HelaFaye/mi50-arm/actions/runs/47693312068)
+passed the pinned-Armbian patch application/reversal test, ARM64 Resolute
+customizer and Linux v6.18 AMDGPU TTM object compile. The separate gfx906
 compile workflow
-[47690586187](https://github.com/HelaFaye/mi50-arm/actions/runs/47690586187)
-is still running; x86-64 and AArch64 libdrm compile jobs passed, while the
-gfx906 HSACO/bitsandbytes job is pending. The physical-MI50 job is skipped.
+[47693312028](https://github.com/HelaFaye/mi50-arm/actions/runs/47693312028)
+also passed gfx906 HSACO/bitsandbytes and x86-64/AArch64 libdrm builds. The
+physical-MI50 job is skipped.
 
-The first image build stopped before kernel/rootfs compilation because the
-external ext4 filesystem and Docker data root are mounted `nodev,nosuid`.
-The new MI50 builder patch changes only Armbian's Linux `.tmp` Docker
-mountpoint to a host bind mount backed by a dedicated `dev,exec,nosuid`
-tmpfs. It checks the tmpfs options before launch and requires Armbian's
-in-container `.tmp` mount check to pass in the build log. The temporary
-mount and patch are cleaned up after compilation. The SSD and Docker
-data-root mount flags remain unchanged.
+The prior local image attempt stopped before Armbian kernel/rootfs compilation
+because the contextual patch failed against the exact pinned
+`mountpoints.sh` source; the previous synthetic fixture had not caught it.
+The corrected regression downloads the real file at
+`db15c9ea657a9723dfb62d0c862d17a33987d12a`, requires the complete removed
+line to occur exactly once, and verifies application, one-line-only change
+and reverse application. The builder uses the resulting zero-context patch
+with `git apply --unidiff-zero`. Armbian's Linux `.tmp` is a bind mount
+backed by a host tmpfs with `dev,exec,nosuid`; external filesystem and
+Docker data-root mount flags are not changed.
 
-The local ROCm 6.3.3 ARM64 prefix was successfully built and verified under
-the preceding MI50 source pin `59233334f4f34b291b4aec3fbd47120c4683b745`.
-Its manifest still names that preceding commit, so run ROCm mode once more
-to refresh exact-source provenance for the current gitlink before image mode.
-The cross-build input hash and Armbian framework ref are unchanged. No MI50
-hardware lane is claimed. The PR remains open and unmerged; this gitlink
-records the reviewed commit without following the branch head.
+The maintainer has deleted the previous external builder root, including the
+certified ROCm 6.3.3 ARM64 prefix and provenance manifest. The next local build
+must use `all` to rebuild the prefix before image assembly; `image` mode
+cannot reuse the deleted cache. No image was produced by the previous attempt.
+This platform base remains distinct from the complete Carbide product image.
+Physical Orange Pi boot, MI50 PCIe/KFD, HIP correctness, parity and inference
+soak remain separate qualification gates. PR #5 remains open and unmerged.
 
 Before image mode reuses a cached ROCm prefix, the MI50 builder validates the
 manifest's ROCm version, cross-build input hash, exact MI50 source commit and
