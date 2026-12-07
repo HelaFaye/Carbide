@@ -25,11 +25,10 @@ component plans remain in their submodules and are not copied here.
    while the platform default branch is at
    `52a37357d840fc19b8a9145d1bcde96322a4c88a`. Do not pin the PR branch until
    its base/conflicts and exact-head CI are resolved.
-2. Review OmniCortex PR #12. Its head
-   `c310dbcb5194d4208024ae04e85b53da75ee555b` has exact-head CI run
-   `47003800221` successful. The PR remains open; the integration currently
-   pins that tested head deliberately. Reconcile the pin after the PR merges
-   or is revised.
+2. OmniCortex pin: done 2026-12-07. PR #12 merged in a revised form, and the old pin
+   `c310dbcb5194d4208024ae04e85b53da75ee555b` is no longer on any branch. The gitlink now points at OmniCortex `main`
+   `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829`, which contains PR #12 and PR #38's OpenAI-compatible endpoint links
+   (see `docs/PROGRESS.md`).
 3. Lock the Armbian framework, target release, kernel version, U-Boot source,
    ROCm build, Mesa, mx-llama.cpp, and Python requirements. Do not leave
    floating `latest` versions in a release manifest.

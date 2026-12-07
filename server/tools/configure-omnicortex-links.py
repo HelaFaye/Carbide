@@ -82,6 +82,9 @@ def write_links(token_file: Path, output: Path) -> None:
             "url": GATEWAY_URL,
             "token": token,
             "fingerprint": "",
+            # An OpenAI-compatible inference endpoint, not a linked OmniCortex Studio: OmniCortex then uses it
+            # for inference only and never sends it Studio administration requests.
+            "kind": "openai",
         }]
     }
     encoded = (json.dumps(payload, separators=(",", ":"), ensure_ascii=True) + "\n").encode("ascii")

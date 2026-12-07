@@ -1,6 +1,6 @@
 # Engineering handoff
 
-Updated: 2026-12-02
+Updated: 2026-12-07
 
 ## Repository and source pins
 
@@ -20,7 +20,8 @@ git status --short
 Pinned source commits:
 
 - `platform/mi50-arm`: `52a37357d840fc19b8a9145d1bcde96322a4c88a`
-- `workbench/omnicortex`: `c310dbcb5194d4208024ae04e85b53da75ee555b`
+- `workbench/omnicortex`: `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829` (OmniCortex `main`, 2026-12-07; the previous
+  pin `c310dbc` is on no OmniCortex branch)
 
 Do not advance gitlinks just to follow upstream branches. Read each
 submodule's `AGENTS.md` and its plan/progress/handoff before editing.
@@ -114,8 +115,9 @@ print or persist its bearer token outside that generated file.
    and hashes, prompt/completion limits, queue/timeout policy and lifecycle
    readiness tests.
 6. Build the OmniCortex core/no-PyTorch ARM64 environment with exact version
-   and hash pins. Confirm all Studio CLI options against the pinned source,
-   then test its service sandbox and linked-host API call.
+   and hash pins, then test the Studio service sandbox. On x86, against the 2026-12-07 pin, the Studio CLI
+   options and the `kind: "openai"` linked-host call were checked with a fake gateway (`docs/PROGRESS.md`).
+   Repeat that call against the real gateway and engine.
 7. Port reviewed MI50 image-builder logic into Carbide's `image/` subtree;
    do not merge MI50 PR #3 blindly while it is non-mergeable.
 8. Add reproducible image assembly, target-rootfs dependency/service audits,
