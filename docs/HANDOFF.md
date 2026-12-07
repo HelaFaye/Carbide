@@ -2205,3 +2205,39 @@ MI50 source 04a4c8037ee127054a9d2383a6b7547640589d16 tracks this file at armbian
    This reuses the verified ROCm prefix and builds/audits the platform base. If the marker is missing or stale, stop and report the exact mismatch; do not switch to all or rocm without review.
 
 7. Retain the raw image, compressed image, checksums, manifest, Armbian log, and rootfs audit. Keep physical Orange Pi boot, MI50 PCIe/KFD, HIP parity and inference soak as independent qualification gates.
+
+## 2026-12-07 — Current handoff: patch-only runner available
+
+This section supersedes the earlier recovery steps that called for manually constructing the Armbian tmpfs workaround. The pinned MI50 builder now provides `patch` mode and Carbide's adapter forwards it.
+
+Current Carbide base before this handoff update: `7d74003966b6dc95623c8b96f07f8aafcf43a899`. The MI50 gitlink is being advanced to `4b977d56ee1b7a2a322f1091d062e349a4f9678a`; OmniCortex remains pinned at `c310dbcb5194d4208024ae04e85b53da75ee555b`. MI50 PR #5 remains open/unmerged.
+
+MI50 standard CI [47791817058](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817058) passed all checks: ShellCheck, source/policy tests including the new patch-mode guard tests, Armbian temp-mount regression, ARM64 Resolute customizer, and Linux 6.18 ARM64 TTM compile. Gfx906 compile workflow [47791817066](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817066) was still running at this note; x86-64/AArch64 libdrm jobs passed. The physical MI50 job was skipped.
+
+### Run patch-only validation
+
+After verifying `git status --short` in the retained Carbide and MI50 repositories, fetch/fast-forward the existing MI50 checkout and Carbide feature branch. Confirm the separate MI50 HEAD equals the new Carbide `platform/mi50-arm` gitlink; do not clone replacement repositories or overwrite local work. Then, from the Carbide repo root:
+
+```bash
+VOL=/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7
+sudo -v
+MI50_BUILDER_ROOT="$VOL/mi50-arm/build" \\
+  bash image/build-platform-base.sh \\
+    --platform-source "$VOL/mi50-arm" patch
+```
+
+This is a true patch-only run. It updates the dedicated Armbian framework worktrees at the pinned Armbian commit, installs the tracked `userpatches/config/sources/families/rockchip-rk3588.conf` override, applies the version-checked `.tmp` bind-mount patch to the isolated Armbian checkout, and uses a host tmpfs with `dev,exec,nosuid`. It runs Armbian `kernel-patch` only. It does not rebuild/inspect the ROCm prefix, compile the kernel, create rootfs, or assemble an image. It preserves the existing zero-byte CAN override and other untracked userpatches; tracked modifications in the Armbian worktrees or a conflicting family file cause a fail-closed stop.
+
+Accept the result only if the log proves the correct family override was sourced, `KERNELBRANCH=commit:18432203ad73e7a43af5a25973d8c8f0746a8121`, the empty CAN override was skipped, `general-can-4`, `general-can-5`, and `general-can-6` remain in the patch series, and there are no patch failures. The runner also checks its in-container `.tmp` mount condition.
+
+### Then reuse the ROCm prefix
+
+Do not use `all` or `rocm` for this continuation. After patch validation, inspect `$VOL/mi50-arm/build/ArmbianOPi5P/build/cache/mi50-arm64-cross/.mi50-ci-prefix-manifest`. Require `ROCM_VER=6.3.3`, the exact `PREFIX_INPUTS_SHA` for the current cross-build inputs, and `ARMBIAN_REF=db15c9ea657a9723dfb62d0c862d17a33987d12a`. Its `MI50_REPO_SHA` must be a valid full SHA and remains the original prefix provenance; it need not equal the newer image-builder commit. If valid, run:
+
+```bash
+MI50_BUILDER_ROOT="$VOL/mi50-arm/build" \\
+  bash image/build-platform-base.sh \\
+    --platform-source "$VOL/mi50-arm" image --no-publish
+```
+
+If the prefix manifest is absent or mismatched, stop and report the precise mismatch before considering any ROCm rebuild. Preserve raw/compressed image outputs, checksums, manifest, Armbian logs and rootfs audit. Physical Orange Pi boot, MI50 PCIe/KFD, HIP correctness/parity and inference soak remain separate qualification gates.

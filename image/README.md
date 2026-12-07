@@ -118,23 +118,26 @@ MI50_BUILDER_ROOT="$MI50_BUILDER_ROOT" \\
     --platform-source "$MI50_SOURCE" all --no-publish
 ```
 
-Use `all` because deleting the previous builder directory also deleted the
-certified ROCm prefix and manifest; `image` mode cannot reuse that cache.
+For the current continuation, preserve the already verified ROCm prefix.
+Run `patch` mode first. Then inspect the existing prefix manifest and use
+`image` mode only when ROCm version, `PREFIX_INPUTS_SHA`, and Armbian ref
+match. Do not use `all` or `rocm` merely to get past a missing or mismatched
+manifest; report the exact provenance failure before considering a rebuild.
 The platform build creates an MI50 **platform base image** with the core
 ROCm/HIP runtime. It does not yet install Carbide's Go gateway, the pinned MX
 inference engine, or OmniCortex Studio. Consequently, it is not a complete
 Carbide release.
 
 The current Carbide integration branch pins
-`platform/mi50-arm` to `bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`, an immutable exact-head
-revision of MI50 platform PR #5. Exact-head normal CI
-[47693312068](https://github.com/HelaFaye/mi50-arm/actions/runs/47693312068)
-passed the pinned-Armbian patch application/reversal test, ARM64 Resolute
-customizer and Linux v6.18 AMDGPU TTM object compile. The separate gfx906
-compile workflow
-[47693312028](https://github.com/HelaFaye/mi50-arm/actions/runs/47693312028)
-also passed gfx906 HSACO/bitsandbytes and x86-64/AArch64 libdrm builds. The
-physical-MI50 job is skipped.
+`platform/mi50-arm` to `4b977d56ee1b7a2a322f1091d062e349a4f9678a`, an immutable exact-head
+revision of MI50 platform PR #5. Exact-head standard CI
+[47791817058](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817058)
+passed ShellCheck, the patch-mode policy tests, image preparation regression,
+ARM64 Resolute customizer and Linux v6.18 AMDGPU TTM object compile. The
+separate gfx906 compile workflow
+[47791817066](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817066)
+was still running at this documentation update; x86-64/AArch64 libdrm jobs
+passed and the physical-MI50 job was skipped.
 
 The prior local image attempt stopped before Armbian kernel/rootfs compilation
 because the contextual patch failed against the exact pinned

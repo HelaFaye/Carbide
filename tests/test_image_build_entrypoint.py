@@ -118,6 +118,25 @@ class ImageEntrypointTests(unittest.TestCase):
                 ["image", "--check-only"],
             )
 
+    def test_forwards_patch_only_validation_mode_from_exact_pin(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            temp = Path(tmp)
+            root = temp / "carbide"
+            platform_source = temp / "platform-source"
+            init_repo(root)
+            init_repo(platform_source, include_builder=True)
+            add_platform_submodule(root, platform_source)
+            adapter = install_adapter(root)
+
+            result_file = temp / "args.txt"
+            env = os.environ.copy()
+            env["CARBIDE_TEST_ARGS"] = str(result_file)
+            run([
+                "bash", str(adapter), "--platform-source", str(platform_source),
+                "patch",
+            ], cwd=root, env=env)
+            self.assertEqual(result_file.read_text().splitlines(), ["patch"])
+
     def test_rejects_external_checkout_that_does_not_match_gitlink(self):
         with tempfile.TemporaryDirectory() as tmp:
             temp = Path(tmp)

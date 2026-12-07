@@ -1821,3 +1821,16 @@ manifest's MI50_REPO_SHA must be a valid full commit and is preserved as
 the original source provenance; it need not equal the current image-builder
 source commit. Do not choose `all` or `rocm` merely to get past a stale or
 missing manifest without first reporting that mismatch.
+
+
+## 2026-12-07 — Dedicated patch-only Armbian validation
+
+MI50 image-builder commit `a032e311951ba13aa4c9249d63cc054ef2106a44` introduced a dedicated `patch` mode; follow-up commits `6e40661b7d17d8a06ffdab2e3d8e0d564f900a5e` and `4b977d56ee1b7a2a322f1091d062e349a4f9678a` made its log guards ShellCheck-clean and preserved executable mode `100755` on both shell entry points.
+
+The patch mode reuses the exact checked Armbian `.tmp` compatibility patch and `dev,exec,nosuid` host tmpfs path used by image assembly, stages the tracked `rockchip-rk3588.conf` override without overwriting a conflict, and invokes only `kernel-patch`. It verifies the commit pin, the empty CAN override skip, the three remaining CAN patches, and no patch failures. It exits before ROCm-prefix provenance checks and does not build a kernel or image.
+
+Carbide's adapter usage and regression test now cover forwarding `patch` through the exact MI50 gitlink. The retained workspace command is `sudo -v` followed by `MI50_BUILDER_ROOT="$VOL/mi50-arm/build" bash image/build-platform-base.sh --platform-source "$VOL/mi50-arm" patch` from the Carbide repository root.
+
+Exact-head MI50 standard CI [47791817058](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817058) passed ShellCheck, patch-mode policy checks, image-preparation tests, the native ARM64 Resolute customizer and Linux 6.18 ARM64 TTM compile. The gfx906 workflow [47791817066](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817066) was still in progress at this update; x86-64 and AArch64 libdrm jobs passed. Physical-MI50 runtime remained skipped.
+
+The next local action is patch-only validation through the Carbide adapter. Do not rebuild the already verified ROCm prefix. After the Armbian patch stack passes, inspect the existing prefix manifest and run `image --no-publish` only if `ROCM_VER`, `PREFIX_INPUTS_SHA`, and `ARMBIAN_REF` match.

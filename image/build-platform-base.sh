@@ -10,7 +10,7 @@ fail() {
 
 usage() {
   cat <<'USAGE'
-Usage: bash image/build-platform-base.sh [--platform-source DIR] [all|rocm|image] [builder options...]
+Usage: bash image/build-platform-base.sh [--platform-source DIR] [all|rocm|image|patch] [builder options...]
 
 Select the platform source with either:
   --platform-source DIR       Use a separate local MI50 checkout for this run.
