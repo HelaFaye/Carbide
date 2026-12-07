@@ -36,6 +36,8 @@ class ConfigureLinksTests(unittest.TestCase):
         self.assertEqual(link["url"], "http://127.0.0.1:7869")
         self.assertEqual(link["token"], "a" * 43)
         self.assertEqual(link["fingerprint"], "")
+        self.assertEqual(link["kind"], "openai")
+        self.assertEqual(set(link), {"name", "url", "token", "fingerprint", "kind"})
         self.assertEqual(stat.S_IMODE(self.out.stat().st_mode), 0o600)
 
     def test_rejects_weak_or_publicly_readable_token(self):

@@ -1,6 +1,6 @@
 # Progress
 
-Updated: 2026-12-02
+Updated: 2026-12-07
 
 ## Integration structure and source pins
 
@@ -12,7 +12,7 @@ so their commit histories and component-specific instructions stay authoritative
 | Component | Gitlink revision | Current status |
 | --- | --- | --- |
 | `platform/mi50-arm` | `52a37357d840fc19b8a9145d1bcde96322a4c88a` | Default branch head inspected; image-builder PR #3 remains open and non-mergeable |
-| `workbench/omnicortex` | `c310dbcb5194d4208024ae04e85b53da75ee555b` | PR #12 head; exact-head CI 47003800221 passed, CPU/x86 only |
+| `workbench/omnicortex` | `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829` | OmniCortex `main` after PR #39 (2026-12-07); CPU/x86 CI only, see below |
 
 A local recursive clone/submodule checkout has not yet been performed; the
 GitHub recursive tree was used to verify the two mode-`160000` gitlinks.
@@ -41,6 +41,46 @@ The Studio linked-host helper and tests are in
 `server/tools/configure-omnicortex-links.py` and
 `server/tools/test_configure_omnicortex_links.py`. They are included in the
 root workflow's existing Python test step.
+
+## OmniCortex pin and Studio link type (2026-12-07)
+
+**Changes:**
+- `workbench/omnicortex`: `c310dbcb5194d4208024ae04e85b53da75ee555b` → `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829` (OmniCortex `main`).
+- `server/tools/configure-omnicortex-links.py` writes `"kind": "openai"` in the link. Without it, OmniCortex
+  treats the gateway as another OmniCortex Studio (`link:Carbide`). With it, OmniCortex treats the gateway as an
+  OpenAI-compatible inference endpoint (`openai:Carbide`), used for inference only. That is the endpoint kind
+  OmniCortex PR #38 added.
+
+**Why the pin moved:**
+- The old pin is on no OmniCortex branch: PR #12's branch was rewritten before it merged.
+- PR #12's final head `8a6bc48` is an ancestor of `dfdd97c`.
+- Between the two pins, 357 commits changed 119 files. `requirements.txt` and `requirements-core.txt` did not
+  change.
+
+**OmniCortex CI on `dfdd97c`:**
+- 8 checks passed.
+- The macOS ARM64 installer check was cancelled twice without a runner and has been re-run.
+- `dfdd97c` has the same tree as PR #39's head `a4d5ff7`, where every check passed, macOS ARM64 included.
+- All of this is CPU/x86 software evidence, not MI50/HIP.
+
+**Checked locally against `dfdd97c` (x86 Linux, Python 3, no ARM64, no GPU):**
+- **Studio flags:** every option `carbide-studio.service` passes is in `viz/studio.py --help`.
+- **The link end to end:**
+  - A fake OpenAI-compatible gateway listened on `127.0.0.1:7869` and checked the bearer token.
+  - This helper wrote `links.json`.
+  - Studio ran with the service's flags and a Studio token.
+  - `/v1/models` listed `Carbide:mi50-test-model` owned by `openai:Carbide`.
+  - A `/v1/chat/completions` request reached the gateway and returned its answer.
+- **The same check without `kind`:** the model was owned by `link:Carbide`.
+- **Logs:** the gateway token appeared in none of them.
+- **Tests:** `python3 -m unittest discover -s tools -p 'test_*.py'` (6 tests) passed. They now assert the
+  link's exact keys and kind.
+
+**Not verified:**
+- the ARM64 OmniCortex environment;
+- the systemd sandbox with the new pin;
+- the real gateway and engine;
+- MI50/HIP.
 
 ## Systemd account and filesystem provisioning
 
@@ -107,9 +147,8 @@ engine yet.
 - MI50 PR #3 remains open and non-mergeable against its recorded base. Its
   head is `af3b4e1f57c5011fde5a749b05d52ebe06f8ebcb`; do not merge it
   blindly. Port or rebase image-builder improvements after review.
-- OmniCortex PR #12 remains open at
-  `c310dbcb5194d4208024ae04e85b53da75ee555b`; its exact-head CI was CPU/x86
-  evidence, not MI50/HIP.
+- OmniCortex PR #12 merged in a revised form. The old pin `c310dbc` is not an ancestor of its
+  final head and is on no OmniCortex branch, so the gitlink moved (next section).
 - The supplied rowhammer patch archive hash is verified:
   `e8dc329652b93265284ea6a01f32de851af91d84764bde33568ebf1f49595058`.
   Its RK3588 SPL refresh offsets/bitfields conflict with the extracted RK3588
@@ -118,7 +157,8 @@ engine yet.
 
 ## Not yet done
 
-- No local recursive clone or submodule checkout verification.
+- No local recursive clone or submodule checkout verification (the 2026-12-07 pin update edited the gitlink
+  without checking the submodule out; its tree was inspected in a separate OmniCortex clone).
 - No complete MX fork-only audit, ARM64 ROCm/HIP build, real engine launch,
   engine-to-gateway integration, or GPU parity test.
 - No enforced model allowlist/path confinement, immutable model/tokenizer

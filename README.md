@@ -25,7 +25,7 @@ guidance:
 | Component | Pinned source | Revision | State |
 | --- | --- | --- | --- |
 | MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `52a37357d840fc19b8a9145d1bcde96322a4c88a` | Default branch head at integration review |
-| OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `c310dbcb5194d4208024ae04e85b53da75ee555b` | PR #12 head; exact-head CI passed, PR remains open |
+| OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829` | `main` after PR #39; contains PR #12 and the OpenAI-compatible endpoint links of PR #38 |
 
 Clone with submodules:
 
@@ -94,9 +94,9 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 
 - The repository was empty at the start of integration; this commit establishes
   the monorepo structure and source pins.
-- The OmniCortex PR #12 head passed its exact-head CI run
-  [47003800221](https://github.com/HelaFaye/OmniCortex/actions/runs/47003800221).
-  That is software/CPU integration evidence, not MI50/HIP qualification.
+- OmniCortex is pinned to its `main` at `dfdd97c` (2026-12-07). The previous pin, `c310dbc`, was a PR #12
+  head that is no longer on any OmniCortex branch after that PR was revised and merged. CI on the pinned tree is
+  software/CPU evidence, not MI50/HIP qualification.
 - MI50 image PR #3 is open but currently non-mergeable against its stated base.
   Carbide does not silently depend on that unmerged branch.
 - Gateway source tests, `go vet`, and the static ARM64 Linux cross-build pass

@@ -133,7 +133,9 @@ a separate non-root service. It binds to `127.0.0.1:7870`, has its own Studio
 token, no JIT model loading, no jobs, a private state directory, and no GPU
 devices. The service uses `configure-omnicortex-links.py` at start to produce
 a minimal private linked-host configuration that points at the Carbide
-gateway; it reads the client token from a protected systemd credential and
+gateway as an OpenAI-compatible inference endpoint (`"kind": "openai"`), so
+Studio uses it for inference only and never sends it Studio administration
+requests; it reads the client token from a protected systemd credential and
 writes the linked-host JSON only to `/run/carbide-studio` mode `0600`.
 The helper rejects symlinked or weak credentials and non-private output
 directories. Its regression tests run in the existing CI workflow.
