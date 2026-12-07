@@ -2084,3 +2084,94 @@ compilation, Resolute customizer and gfx906 compile checks passed on MI50
 commit `bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`. No local rebuild, image
 assembly, image audit or physical Orange Pi/MI50 qualification has yet
 occurred. The self-hosted physical-MI50 CI job was skipped.
+
+
+## 2026-12-07 — Armbian patch-only validation recovery
+
+Current Carbide feature branch after the progress update:
+`feat/arm64-platform-image-build` at `9599e9d74bfe155be6c359181377ab7644354a71`.
+Pinned MI50 source remains
+`bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`; OmniCortex remains
+`c310dbcb5194d4208024ae04e85b53da75ee555b`.
+
+### Observed result
+
+The maintainer's direct `./compile.sh ... kernel-patch PREFER_DOCKER=yes`
+invocation exited 43 because Docker mounted Armbian's `/armbian/.tmp`
+from an anonymous volume with restrictive mount options. This happened in
+host preparation before kernel patch application. The same output reported
+`KERNELBRANCH=branch:linux-6.18.y`, so the intended family override did not
+take effect in that run.
+
+The intended kernel ref
+`commit:18432203ad73e7a43af5a25973d8c8f0746a8121` is verified in
+`armbian/linux` as Linux 6.18.67. At Armbian framework commit
+`db15c9ea657a9723dfb62d0c862d17a33987d12a`, the family loader reads
+`$SRC/config/sources/families/$LINUXFAMILY.conf` and then
+`$USERPATCHES_PATH/config/sources/families/$LINUXFAMILY.conf`. The common
+mainline default only chooses a branch when `KERNELBRANCH` is empty. The
+runtime output therefore means the intended override was not loaded or did
+not set that variable; determine which from the actual local file and Armbian
+configuration log. Do not treat the previous framework-source inspection as
+proof that the local override was active.
+
+### Ordered recovery
+
+1. Preserve the existing ROCm prefix. Inspect, without deleting or resetting
+   anything, the local MI50 and Armbian states:
+   `$VOL/mi50-arm/build/ArmbianOPi5P/build`,
+   `$VOL/mi50-arm/build/ArmbianOPi5P/build-mi50-clean`, and
+   `$VOL/mi50-arm/build/ArmbianOPi5P/build/cache/mi50-arm64-cross`.
+   Confirm the Armbian clean worktree is at
+   `db15c9ea657a9723dfb62d0c862d17a33987d12a`, and inspect existing
+   `userpatches` overrides before any wrapper that refreshes its tracked
+   Armbian checkout.
+2. Inspect the exact family file under the effective
+   `USERPATCHES_PATH/config/sources/families/`. Require the Armbian log to
+   show that exact file being sourced. Then require the late-family
+   change-tracking output to retain
+   `KERNELBRANCH=commit:18432203ad73e7a43af5a25973d8c8f0746a8121`.
+   If it still reports `branch:linux-6.18.y`, stop before accepting patch
+   results or compiling the image.
+3. Do not repeat the direct Armbian command unchanged. The pinned MI50
+   runner's compatibility patch is
+   `$VOL/mi50-arm/armbian/patches/0001-armbian-docker-tmp-bind-tmpfs.patch`.
+   It changes the isolated Armbian Linux `.tmp` mapping from an anonymous
+   Docker volume to a host bind mount. The builder mounts
+   `$CLEAN/.tmp` as a temporary tmpfs with `dev,exec,nosuid`, verifies
+   its options and then reverses the patch and unmounts it. This is the
+   validated route for the Docker mount condition. The current runner has
+   only `rocm` and `image` modes in
+   `scripts/ci-build-mi50-resolute-image.sh`; it does not expose a
+   patch-only mode. A patch-only run therefore needs that exact compatibility
+   setup around the Armbian `kernel-patch` command, with cleanup on success
+   and failure. Do not claim the full `image` mode is patch-only.
+4. Before image-only mode, inspect
+   `$VOL/mi50-arm/build/ArmbianOPi5P/build/cache/mi50-arm64-cross/.mi50-ci-prefix-manifest`.
+   Require its `MI50_REPO_SHA` to equal
+   `bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`, `ROCM_VER` to equal
+   `6.3.3`, `ARMBIAN_REF` to equal
+   `db15c9ea657a9723dfb62d0c862d17a33987d12a`, and its
+   `PREFIX_INPUTS_SHA` to match the current cross-build inputs. The image
+   runner independently enforces all four checks.
+5. Only when that manifest is valid, invoke the existing MI50 image-only
+   path through Carbide:
+   `MI50_BUILDER_ROOT="$VOL/mi50-arm/build" bash image/build-platform-base.sh --platform-source "$VOL/mi50-arm" image --no-publish`.
+   Do not use `all` or `rocm` for this continuation. If the manifest is
+   missing or stale, stop and report the precise mismatch before rebuilding
+   or recertifying the prefix.
+6. Preserve the raw image, compressed image, checksums, build manifest,
+   Armbian log, and rootfs audit. No physical Orange Pi boot, MI50
+   PCIe/KFD, HIP correctness, GPU parity or inference soak is established
+   by the source CI or image build.
+
+### Evidence boundary
+
+MI50 exact-head normal CI
+[47693312068](https://github.com/HelaFaye/mi50-arm/actions/runs/47693312068)
+passed source/static checks, patch applicability, ARM64 TTM object
+compilation and the native ARM64 Resolute customizer. Gfx906 compile run
+[47693312028](https://github.com/HelaFaye/mi50-arm/actions/runs/47693312028)
+passed compile/code-generation checks; the self-hosted MI50 job was skipped.
+The failed local command adds no kernel patch application evidence and does
+not invalidate the separately verified ROCm prefix.
