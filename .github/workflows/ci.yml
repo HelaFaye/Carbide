@@ -84,6 +84,11 @@ jobs:
         run: python3 scripts/inventory-proxmox-package-index.py --help
       - name: Pinned and standalone MI50 image-source adapter tests
         run: python3 tests/test_image_build_entrypoint.py -v
+      - name: Separate-clone local build and containerd profile tests
+        run: |
+          bash -n scripts/build-local.sh
+          python3 tests/test_local_build_launcher.py -v
+          python3 tests/test_inspect_containerd_root.py -v
       - name: ARM64 Linux cross-build
         working-directory: server
         run: |

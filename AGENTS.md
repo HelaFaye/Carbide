@@ -106,6 +106,13 @@ security policy, and qualification.
 
 ## 5. Image and runtime reproducibility
 
+- The maintainer's separate local source-clone workflow is documented in
+  `docs/LOCAL-BUILD.md` and driven by `scripts/build-local.sh`. It must verify
+  both immutable gitlinks and clean source checkouts, preserve one `build/`
+  directory per repository, and never clone/reset/stash the source trees.
+  A supplied containerd root must be verified against the daemon selected by
+  `dockerd`; only an explicit `docker-armbian` option may switch the profile.
+
 - Pin the Armbian framework, kernel branch/version, U-Boot revision, ROCm
   revision, llama.cpp-compatible backend revision, Python dependency set,
   and all patches used for each candidate image.

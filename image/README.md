@@ -32,6 +32,12 @@ workbench dependency tree merely to keep management features available.
 
 ## Build the current platform base
 
+For the three retained source clones and the optional external containerd store,
+use the canonical [local build runbook](../docs/LOCAL-BUILD.md). It documents
+`scripts/build-local.sh`, source-path arguments, immutable pin checks, per-repo
+build directories, and explicit `docker-armbian` activation. The steps below
+remain the lower-level adapter and MI50 builder reference.
+
 The default source is the pinned `platform/mi50-arm` submodule:
 
 ```bash
@@ -129,7 +135,7 @@ inference engine, or OmniCortex Studio. Consequently, it is not a complete
 Carbide release.
 
 The current Carbide integration branch pins
-`platform/mi50-arm` to `4b977d56ee1b7a2a322f1091d062e349a4f9678a`, an immutable exact-head
+`platform/mi50-arm` to `1a3035d856c50733e3bc148da1ed978ff9333fb3`, an immutable exact-head
 revision of MI50 platform PR #5. Exact-head standard CI
 [47791817058](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817058)
 passed ShellCheck, the patch-mode policy tests, image preparation regression,
@@ -150,11 +156,14 @@ with `git apply --unidiff-zero`. Armbian's Linux `.tmp` is a bind mount
 backed by a host tmpfs with `dev,exec,nosuid`; external filesystem and
 Docker data-root mount flags are not changed.
 
-The maintainer has deleted the previous external builder root, including the
-certified ROCm 6.3.3 ARM64 prefix and provenance manifest. The next local build
-must use `all` to rebuild the prefix before image assembly; `image` mode
-cannot reuse the deleted cache. No image was produced by the previous attempt.
-This platform base remains distinct from the complete Carbide product image.
+A previous attempt stopped before Armbian kernel/rootfs compilation because
+the contextual patch did not match the exact pinned `mountpoints.sh` source.
+The corrected patch is verified against the pinned Armbian revision and is
+exposed as the dedicated `patch` mode. Do not infer current builder-cache
+availability from this historical attempt: the runbook's `preflight` checks
+the actual local prefix marker, and the MI50 image builder verifies the full
+`PREFIX_INPUTS_SHA` before reuse. No local kernel/image build or physical
+hardware qualification is claimed here. 
 Physical Orange Pi boot, MI50 PCIe/KFD, HIP correctness, parity and inference
 soak remain separate qualification gates. PR #5 remains open and unmerged.
 

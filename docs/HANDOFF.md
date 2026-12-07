@@ -2251,3 +2251,22 @@ Exact-head MI50 standard CI [47791817058](https://github.com/HelaFaye/mi50-arm/a
 The separate offline RKNPU sanitizer job failed on cases 14–16 in MEM_SYNC (`ret=-22`); invalid-input cases 17–18 passed. This is unrelated to the MI50 image-builder change. The Linux 6.18 RKNPU MODPOST build was still in progress at this update.
 
 **The local Armbian kernel-patch stack remains unvalidated.** The earlier direct command exited 43 before patch application because Docker's anonymous `.tmp` mount inherited restrictive flags. The new `patch` mode is the supported retry path; it prepares the dedicated `.tmp` tmpfs and runs only `kernel-patch`. After it passes, inspect the existing ROCm prefix manifest and use `image --no-publish` only if its ROCm version, `PREFIX_INPUTS_SHA`, and Armbian ref match. Do not use `all` or `rocm` for this continuation.
+
+## 2026-12-07 — Separate-clone local build runbook and verified containerd switch
+
+The current Carbide source branch is `feat/arm64-platform-image-build`. The MI50 gitlink is advanced to immutable commit `1a3035d856c50733e3bc148da1ed978ff9333fb3`; OmniCortex remains pinned at `c310dbcb5194d4208024ae04e85b53da75ee555b`. MI50 PR #5 remains open/unmerged. Exact-head MI50 standard CI [47827109970](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109970) and gfx906 CI [47827109812](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109812) both passed; physical-MI50 validation was skipped.
+
+Read `docs/LOCAL-BUILD.md` before using the local launcher. Canonical source paths:
+
+- Carbide: `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/Carbide`
+- MI50: `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/mi50-arm`
+- OmniCortex: `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/OmniCortex`
+- External containerd root requested by maintainer: `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/docker-root`
+
+The new `scripts/build-local.sh` accepts `--carbide-source`, `--mi50-source`, `--omnicortex-source`, `--builder-root` and optional `--containerd-root`. It compares independent clone HEADs with the two Carbide gitlinks, refuses dirty source checkouts, creates each separate `build/` directory and never fetches/clones/updates/reset/stashes any source repository. It does not build OmniCortex during the MI50 platform-base stage.
+
+For the external store, run the launcher with `--containerd-root "$VOL/docker-root" --switch-docker-armbian` only when switching profiles. It waits for Docker and inspects the containerd daemon selected by `dockerd`, requiring its effective `--root` to equal the requested directory. Without the switch option, the same argument only verifies the already-active profile. MI50 receives the verified root as `MI50_CONTAINERD_ROOT`; storage preflight checks the external containerd image/snapshot filesystem separately from the Docker data-root metadata/volume filesystem. No daemon configuration rewrite, fstab edit, boot dependency or storage prune occurs. Use `docker-normal` explicitly to switch back after building.
+
+Recommended continuation: `sudo -v`, then run `scripts/build-local.sh preflight`, followed by `patch`, followed by `image`. The `build` mode combines patch and image-only assembly. The launcher never rebuilds ROCm: if the existing prefix manifest is missing or mismatched, stop and inspect it; a full MI50 `all` build is a separate deliberate operation. The local Armbian patch run and image assembly remain unperformed until executed on the maintainer's host. No host Docker/containerd root or free-space claim has been independently observed in this session.
+
+Carbide CI still has a distinct known issue: the last verified run [47793234678](https://github.com/HelaFaye/Carbide/actions/runs/47793234678) passed gateway/ARM64 tests and the Linux v6.18 RKNPU MODPOST job, but the separate offline RKNPU sanitizer suite failed on MEM_SYNC regression cases 14–16. The new launcher tests are added to the next Carbide CI run; no result should be claimed until that run finishes.

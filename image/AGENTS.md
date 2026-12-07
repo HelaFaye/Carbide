@@ -28,3 +28,13 @@ Root `AGENTS.md` applies. These rules govern Carbide-owned image composition.
   selected runtimes, identities and policies are installed and audited.
   A Proxmox worker guest is a separate, intentionally smaller deliverable;
   PVE host packages/dashboard and the management guest are also separate.
+
+- Use `docs/LOCAL-BUILD.md` as the canonical local build procedure for the
+  independent Carbide, MI50 and OmniCortex clones. Invoke
+  `scripts/build-local.sh` with those source paths; it validates both
+  gitlinks, keeps the three build directories separate, and does not build
+  OmniCortex during MI50 platform-base assembly.
+- When using the external Docker/containerd store, verify the active root
+  against the daemon selected by `dockerd` and pass it as
+  `--containerd-root`. The `--switch-docker-armbian` option is explicit; do
+  not reconfigure Docker or add boot-time mount dependencies as part of a build.

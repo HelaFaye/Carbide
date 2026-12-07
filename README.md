@@ -24,7 +24,7 @@ guidance:
 
 | Component | Pinned source | Revision | State |
 | --- | --- | --- | --- |
-| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `4b977d56ee1b7a2a322f1091d062e349a4f9678a` | Exact-head standard/gfx906 CI passed; patch-only Armbian runner is ready for local validation; preserve and verify the existing ROCm prefix before image-only assembly |
+| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `1a3035d856c50733e3bc148da1ed978ff9333fb3` | Exact-head standard/gfx906 CI passed; external containerd storage preflight and patch-only runner are available; use docs/LOCAL-BUILD.md for the separate-clone workflow |
 | OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; pin unchanged pending a stable release or integration need |
 
 Clone with submodules:
@@ -42,6 +42,11 @@ git submodule update --init --recursive
 Submodule revisions are intentional pins, not floating branch tracking.
 Updates require reviewing the source diff, its own `AGENTS.md`, CI evidence,
 and hardware/runtime claims before changing the gitlink in Carbide.
+
+For the maintainer's existing independent Carbide, MI50 and OmniCortex clones,
+use [docs/LOCAL-BUILD.md](docs/LOCAL-BUILD.md) and `scripts/build-local.sh`.
+The runbook documents the three repository paths, exact gitlink checks, separate
+`build/` directories, and the optional `docker-armbian` containerd-store switch.
 
 ## Default product and optional Proxmox deployment
 
@@ -140,6 +145,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 [docs/PLAN.md](docs/PLAN.md).
 
 ## Current status
+
+The canonical local build procedure is [docs/LOCAL-BUILD.md](docs/LOCAL-BUILD.md). It uses separate source clones and verifies the source commit gitlinks before the MI50 image builder is invoked.
 
 - The repository began as an integration skeleton. The MI50 platform pin now includes the reviewed local Resolute image-builder path; the OmniCortex pin remains unchanged because neither source project has published a stable GitHub Release.
 - The OmniCortex PR #12 head passed its exact-head CI run

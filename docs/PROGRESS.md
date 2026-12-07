@@ -11,7 +11,7 @@ so their commit histories and component-specific instructions stay authoritative
 
 | Component | Gitlink revision | Current status |
 | --- | --- | --- |
-| `platform/mi50-arm` | `4b977d56ee1b7a2a322f1091d062e349a4f9678a` | Standard and gfx906 CI passed; patch-only Armbian runner is available; local patch stack remains unrun; preserve and verify the existing ROCm prefix for image-only reuse |
+| `platform/mi50-arm` | `1a3035d856c50733e3bc148da1ed978ff9333fb3` | Standard and gfx906 CI passed; external containerd capacity preflight and patch-only runner available; local Armbian patch stack remains unrun |
 | `workbench/omnicortex` | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; CPU/x86 CI evidence only |
 
 A local recursive clone/submodule checkout has not yet been performed; the
@@ -1842,3 +1842,13 @@ Carbide now pins MI50 `4b977d56ee1b7a2a322f1091d062e349a4f9678a`. Exact-head MI5
 Carbide PR CI [47792417773](https://github.com/HelaFaye/Carbide/actions/runs/47792417773) passed the gateway tests and ARM64 cross-build, including the patch-mode adapter forwarding test. The offline RKNPU sanitizer job failed on cases 14–16 of the separate MEM_SYNC regression (`ret=-22`); invalid-input cases 17–18 passed. The Linux 6.18 RKNPU MODPOST build was still in progress at this update.
 
 The local Armbian patch-only validation has not yet run. After fast-forwarding the retained Carbide and MI50 source checkouts and verifying their gitlink equality, run adapter mode `patch`. Do not rebuild ROCm; inspect the existing prefix marker and use image-only mode only when `ROCM_VER`, `PREFIX_INPUTS_SHA`, and `ARMBIAN_REF` match.
+
+## Update — 2026-12-07: canonical local build workflow and external containerd store
+
+The maintainer's existing source checkouts are independent clones at `$VOL/Carbide`, `$VOL/mi50-arm` and `$VOL/OmniCortex`. A new authoritative runbook, `docs/LOCAL-BUILD.md`, records the source/build layout and repeatable command sequence. The new `scripts/build-local.sh` accepts all three paths and the MI50 builder root, validates that both independent source checkouts exactly match Carbide's immutable gitlinks, refuses dirty source trees, and keeps local build products in each repository's `build/` directory. Carbide's `build/` exclusion is clone-local in `.git/info/exclude`; the two component repositories already track their own `/build/` ignore rules.
+
+The local launcher can optionally run `docker-armbian` and then verifies the containerd process selected by `dockerd` is actually using the requested external root before exporting `MI50_CONTAINERD_ROOT`. It also supports checking an already active root without switching. MI50's shared preflight now accounts for Docker's external containerd image/snapshot storage separately from Docker's metadata/data-root filesystem. No Docker daemon configuration, boot-time mount dependency or Docker store cleanup is part of this flow. Use `docker-normal` explicitly after the build to return to the normal profile.
+
+The workflow does not build OmniCortex as a side effect of the MI50 platform-base image. `OmniCortex/build` is reserved for a later independent workbench build. The current `build` mode runs patch validation and then image-only assembly; it never rebuilds ROCm. A full ROCm rebuild remains an explicit lower-level MI50 `all` operation.
+
+MI50 is now pinned at `1a3035d856c50733e3bc148da1ed978ff9333fb3`; exact-head standard CI [47827109970](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109970) and gfx906 CI [47827109812](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109812) passed. This includes ShellCheck, the containerd external-store capacity regression test, the ARM64 Resolute customizer and the Linux v6.18 ARM64 AMDGPU TTM object compile. The physical-MI50 job was skipped. No local host build, real docker-armbian store switch, Armbian patch run, image assembly, Orange Pi boot or MI50 runtime qualification is claimed by this repository change.
