@@ -106,6 +106,33 @@ class LocalBuildLauncherTests(unittest.TestCase):
             self.assertIn("OmniCortex has source changes", result.stdout)
             self.assertEqual((omni / "local-change.txt").read_text(), "preserve me\n")
 
+    def test_missing_containerd_root_does_not_invoke_switcher(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            carbide, mi50, omni = fixture_repos(tmp)
+            bin_dir = tmp / "bin"
+            bin_dir.mkdir()
+            docker = bin_dir / "docker"
+            docker.write_text("#!/usr/bin/env bash\nexit 0\n")
+            docker.chmod(0o755)
+            switch_marker = tmp / "docker-armbian-called"
+            switcher = bin_dir / "docker-armbian"
+            switcher.write_text(f"#!/usr/bin/env bash\nprintf called > '{switch_marker}'\n")
+            switcher.chmod(0o755)
+            env = os.environ.copy()
+            env["PATH"] = f"{bin_dir}:{env['PATH']}"
+            missing = tmp / "missing-containerd-root"
+            result = run([
+                "bash", str(carbide / "scripts/build-local.sh"),
+                "--carbide", str(carbide), "--mi50", str(mi50),
+                "--omnicortex", str(omni),
+                "--containerd-root", str(missing),
+                "--switch-docker-armbian", "status",
+            ], env=env, check=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Containerd root directory does not exist", result.stdout)
+            self.assertFalse(switch_marker.exists())
+
     def test_containerd_root_switch_is_explicit_and_verified(self):
         with tempfile.TemporaryDirectory() as raw:
             tmp = Path(raw)
