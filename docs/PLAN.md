@@ -1170,3 +1170,10 @@ The local launcher can optionally run `docker-armbian` and then verifies the con
 The workflow does not build OmniCortex as a side effect of the MI50 platform-base image. `OmniCortex/build` is reserved for a later independent workbench build. The current `build` mode runs patch validation and then image-only assembly; it never rebuilds ROCm. A full ROCm rebuild remains an explicit lower-level MI50 `all` operation.
 
 MI50 is now pinned at `1a3035d856c50733e3bc148da1ed978ff9333fb3`; exact-head standard CI [47827109970](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109970) and gfx906 CI [47827109812](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109812) passed. This includes ShellCheck, the containerd external-store capacity regression test, the ARM64 Resolute customizer and the Linux v6.18 ARM64 AMDGPU TTM object compile. The physical-MI50 job was skipped. No local host build, real docker-armbian store switch, Armbian patch run, image assembly, Orange Pi boot or MI50 runtime qualification is claimed by this repository change.
+
+
+## Update — 2026-12-07: local launcher CI verification
+
+Carbide commit `6400da0a5d9e66ee976df46071cb0e4c2ef89cc9` adds the canonical separate-clone local launcher and `docs/LOCAL-BUILD.md`. The exact-head Carbide CI run [47828839715](https://github.com/HelaFaye/Carbide/actions/runs/47828839715) has passed the Gateway tests and ARM64 cross-build job, including both new separate-clone/containerd tests and the existing MI50 adapter tests. The Linux v6.18 RKNPU MODPOST build remains in progress. The independent offline RKNPU sanitizer suite still fails on MEM_SYNC regression cases 14–16 (`ret=-22`); this is not a local-build launcher failure.
+
+MI50's immutable pin is `1a3035d856c50733e3bc148da1ed978ff9333fb3`; exact-head standard CI [47827109970](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109970) and gfx906 CI [47827109812](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109812) passed. No local Docker profile switch, Armbian patch run, image assembly or physical hardware test has yet been carried out on the maintainer's workstation.

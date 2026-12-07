@@ -1852,3 +1852,10 @@ The local launcher can optionally run `docker-armbian` and then verifies the con
 The workflow does not build OmniCortex as a side effect of the MI50 platform-base image. `OmniCortex/build` is reserved for a later independent workbench build. The current `build` mode runs patch validation and then image-only assembly; it never rebuilds ROCm. A full ROCm rebuild remains an explicit lower-level MI50 `all` operation.
 
 MI50 is now pinned at `1a3035d856c50733e3bc148da1ed978ff9333fb3`; exact-head standard CI [47827109970](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109970) and gfx906 CI [47827109812](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109812) passed. This includes ShellCheck, the containerd external-store capacity regression test, the ARM64 Resolute customizer and the Linux v6.18 ARM64 AMDGPU TTM object compile. The physical-MI50 job was skipped. No local host build, real docker-armbian store switch, Armbian patch run, image assembly, Orange Pi boot or MI50 runtime qualification is claimed by this repository change.
+
+
+## 2026-12-07 — Carbide local launcher CI result
+
+At Carbide head `6400da0a5d9e66ee976df46071cb0e4c2ef89cc9`, workflow run [47828839715](https://github.com/HelaFaye/Carbide/actions/runs/47828839715) passed the complete Gateway/ARM64 build job. This includes `bash -n scripts/build-local.sh`, separate-clone launcher tests, synthetic containerd-root resolution tests and the existing MI50 adapter tests. The pinned Linux v6.18 RKNPU MODPOST job remains in progress at this update. The separate offline RKNPU sanitizer job failed on the known MEM_SYNC cases 14–16 (`ret=-22`); it is independent of the local build changes.
+
+MI50 commit `1a3035d856c50733e3bc148da1ed978ff9333fb3` passed standard CI [47827109970](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109970) and gfx906 CI [47827109812](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109812). Neither proves local Docker/containerd behavior; actual external-store switching, local Armbian patch validation, image assembly, and hardware qualification remain outstanding.

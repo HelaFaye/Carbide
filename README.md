@@ -173,44 +173,49 @@ The ordered engineering plan and handoff are maintained in `docs/`.
 
 ## Build entry point
 
-Carbide's thin platform-base adapter is
-[`image/build-platform-base.sh`](image/build-platform-base.sh), with its
-requirements and scope documented in [`image/README.md`](image/README.md).
-When using the pinned MI50 submodule, initialize it and run:
+For the existing independent source clones, the canonical procedure is
+[docs/LOCAL-BUILD.md](docs/LOCAL-BUILD.md), driven by
+[scripts/build-local.sh](scripts/build-local.sh). Its defaults use the
+maintainer's Carbide, MI50 and OmniCortex paths; path arguments are available
+for other locations. It verifies both immutable gitlinks and all three clean
+source checkouts before building.
 
 ```bash
-git submodule update --init platform/mi50-arm
+VOL=/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7
 sudo -v
-export MI50_BUILDER_ROOT=/path/to/large-volume/mi50-builder
-bash image/build-platform-base.sh all --check-only
-bash image/build-platform-base.sh all --no-publish
+bash "$VOL/Carbide/scripts/build-local.sh" \
+  --carbide-source "$VOL/Carbide" \
+  --mi50-source "$VOL/mi50-arm" \
+  --omnicortex-source "$VOL/OmniCortex" \
+  --builder-root "$VOL/mi50-arm/build" \
+  --containerd-root "$VOL/docker-root" \
+  --switch-docker-armbian preflight
 ```
 
-For an existing separate MI50 source checkout, use that directory directly
-instead of cloning or initializing another copy:
+The explicit `--switch-docker-armbian` option runs the host's profile switcher
+and verifies that the containerd daemon selected by `dockerd` is using the
+requested root. Omit that switch option on later invocations; keep
+`--containerd-root` to verify that the external profile is still active.
+Use the host's `docker-normal` command after the build to return to the normal
+store. Neither the launcher nor the MI50 builder adds boot-time mount
+dependencies, changes mount flags or prunes either store.
 
-```bash
-MI50_SOURCE=/path/to/existing/mi50-arm
-export MI50_BUILDER_ROOT="$MI50_SOURCE/build"
-sudo -v
-bash image/build-platform-base.sh --platform-source "$MI50_SOURCE" all --check-only
-bash image/build-platform-base.sh --platform-source "$MI50_SOURCE" all --no-publish
-```
+After preflight, run `patch` and then `image`, or use the wrapper's `build`
+mode to combine them. These paths preserve the existing ROCm prefix and never
+rebuild ROCm implicitly. Image mode reuses that prefix only when the MI50
+builder validates its version, Armbian ref and full `PREFIX_INPUTS_SHA`.
+Stop on missing or mismatched provenance; do not automatically substitute a
+full rebuild.
 
-The separate MI50 checkout must resolve to the exact gitlink SHA in the
-current Carbide HEAD. The MI50 repository already ignores its root
-`/build/` directory, so the builder, Armbian worktrees, ROCm cache, reports
-and image outputs can live inside that source repository without dirtying its
-tracked source tree. The directory still needs the full builder-space
-capacity. See [image/README.md](image/README.md) for the retained-source
-directory layout and the clean-checkout checks.
-
-This first builds the MI50/Resolute platform base, not the finished Carbide
-standalone product image. The gateway, separately pinned inference engine,
-full-capability OmniCortex Studio and worker integration still need to be
-packaged and audited in the target rootfs. This is the default product path;
-Proxmox VE and its separately source-built dashboard are optional profile
-components, not a prerequisite for complete standalone installation.
+The lower-level platform adapter is
+`image/build-platform-base.sh`. It requires the selected MI50 checkout to
+equal Carbide's `platform/mi50-arm` gitlink, and forwards the selected mode
+to the pinned MI50 builder. The produced artifact is only the MI50/Resolute
+platform base—not the finished standalone Carbide image. The gateway,
+separately pinned inference engine, full OmniCortex Studio/workbench and
+worker integration still need to be packaged and audited in the target
+rootfs. Proxmox VE and its separately source-built dashboard remain optional
+profile components.
 
 ## Optional Proxmox management adapter
 

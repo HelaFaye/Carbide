@@ -2270,3 +2270,14 @@ For the external store, run the launcher with `--containerd-root "$VOL/docker-ro
 Recommended continuation: `sudo -v`, then run `scripts/build-local.sh preflight`, followed by `patch`, followed by `image`. The `build` mode combines patch and image-only assembly. The launcher never rebuilds ROCm: if the existing prefix manifest is missing or mismatched, stop and inspect it; a full MI50 `all` build is a separate deliberate operation. The local Armbian patch run and image assembly remain unperformed until executed on the maintainer's host. No host Docker/containerd root or free-space claim has been independently observed in this session.
 
 Carbide CI still has a distinct known issue: the last verified run [47793234678](https://github.com/HelaFaye/Carbide/actions/runs/47793234678) passed gateway/ARM64 tests and the Linux v6.18 RKNPU MODPOST job, but the separate offline RKNPU sanitizer suite failed on MEM_SYNC regression cases 14–16. The new launcher tests are added to the next Carbide CI run; no result should be claimed until that run finishes.
+
+
+## 2026-12-07 — Latest local build workflow CI evidence
+
+Current Carbide feature head: `6400da0a5d9e66ee976df46071cb0e4c2ef89cc9`. Current MI50 pin: `1a3035d856c50733e3bc148da1ed978ff9333fb3`; OmniCortex remains `c310dbcb5194d4208024ae04e85b53da75ee555b`. Read `docs/LOCAL-BUILD.md` and use `scripts/build-local.sh` for the separate-clone workflow.
+
+Carbide PR CI [47828839715](https://github.com/HelaFaye/Carbide/actions/runs/47828839715): **Gateway tests and ARM64 cross-build passed**, including the new launcher tests and synthetic containerd-root selection checks. The Linux v6.18 RKNPU MODPOST build was still running at this update. The independent offline RKNPU sanitizer suite failed on MEM_SYNC regression cases 14–16 (`ret=-22`); do not report the entire Carbide workflow as green while that job remains failed.
+
+MI50 exact-head standard CI [47827109970](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109970) and gfx906 CI [47827109812](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109812) passed. The physical-MI50 check was skipped.
+
+On the maintainer's host, the next safe action is to update the existing clones by fast-forward only after inspecting their status, then run `sudo -v` and `scripts/build-local.sh status`. Only after pin equality is confirmed should the external Docker profile be activated with `--containerd-root "$VOL/docker-root" --switch-docker-armbian`, followed by `preflight`, `patch`, and `image`. The launcher never rebuilds ROCm. The actual host storage root, free-space and mount state, Armbian patch application, image output and physical hardware state remain unverified here.

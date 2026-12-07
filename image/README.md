@@ -137,11 +137,11 @@ Carbide release.
 The current Carbide integration branch pins
 `platform/mi50-arm` to `1a3035d856c50733e3bc148da1ed978ff9333fb3`, an immutable exact-head
 revision of MI50 platform PR #5. Exact-head standard CI
-[47791817058](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817058)
+[47827109970](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109970)
 passed ShellCheck, the patch-mode policy tests, image preparation regression,
 ARM64 Resolute customizer and Linux v6.18 AMDGPU TTM object compile. The
 separate gfx906 compile workflow
-[47791817066](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817066)
+[47827109812](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109812)
 also passed gfx906 HSACO/bitsandbytes and x86-64/AArch64 libdrm builds. The
 physical-MI50 job was skipped.
 
@@ -160,12 +160,13 @@ A previous attempt stopped before Armbian kernel/rootfs compilation because
 the contextual patch did not match the exact pinned `mountpoints.sh` source.
 The corrected patch is verified against the pinned Armbian revision and is
 exposed as the dedicated `patch` mode. Do not infer current builder-cache
-availability from this historical attempt: the runbook's `preflight` checks
-the actual local prefix marker, and the MI50 image builder verifies the full
-`PREFIX_INPUTS_SHA` before reuse. No local kernel/image build or physical
-hardware qualification is claimed here. 
-Physical Orange Pi boot, MI50 PCIe/KFD, HIP correctness, parity and inference
-soak remain separate qualification gates. PR #5 remains open and unmerged.
+availability from that historical attempt: the local build runbook's
+`preflight` checks the actual prefix marker, and the MI50 image builder
+verifies the full `PREFIX_INPUTS_SHA` before reuse. Local Armbian patch
+validation, image assembly, and physical hardware qualification remain
+unperformed until run on the maintainer's host. Physical Orange Pi boot,
+MI50 PCIe/KFD, HIP correctness, parity and inference soak remain separate
+gates. PR #5 remains open and unmerged.
 
 Before image mode reuses a cached ROCm prefix, the MI50 builder validates the
 manifest's ROCm version, cross-build input hash, exact MI50 source commit and
