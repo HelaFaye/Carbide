@@ -1,6 +1,6 @@
 # Progress
 
-Updated: 2026-12-06
+Updated: 2026-12-07
 
 ## Integration structure and source pins
 
@@ -11,7 +11,7 @@ so their commit histories and component-specific instructions stay authoritative
 
 | Component | Gitlink revision | Current status |
 | --- | --- | --- |
-| `platform/mi50-arm` | `bb2bcf53f050b7adf52b3c5dbab5717b949ca95b` | Exact pinned-Armbian `.tmp` patch test and normal/gfx906 CI passed; prior local builder/ROCm cache deleted; full `all` rebuild required |
+| `platform/mi50-arm` | `4b977d56ee1b7a2a322f1091d062e349a4f9678a` | Standard and gfx906 CI passed; patch-only Armbian runner is available; local patch stack remains unrun; preserve and verify the existing ROCm prefix for image-only reuse |
 | `workbench/omnicortex` | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; CPU/x86 CI evidence only |
 
 A local recursive clone/submodule checkout has not yet been performed; the
@@ -1834,3 +1834,11 @@ Carbide's adapter usage and regression test now cover forwarding `patch` through
 Exact-head MI50 standard CI [47791817058](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817058) passed ShellCheck, patch-mode policy checks, image-preparation tests, the native ARM64 Resolute customizer and Linux 6.18 ARM64 TTM compile. The gfx906 workflow [47791817066](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817066) was still in progress at this update; x86-64 and AArch64 libdrm jobs passed. Physical-MI50 runtime remained skipped.
 
 The next local action is patch-only validation through the Carbide adapter. Do not rebuild the already verified ROCm prefix. After the Armbian patch stack passes, inspect the existing prefix manifest and run `image --no-publish` only if `ROCM_VER`, `PREFIX_INPUTS_SHA`, and `ARMBIAN_REF` match.
+
+## 2026-12-07 — Latest pin and CI status
+
+Carbide now pins MI50 `4b977d56ee1b7a2a322f1091d062e349a4f9678a`. Exact-head MI50 standard CI [47791817058](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817058) and gfx906 CI [47791817066](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817066) both passed; the physical-MI50 workflow was skipped.
+
+Carbide PR CI [47792417773](https://github.com/HelaFaye/Carbide/actions/runs/47792417773) passed the gateway tests and ARM64 cross-build, including the patch-mode adapter forwarding test. The offline RKNPU sanitizer job failed on cases 14–16 of the separate MEM_SYNC regression (`ret=-22`); invalid-input cases 17–18 passed. The Linux 6.18 RKNPU MODPOST build was still in progress at this update.
+
+The local Armbian patch-only validation has not yet run. After fast-forwarding the retained Carbide and MI50 source checkouts and verifying their gitlink equality, run adapter mode `patch`. Do not rebuild ROCm; inspect the existing prefix marker and use image-only mode only when `ROCM_VER`, `PREFIX_INPUTS_SHA`, and `ARMBIAN_REF` match.

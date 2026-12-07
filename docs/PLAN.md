@@ -1152,3 +1152,11 @@ MI50 image-builder commit `4b977d56ee1b7a2a322f1091d062e349a4f9678a` adds a dedi
 MI50 exact-head standard CI [47791817058](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817058) passed all checks, including ShellCheck, the patch-mode policy tests, image preparation regression, ARM64 Resolute customizer and Linux 6.18 ARM64 AMDGPU TTM object compile. The separate gfx906 compile workflow [47791817066](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817066) is still running at this documentation update; x86-64/AArch64 libdrm passed and the physical MI50 job was skipped.
 
 Carbide's adapter now documents and tests forwarding `patch`. Use that mode before image-only assembly. Keep the existing ROCm prefix and require the local prefix manifest to match `ROCM_VER=6.3.3`, `PREFIX_INPUTS_SHA`, and pinned Armbian ref before running `image --no-publish`.
+
+## Update — 2026-12-07: patch-mode CI and current source pins
+
+The Carbide integration branch pins MI50 `4b977d56ee1b7a2a322f1091d062e349a4f9678a` and exposes the dedicated patch-only mode through `image/build-platform-base.sh`. Exact-head MI50 standard CI [47791817058](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817058) and gfx906 CI [47791817066](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817066) both passed; physical-MI50 validation was skipped.
+
+Carbide PR CI [47792417773](https://github.com/HelaFaye/Carbide/actions/runs/47792417773) passed the gateway tests and ARM64 cross-build, including the exact-pin patch-mode adapter test. The separate offline RKNPU sanitizer job failed on the independent MEM_SYNC regression in cases 14–16 (`ret=-22`); invalid-input cases 17–18 pass. The Linux 6.18 RKNPU MODPOST build was still running when this note was written.
+
+The local Armbian patch-only run has not yet been performed. Run adapter mode `patch`, then validate the existing ROCm prefix manifest and use `image --no-publish` only when `ROCM_VER`, `PREFIX_INPUTS_SHA` and `ARMBIAN_REF` match. Do not rebuild ROCm for this continuation.

@@ -1,6 +1,6 @@
 # Engineering handoff
 
-Updated: 2026-12-06
+Updated: 2026-12-07
 
 ## Repository and source pins
 
@@ -19,7 +19,7 @@ git status --short
 
 Pinned source commits:
 
-- `platform/mi50-arm`: `bb2bcf53f050b7adf52b3c5dbab5717b949ca95b` (exact Armbian patch regression verified in normal CI; PR #5)
+- `platform/mi50-arm`: `4b977d56ee1b7a2a322f1091d062e349a4f9678a` (correct RK3588 family override and patch-only Armbian runner; exact-head standard/gfx906 CI passed; PR #5 remains open)
 - `workbench/omnicortex`: `c310dbcb5194d4208024ae04e85b53da75ee555b`
 
 Do not advance gitlinks just to follow upstream branches. Read each
@@ -2241,3 +2241,13 @@ MI50_BUILDER_ROOT="$VOL/mi50-arm/build" \\
 ```
 
 If the prefix manifest is absent or mismatched, stop and report the precise mismatch before considering any ROCm rebuild. Preserve raw/compressed image outputs, checksums, manifest, Armbian logs and rootfs audit. Physical Orange Pi boot, MI50 PCIe/KFD, HIP correctness/parity and inference soak remain separate qualification gates.
+
+## 2026-12-07 — Latest verified source and CI state
+
+Current Carbide feature branch commit before this documentation correction: `5cdf285535d597f9cd221ac8f55dc4caf5584d15`. Current MI50 gitlink: `4b977d56ee1b7a2a322f1091d062e349a4f9678a`. OmniCortex remains at `c310dbcb5194d4208024ae04e85b53da75ee555b`.
+
+Exact-head MI50 standard CI [47791817058](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817058) and gfx906 CI [47791817066](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817066) both passed. Physical-MI50 validation was skipped. Carbide PR CI [47792417773](https://github.com/HelaFaye/Carbide/actions/runs/47792417773) passed gateway tests and the ARM64 cross-build, including the adapter test for forwarding `patch` through the exact gitlink.
+
+The separate offline RKNPU sanitizer job failed on cases 14–16 in MEM_SYNC (`ret=-22`); invalid-input cases 17–18 passed. This is unrelated to the MI50 image-builder change. The Linux 6.18 RKNPU MODPOST build was still in progress at this update.
+
+**The local Armbian kernel-patch stack remains unvalidated.** The earlier direct command exited 43 before patch application because Docker's anonymous `.tmp` mount inherited restrictive flags. The new `patch` mode is the supported retry path; it prepares the dedicated `.tmp` tmpfs and runs only `kernel-patch`. After it passes, inspect the existing ROCm prefix manifest and use `image --no-publish` only if its ROCm version, `PREFIX_INPUTS_SHA`, and Armbian ref match. Do not use `all` or `rocm` for this continuation.

@@ -136,8 +136,8 @@ passed ShellCheck, the patch-mode policy tests, image preparation regression,
 ARM64 Resolute customizer and Linux v6.18 AMDGPU TTM object compile. The
 separate gfx906 compile workflow
 [47791817066](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817066)
-was still running at this documentation update; x86-64/AArch64 libdrm jobs
-passed and the physical-MI50 job was skipped.
+also passed gfx906 HSACO/bitsandbytes and x86-64/AArch64 libdrm builds. The
+physical-MI50 job was skipped.
 
 The prior local image attempt stopped before Armbian kernel/rootfs compilation
 because the contextual patch failed against the exact pinned
