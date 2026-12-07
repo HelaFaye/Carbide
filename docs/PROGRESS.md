@@ -1751,3 +1751,69 @@ assumed to be active storage.
 
 No local rebuild or image assembly has been run yet under this directory
 layout.
+
+
+## 2026-12-07 — Local Armbian patch validation stopped before patching
+
+The maintainer attempted a direct Armbian invocation in the isolated
+`build-mi50-clean` worktree:
+
+```bash
+./compile.sh BOARD=orangepi5-plus BRANCH=current RELEASE=resolute \
+  KERNEL_GIT=shallow kernel-patch PREFER_DOCKER=yes
+```
+
+It exited with status 43 during Armbian host preparation. The container's
+`/armbian/.tmp` was backed by a Docker anonymous volume whose mount options
+included `nodev` and/or `noexec`. The failure occurred in
+`check_dir_for_mount_options()`, before the kernel source patch stack ran.
+This attempt is not evidence that the MI50 kernel patch or patch overrides
+pass, and it did not rebuild the separate ROCm prefix.
+
+The pinned MI50 builder already contains the narrowly scoped fix for this
+host condition. Its image path applies
+`armbian/patches/0001-armbian-docker-tmp-bind-tmpfs.patch` to the isolated
+Armbian checkout, changing Linux `.tmp` from an anonymous volume to a bind
+mount. It mounts the host-side `.tmp` as a dedicated tmpfs with
+`dev,exec,nosuid`, checks the options, and reverses the source patch and
+unmounts the tmpfs during cleanup. It leaves the external builder and Docker
+filesystem mount flags unchanged. The direct `compile.sh kernel-patch`
+invocation bypassed that wrapper.
+
+A second issue is visible in the same output: after late family configuration,
+Armbian had selected
+`KERNELBRANCH=branch:linux-6.18.y`, not the intended immutable
+`commit:18432203ad73e7a43af5a25973d8c8f0746a8121`. The latter was independently
+verified against the Armbian Linux mirror as Linux 6.18.67. At the pinned
+Armbian framework revision, `source_family_config_and_arch()` sources the
+built-in family configuration and then
+`userpatches/config/sources/families/${LINUXFAMILY}.conf`; the common
+mainline default hook only selects a rolling branch when `KERNELBRANCH`
+remains empty. Thus the framework supports the override, but this runtime log
+proves that it was not active in this invocation. The exact cause (wrong
+effective userpatches path, missing/malformed assignment, or another local
+configuration difference) is not established from the pasted output.
+
+The manually installed family configuration is separate from the pinned
+MI50 image-preparation script, which stages the kernel extension and patch
+but does not create that family override. Before accepting another run, verify
+the exact file contents and require the Armbian log to show the expected
+userpatches family configuration being sourced and the immutable KERNELBRANCH
+surviving late defaults.
+
+The pinned MI50 source CI remains green on exact commit
+`bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`: normal CI
+[47693312068](https://github.com/HelaFaye/mi50-arm/actions/runs/47693312068)
+and gfx906 compile checks
+[47693312028](https://github.com/HelaFaye/mi50-arm/actions/runs/47693312028).
+These cover source/static tests, patch applicability and ARM64 TTM
+translation-unit compilation; the physical-MI50 job was skipped. They do
+not replace the outstanding local Armbian patch-stack run.
+
+The maintainer's instruction is to preserve the already verified ROCm prefix
+and continue with an image-only build after the patch/configuration checks
+pass. The local prefix state and manifest have not been inspected in this
+chat; image mode must be used only if the existing prefix manifest matches
+the current MI50 source commit, ROCm version, cross-build-input hash and
+Armbian ref. Do not choose `all` or `rocm` merely to get past a stale or
+missing manifest without first reporting that mismatch.
