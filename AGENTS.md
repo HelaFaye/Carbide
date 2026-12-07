@@ -37,6 +37,17 @@ security policy, and qualification.
 - OmniCortex Studio is not the inference engine. The serving backend is a
   separately pinned llama.cpp-compatible implementation; Carbide owns the
   policy around its process and API.
+- Standalone is the default Carbide product profile. The local control plane,
+  Studio/workbench and execution workers can run on the same machine; a
+  separate management server is optional.
+- Proxmox VE is an optional execution-host profile for mixed/pooled devices.
+  Keep the management plane outside GPU worker guests; it may run on the same
+  physical PVE host in a separate management guest or on another machine.
+  Do not install the complete workbench into every worker or the PVE host OS.
+- Treat RK3588 Mali, RK3588 RKNPU and AMD MI50 as distinct accelerator
+  backends. Do not infer NPU support from Mali/DRM/Vulkan detection or assume
+  unified memory, interchangeable model formats, or transparent cross-device
+  placement. Schedule only on verified backend/model capabilities.
 
 ## 3. Security invariants
 
@@ -72,9 +83,21 @@ security policy, and qualification.
 - Vulkan/RADV is a bring-up/fallback path. HIP on gfx906 requires an explicitly
   compatible ROCm build and an MI50 runtime qualification. Do not infer HIP
   support from an x86 CPU build, ARM64 compile, or image assembly.
+- RK3588 Mali graphics/compute and Rockchip RKNPU/RKLLM are independent
+  drivers/runtimes. RKLLM converted artifacts and RKNPU2 GGUF artifacts need
+  separate provenance and capability checks. NPU inference remains
+  experimental until a physical board test proves actual NPU use and correct
+  output. Mali LLM offload must be justified by measured benefit, not device
+  enumeration.
 - Check BAR sizing, firmware, PCIe link, driver probe, KFD, render nodes, and
   device permissions separately. A 32 GiB GPU does not imply that its BAR fits
   the RK3588 PCIe aperture.
+- Treat the RK3588 mainline 'rocket' accelerator path, Rockchip 'rknpu'/RKNN/
+  RKLLM stacks, and out-of-tree 'rknpu' drivers as distinct ABI combinations.
+  Device-tree enumeration or a device node does not prove RKLLM or RKNPU2
+  compatibility. Record the bound driver/module, sysfs association, exact
+  runtime/library versions and node permissions before selecting a backend.
+  Never run competing NPU engine processes until concurrency is qualified.
 - Separate host-only tests, x86 CI, cross-builds, emulation, image audits,
   physical board boot, GPU detection, HIP correctness, and performance results.
   State exactly which level each result proves.
@@ -82,6 +105,13 @@ security policy, and qualification.
   remain unverified until tested on the actual target.
 
 ## 5. Image and runtime reproducibility
+
+- The maintainer's separate local source-clone workflow is documented in
+  `docs/LOCAL-BUILD.md` and driven by `scripts/build-local.sh`. It must verify
+  both immutable gitlinks and clean source checkouts, preserve one `build/`
+  directory per repository, and never clone/reset/stash the source trees.
+  A supplied containerd root must be verified against the daemon selected by
+  `dockerd`; only an explicit `docker-armbian` option may switch the profile.
 
 - Pin the Armbian framework, kernel branch/version, U-Boot revision, ROCm
   revision, llama.cpp-compatible backend revision, Python dependency set,
@@ -97,6 +127,10 @@ security policy, and qualification.
   device rules, model/cache paths, API bind/auth defaults, and absence of
   secrets.
 - A reproducible image build is not a physical boot or runtime qualification.
+- Maintain a complete default standalone product profile and a separate
+  optional Proxmox profile. The source-built Proxmox VE dashboard belongs to
+  the Proxmox profile; it is not a dependency of the standalone image or each
+  worker guest.
 
 ## 6. Engineering and CI discipline
 
@@ -145,3 +179,12 @@ security policy, and qualification.
   or generated model artifacts that are not licensed for redistribution.
 - Distinguish upstream facts from local assumptions, experimental patches,
   derived estimates, and physical measurements.
+
+## 9. Release-driven source pin maintenance
+
+- Treat the MI50 platform and OmniCortex gitlinks as intentional immutable pins between updates, not as permanently frozen revisions.
+- Check both source repositories for newly published stable releases on the scheduled release-pin workflow and before image candidate builds. Ignore drafts and prereleases unless the integration plan explicitly opts into them.
+- When a new stable release is published, resolve its tag to the exact commit SHA, inspect the full change range from the current gitlink, read the component's current `AGENTS.md` and release notes, and review build/runtime/security compatibility.
+- Open a focused Carbide pin-update PR for release commits that advance the current pin. Never downgrade a pin to an older release tag, and do not update automatically across divergent histories; flag those cases for manual review.
+- The pin-update PR must run the relevant Carbide CI and component-level source/build checks. Merge only after the exact candidate pin passes review. Record the release tag, commit SHA, source diff, test evidence, and any deferred changes in `docs/PROGRESS.md` and `docs/HANDOFF.md`.
+- A release notification or tag alone is not evidence of ARM64 buildability, MI50 compatibility, or physical hardware qualification.
