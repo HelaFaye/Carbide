@@ -1859,3 +1859,8 @@ MI50 is now pinned at `1a3035d856c50733e3bc148da1ed978ff9333fb3`; exact-head sta
 At Carbide head `6400da0a5d9e66ee976df46071cb0e4c2ef89cc9`, workflow run [47828839715](https://github.com/HelaFaye/Carbide/actions/runs/47828839715) passed the complete Gateway/ARM64 build job. This includes `bash -n scripts/build-local.sh`, separate-clone launcher tests, synthetic containerd-root resolution tests and the existing MI50 adapter tests. The pinned Linux v6.18 RKNPU MODPOST job remains in progress at this update. The separate offline RKNPU sanitizer job failed on the known MEM_SYNC cases 14–16 (`ret=-22`); it is independent of the local build changes.
 
 MI50 commit `1a3035d856c50733e3bc148da1ed978ff9333fb3` passed standard CI [47827109970](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109970) and gfx906 CI [47827109812](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109812). Neither proves local Docker/containerd behavior; actual external-store switching, local Armbian patch validation, image assembly, and hardware qualification remain outstanding.
+
+
+## Update — 2026-12-07: validate external-store path before switching
+
+A final safety review tightened `scripts/build-local.sh`: when `--switch-docker-armbian` is requested, the supplied `--containerd-root` must already exist and resolve before the script invokes the host's `docker-armbian` command. A new regression test requires a missing path to fail without calling the switcher. This does not alter the selected MI50/OmniCortex source pins or the build phases. The exact-head Carbide CI for this final guard must be checked before reporting the new missing-path regression as passed. Actual host profile switching and local image work remain unverified.

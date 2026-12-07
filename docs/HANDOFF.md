@@ -2281,3 +2281,12 @@ Carbide PR CI [47828839715](https://github.com/HelaFaye/Carbide/actions/runs/478
 MI50 exact-head standard CI [47827109970](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109970) and gfx906 CI [47827109812](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109812) passed. The physical-MI50 check was skipped.
 
 On the maintainer's host, the next safe action is to update the existing clones by fast-forward only after inspecting their status, then run `sudo -v` and `scripts/build-local.sh status`. Only after pin equality is confirmed should the external Docker profile be activated with `--containerd-root "$VOL/docker-root" --switch-docker-armbian`, followed by `preflight`, `patch`, and `image`. The launcher never rebuilds ROCm. The actual host storage root, free-space and mount state, Armbian patch application, image output and physical hardware state remain unverified here.
+
+
+## 2026-12-07 — Final guard before Docker profile switch
+
+Carbide head before this documentation refresh: `a4234a97b5c71d9c7746a281ab001dd0a8dc8c53`. MI50 remains pinned at `1a3035d856c50733e3bc148da1ed978ff9333fb3`; OmniCortex remains `c310dbcb5194d4208024ae04e85b53da75ee555b`.
+
+The latest launcher refinement checks that the requested `--containerd-root` exists and resolves before it invokes `docker-armbian`. A regression test asserts that an invalid path fails without triggering a profile switch. Inspect the latest Actions run for the branch before treating this last test as green. The previous exact-head run confirmed the main launcher tests, but predates this additional missing-path guard.
+
+The next local procedure remains in `docs/LOCAL-BUILD.md`. Start with `status`; explicitly activate the external root with `--containerd-root "$VOL/docker-root" --switch-docker-armbian` only after verifying the source clones are clean and the pins match. Then run `preflight`, `patch`, and `image` with the same root passed on each invocation. No local command, real Docker switch, Armbian kernel patch, image assembly or physical hardware test has been performed in this session.
