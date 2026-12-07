@@ -2175,3 +2175,33 @@ compilation and the native ARM64 Resolute customizer. Gfx906 compile run
 passed compile/code-generation checks; the self-hosted MI50 job was skipped.
 The failed local command adds no kernel patch application evidence and does
 not invalidate the separately verified ROCm prefix.
+
+
+## 2026-12-07 — Current handoff: corrected kernel family override
+
+This section supersedes the earlier 2026-12-07 recovery note where it conflicts with the corrected Armbian family path or the updated MI50 pin.
+
+Current Carbide branch: feat/arm64-platform-image-build. Current base before this handoff commit: 0bb7923c5942bf89570c233bda669b5be3509718. Updated MI50 gitlink: platform/mi50-arm -> 04a4c8037ee127054a9d2383a6b7547640589d16. OmniCortex remains pinned at c310dbcb5194d4208024ae04e85b53da75ee555b. MI50 PR #5 remains open and unmerged; this is a deliberate immutable feature-branch pin.
+
+Exact-head MI50 normal CI [47786616936](https://github.com/HelaFaye/mi50-arm/actions/runs/47786616936) and gfx906 compile CI [47786616752](https://github.com/HelaFaye/mi50-arm/actions/runs/47786616752) passed. The physical-MI50 job was skipped. No local Armbian patch-stack pass, image assembly, image audit, Orange Pi boot, PCIe/KFD test, or HIP runtime qualification is claimed.
+
+### Correct family override
+
+For orangepi5-plus, the initial BOARDFAMILY is rockchip-rk3588. Armbian constructs the user family-file path from that value before the built-in family configuration changes LINUXFAMILY to rockchip64. The correct override is userpatches/config/sources/families/rockchip-rk3588.conf, not rockchip64.conf.
+
+MI50 source 04a4c8037ee127054a9d2383a6b7547640589d16 tracks this file at armbian/config/sources/families/rockchip-rk3588.conf. The preparation script installs it without overwriting a conflicting local file. It pins Linux 6.18.67 at commit:18432203ad73e7a43af5a25973d8c8f0746a8121. The image builder requires the Armbian log to prove the user override was sourced and that the same immutable KERNELBRANCH survived late defaults. The image manifest records the kernel source ref, family config path and SHA-256.
+
+### Ordered next steps
+
+1. Inspect local source status before updating. Fast-forward the retained MI50 source checkout to 04a4c8037ee127054a9d2383a6b7547640589d16 and the retained Carbide checkout to the committed feature head. Do not clone replacement repositories or overwrite existing local work. Confirm the separate MI50 checkout and Carbide gitlink match exactly.
+2. Inspect the existing Armbian clean worktree and userpatches directory. Keep the Armbian framework at db15c9ea657a9723dfb62d0c862d17a33987d12a. Preserve local patch overrides, especially the zero-byte CAN override. Leave the obsolete rockchip64.conf file untouched; it is not loaded for this board.
+3. Re-run patch-only kernel-patch validation with the MI50 builder's .tmp workaround. Apply armbian/patches/0001-armbian-docker-tmp-bind-tmpfs.patch to the isolated Armbian checkout, bind its .tmp from a dedicated tmpfs mounted with dev,exec,nosuid, and reverse/unmount during cleanup. Do not repeat the direct Docker-backed command unchanged. The regular image mode performs a full image build; it is not patch-only.
+4. Accept patch validation only when the log shows userpatches/config/sources/families/rockchip-rk3588.conf being sourced, KERNELBRANCH=commit:18432203ad73e7a43af5a25973d8c8f0746a8121, the zero-byte CAN override being skipped, the remaining general-can-4, general-can-5, and general-can-6 patches retained, and no failed patches.
+5. Preserve the verified ROCm prefix. Inspect $VOL/mi50-arm/build/ArmbianOPi5P/build/cache/mi50-arm64-cross/.mi50-ci-prefix-manifest. Require ROCM_VER=6.3.3, the exact PREFIX_INPUTS_SHA for the current cross-build inputs, and ARMBIAN_REF=db15c9ea657a9723dfb62d0c862d17a33987d12a. The stored MI50_REPO_SHA must be a valid full commit and remains the source provenance of the cached prefix; it need not equal the new image-builder commit. Image mode enforces these values and retains the original source SHA as rocm_prefix_source_commit.
+6. Once patch-only validation passes and the prefix marker matches, run this command from the Carbide checkout:
+
+   MI50_BUILDER_ROOT="$VOL/mi50-arm/build" bash image/build-platform-base.sh --platform-source "$VOL/mi50-arm" image --no-publish
+
+   This reuses the verified ROCm prefix and builds/audits the platform base. If the marker is missing or stale, stop and report the exact mismatch; do not switch to all or rocm without review.
+
+7. Retain the raw image, compressed image, checksums, manifest, Armbian log, and rootfs audit. Keep physical Orange Pi boot, MI50 PCIe/KFD, HIP parity and inference soak as independent qualification gates.

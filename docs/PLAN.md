@@ -1135,3 +1135,12 @@ run `all --check-only`, verify host RAM/storage and the actual Docker data
 root, then run `all --no-publish`. The builder and Armbian working trees
 remain under `$VOL/mi50-arm/build`. Do not use image-only mode or prune the
 retained external containerd storage.
+
+
+## Update — 2026-12-07: Correct RK3588 Armbian family override
+
+The MI50 platform submodule is pinned to immutable commit 04a4c8037ee127054a9d2383a6b7547640589d16. This reviewed source update fixes the Orange Pi 5 Plus Armbian family override. Armbian constructs the family configuration path from the board's initial BOARDFAMILY=rockchip-rk3588 before the built-in family file changes LINUXFAMILY to rockchip64. The override must therefore be named rockchip-rk3588.conf, not rockchip64.conf. The pinned override selects Linux 6.18.67 at commit:18432203ad73e7a43af5a25973d8c8f0746a8121.
+
+Exact-head MI50 normal CI [47786616936](https://github.com/HelaFaye/mi50-arm/actions/runs/47786616936) and gfx906 compile CI [47786616752](https://github.com/HelaFaye/mi50-arm/actions/runs/47786616752) passed. The physical-MI50 job was skipped. The local Armbian patch stack has not yet been rerun; the earlier direct invocation failed in Docker .tmp host preparation before patching.
+
+The image builder now stages the correct family override, checks the Armbian log for the sourced file and selected immutable KERNELBRANCH, and records the kernel source ref and override hash in the image manifest. An existing ROCm prefix is eligible for image-only reuse when its ROCm version, PREFIX_INPUTS_SHA, and Armbian ref match. Its original MI50 source commit is retained in rocm_prefix_source_commit; it need not equal a newer image-builder-only commit. Inspect the local provenance marker before proceeding and do not rebuild ROCm unless an actual input mismatch requires it.

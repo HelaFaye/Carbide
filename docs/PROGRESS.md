@@ -1790,16 +1790,18 @@ built-in family configuration and then
 `userpatches/config/sources/families/${LINUXFAMILY}.conf`; the common
 mainline default hook only selects a rolling branch when `KERNELBRANCH`
 remains empty. Thus the framework supports the override, but this runtime log
-proves that it was not active in this invocation. The exact cause (wrong
-effective userpatches path, missing/malformed assignment, or another local
-configuration difference) is not established from the pasted output.
+proves that it was not active in this invocation. The root cause is now established: Armbian initially resolves LINUXFAMILY
+from BOARDFAMILY=rockchip-rk3588 and constructs the family configuration
+paths before the built-in family file changes LINUXFAMILY to rockchip64.
+The user override named rockchip64.conf is therefore not read for this
+board; the correct name is rockchip-rk3588.conf.
 
-The manually installed family configuration is separate from the pinned
-MI50 image-preparation script, which stages the kernel extension and patch
-but does not create that family override. Before accepting another run, verify
-the exact file contents and require the Armbian log to show the expected
-userpatches family configuration being sourced and the immutable KERNELBRANCH
-surviving late defaults.
+The pinned MI50 update now tracks the correct family override at
+armbian/config/sources/families/rockchip-rk3588.conf. Its preparation
+script installs it to the corresponding userpatches path idempotently and
+fails closed if a different local file already exists. The image builder
+requires the Armbian log to show this exact file being sourced and the pinned
+KERNELBRANCH surviving late defaults.
 
 The pinned MI50 source CI remains green on exact commit
 `bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`: normal CI
@@ -1814,6 +1816,8 @@ The maintainer's instruction is to preserve the already verified ROCm prefix
 and continue with an image-only build after the patch/configuration checks
 pass. The local prefix state and manifest have not been inspected in this
 chat; image mode must be used only if the existing prefix manifest matches
-the current MI50 source commit, ROCm version, cross-build-input hash and
-Armbian ref. Do not choose `all` or `rocm` merely to get past a stale or
+the ROCm version, exact PREFIX_INPUTS_SHA, and Armbian ref. The
+manifest's MI50_REPO_SHA must be a valid full commit and is preserved as
+the original source provenance; it need not equal the current image-builder
+source commit. Do not choose `all` or `rocm` merely to get past a stale or
 missing manifest without first reporting that mismatch.
