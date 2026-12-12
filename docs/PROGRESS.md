@@ -11,7 +11,7 @@ so their commit histories and component-specific instructions stay authoritative
 
 | Component | Gitlink revision | Current status |
 | --- | --- | --- |
-| `platform/mi50-arm` | `9f482a09924e13d764040b8a8df719044dd7f252` | PR #9 rocminfo diagnostic fix; standard CI run 48907420216 passed; gfx906 compile run 48907420274 passed (self-hosted physical-MI50 job skipped); physical KFD/HIP runtime still unverified |
+| `platform/mi50-arm` | `2515ec2c3ea9798711b679f977875a433a32165a` | PR #9 rocminfo diagnostic fix; standard CI run 48909005884 passed; gfx906 compile run 48909005891 passed (self-hosted physical-MI50 job skipped); physical KFD/HIP runtime still unverified |
 | `workbench/omnicortex` | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; CPU/x86 CI evidence only |
 
 A local recursive clone/submodule checkout has not yet been performed; the
@@ -1897,3 +1897,30 @@ only establishes PCI enumeration. Next, run the updated
 driver binding, firmware/BAR result, `/dev/kfd`, render node, KFD topology,
 kernel log and exact `rocminfo` failure output before changing kernel,
 firmware or ROCm binaries.
+
+
+## 2026-12-11 — MI50 source pin and exact-head CI refresh
+
+Carbide's `platform/mi50-arm` gitlink is now `2515ec2c3ea9798711b679f977875a433a32165a`, the current
+head of MI50 PR #9. The prior pin
+`9f482a09924e13d764040b8a8df719044dd7f252` was one commit behind; the
+only intervening change is a `TESTING.md` documentation update, not a
+runtime-code change.
+
+MI50 exact-head standard CI
+[48909005884](https://github.com/HelaFaye/mi50-arm/actions/runs/48909005884)
+and gfx906 compile CI
+[48909005891](https://github.com/HelaFaye/mi50-arm/actions/runs/48909005891)
+both passed. The gfx906 job completed HSACO/bitsandbytes and x86-64/AArch64
+libdrm builds; the physical self-hosted MI50 job was skipped.
+
+Carbide exact-head CI
+[48908907941](https://github.com/HelaFaye/Carbide/actions/runs/48908907941)
+passed Gateway tests and the ARM64 cross-build. Its separate offline RKNPU
+regression suite failed MEM_SYNC cases 14–16 (`ret=-22`); the Linux 6.18
+RKNPU MODPOST build was still running when inspected. These results are
+independent of the ROCm/service integration.
+
+No target-host diagnostic output has yet been collected. The root cause of
+the reported KFD/rocminfo failure remains open; no physical MI50 runtime or
+local image build is claimed.

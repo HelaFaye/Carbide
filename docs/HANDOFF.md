@@ -2344,3 +2344,48 @@ Ordered next steps:
    `PREFIX_INPUTS_SHA` proves an actual input mismatch.
 5. Keep physical ROCm/HIP correctness, backend parity, inference soak and
    performance qualification separate from CI.
+
+
+## 2026-12-11 — Current handoff: exact MI50 pin and CI recheck
+
+**Working Carbide branch:** `fix/rocminfo-runtime-integration`  
+**MI50 gitlink:** `2515ec2c3ea9798711b679f977875a433a32165a`  
+**MI50 source PR:** [#9](https://github.com/HelaFaye/mi50-arm/pull/9)  
+**OmniCortex discovery PR:** [#43](https://github.com/HelaFaye/OmniCortex/pull/43)
+
+The MI50 gitlink was advanced from
+`9f482a09924e13d764040b8a8df719044dd7f252` to the current PR #9 head
+`2515ec2c3ea9798711b679f977875a433a32165a`. GitHub's commit comparison confirms the intervening commit
+changes `TESTING.md` only; it does not alter the diagnostic or runtime code.
+
+Exact-head MI50 standard CI
+[48909005884](https://github.com/HelaFaye/mi50-arm/actions/runs/48909005884)
+and gfx906 compile CI
+[48909005891](https://github.com/HelaFaye/mi50-arm/actions/runs/48909005891)
+passed. The self-hosted physical-MI50 job was skipped.
+
+Carbide CI
+[48908907941](https://github.com/HelaFaye/Carbide/actions/runs/48908907941)
+passed Gateway tests and ARM64 cross-build. Its separate offline RKNPU
+MEM_SYNC tests failed cases 14–16 (`ret=-22`); the Linux 6.18 MODPOST
+job was still in progress when inspected. Keep this unrelated RKNPU issue
+separate from the ROCm diagnosis.
+
+### Ordered next steps
+
+1. On the Orange Pi/MI50 host, run `sudo ./scripts/check-mi50.sh` from
+   the MI50 repository root and retain its complete output. Include the
+   driver binding, firmware/BAR, `/dev/kfd`, render-node, KFD topology,
+   kernel messages and actual `rocminfo` exit/output sections.
+2. Fix only the first demonstrated failing layer: kernel/firmware/BAR/driver,
+   KFD device-node or permissions, or ROCm userspace loader/runtime.
+3. Add a deterministic regression for any confirmed software/configuration
+   defect. Rebuild only the affected image component.
+4. Preserve the existing ROCm prefix unless its `ROCM_VER`,
+   `PREFIX_INPUTS_SHA` or Armbian-ref provenance proves an input mismatch.
+5. Run MI50 backend-op parity before inference, then separately qualify
+   physical GPU correctness, long-context behavior, soak and performance.
+
+**Still unverified:** target-host KFD/rocminfo diagnosis, physical PCIe and
+BAR operation, HIP execution/parity, image assembly/boot, and inference.
+The CI results above are source/compile evidence only.

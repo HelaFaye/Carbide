@@ -135,15 +135,15 @@ inference engine, or OmniCortex Studio. Consequently, it is not a complete
 Carbide release.
 
 The current Carbide integration branch pins
-`platform/mi50-arm` to `9f482a09924e13d764040b8a8df719044dd7f252`, the exact
+`platform/mi50-arm` to `2515ec2c3ea9798711b679f977875a433a32165a`, the exact
 head of MI50 diagnostics PR [#9](https://github.com/HelaFaye/mi50-arm/pull/9),
 based on the reviewed Resolute image-builder branch from PR #5. Exact-head
 standard CI
-[48907420216](https://github.com/HelaFaye/mi50-arm/actions/runs/48907420216)
+[48909005884](https://github.com/HelaFaye/mi50-arm/actions/runs/48909005884)
 passed ShellCheck, fake-sysfs rocminfo diagnostics, ROCm cross-build
 regressions, the ARM64 Resolute customizer and Linux v6.18 ARM64 AMDGPU TTM
 object compilation. The separate gfx906 compile workflow
-[48907420274](https://github.com/HelaFaye/mi50-arm/actions/runs/48907420274)
+[48909005891](https://github.com/HelaFaye/mi50-arm/actions/runs/48909005891)
 completed successfully for gfx906 HSACO/bitsandbytes and x86-64/AArch64
 libdrm compile checks; its self-hosted physical MI50 job was skipped.
 

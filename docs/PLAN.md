@@ -1207,3 +1207,26 @@ not a rootfs runtime test. The next qualification step is to collect the
 complete updated diagnostic output from the target Orange Pi/MI50 host and
 address the first confirmed failure layer before changing the kernel, firmware,
 ROCm build or image contents.
+
+
+## Update — 2026-12-11: exact MI50 diagnostics PR tip and CI result
+
+The `platform/mi50-arm` gitlink is synchronized to MI50 PR #9's
+current head `2515ec2c3ea9798711b679f977875a433a32165a`. The previous pin
+`9f482a09924e13d764040b8a8df719044dd7f252` was one commit behind; the
+intervening commit changes `TESTING.md` only, with no runtime-code delta.
+The immutable pin now includes that final test-record update.
+
+Exact-head MI50 standard CI [48909005884](https://github.com/HelaFaye/mi50-arm/actions/runs/48909005884)
+and gfx906 compile CI [48909005891](https://github.com/HelaFaye/mi50-arm/actions/runs/48909005891)
+both passed. The gfx906 lane compiled the HSACO/bitsandbytes backend and
+x86-64/AArch64 libdrm checks; the self-hosted physical-MI50 job was skipped.
+
+Carbide PR CI [48908907941](https://github.com/HelaFaye/Carbide/actions/runs/48908907941):
+Gateway tests and ARM64 cross-build passed. The separate offline RKNPU
+regression job failed only cases 14–16 in MEM_SYNC (`ret=-22`); the
+Linux 6.18 RKNPU MODPOST job was still running when inspected. This is
+independent of the MI50 ROCm/service changes.
+
+The target Orange Pi/MI50 diagnostic output has not been collected. No
+physical KFD/ROCm/HIP result or local image-build result is claimed.
