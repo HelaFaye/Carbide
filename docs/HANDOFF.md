@@ -2627,3 +2627,89 @@ python3 "$CARBIDE_SOURCE/scripts/inspect-containerd-root.py" \
 Only continue if the reported root matches `$CONTAINERD_ROOT`. Then run the wrapper's `image` mode with `--containerd-root "$CONTAINERD_ROOT"`. It repeats the test gate, checks the existing ROCm prefix manifest and performs image-only assembly/audits; it does not rebuild ROCm. Do not use the lower-level image adapter directly.
 
 **Still pending:** actual local test gate; local Armbian patch validation; checksummed image assembly and rootfs audit; Orange Pi boot; MI50 PCIe/KFD/HIP/parity; inference soak. Keep PR #3 open until CI is understood and local acceptance begins.
+
+
+## 2026-12-11 — Maintainer-host test gate and prefix handoff
+
+### Exact source inputs
+
+Carbide PR #3 branch `fix/rocminfo-runtime-integration` was pulled to
+`68dea4e798ef7acc68988a17aad9d27dea8719eb`.
+
+The clean integration inputs used for the maintainer-host test gate were:
+
+- Carbide: `68dea4e798ef7acc68988a17aad9d27dea8719eb`
+- MI50 detached pin worktree: `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee`
+- OmniCortex detached pin worktree: `c310dbcb5194d4208024ae04e85b53da75ee555b`
+
+The normal MI50 development checkout remains on
+`feat/cross-rocblas-hipblas` at
+`9f914dc40cf9bde2c99e839d32997ca0289c796c` with an uncommitted
+`scripts/build-rocm-arm64-cross.sh` change. Preserve it. The immutable MI50
+pin and OmniCortex pin are separate detached worktrees:
+`$VOL/mi50-arm-carbide-pin` and `$VOL/OmniCortex-carbide-pin`.
+
+### Local gate result
+
+`scripts/build-local.sh test` passed **29 groups, zero failures** on the
+maintainer's Arch host. The CLR version-script ABI test was conditionally
+skipped because `MI50_CLR_SOURCE` is not set until the later HIP build
+stage. Transcript:
+`$VOL/Carbide/build/test-reports/next-build-20261212T042240Z-415723.log`.
+
+No Armbian patch validation, image assembly, or ROCm rebuild was started.
+
+The gate did expose an implementation bug: Python wrote untracked bytecode
+directories under Carbide `scripts/`, `server/tools/`, and `tests/`.
+The next test-runner commit
+`0bb06b131c25e66f6819ef56488e9abb14af439f` exports
+`PYTHONDONTWRITEBYTECODE=1` to prevent that side effect. This needs exact-head
+CI and a repeated local gate before it is treated as verified. After pulling
+that commit, inspect the three generated directories and remove only those
+verified generated `__pycache__` directories; then rerun the gate and check
+that Carbide, the MI50 pin worktree and OmniCortex pin worktree remain clean.
+
+### Cached ROCm prefix
+
+The existing prefix is under:
+
+`$VOL/mi50-arm/build/ArmbianOPi5P/build/cache/mi50-arm64-cross`
+
+Manifest values:
+
+- `ROCM_VER=6.3.3`
+- `ARMBIAN_REF=db15c9ea657a9723dfb62d0c862d17a33987d12a`
+- `MI50_REPO_SHA=bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`
+- `PREFIX_INPUTS_SHA=1618131bceac213eb64fc629db9b94f96b59c70263f8f27f15f943030f67051c`
+
+The cached `target-rocm/bin/hipcc` and `target-rocm/bin/rocminfo`
+executables exist. A hand-calculated comparison returned
+`332e99f92f490de8c6c9e16580a4cf7cd623455668395bbe9d7ef6ef868f4a28`,
+but that command mistakenly used `\\.patch` rather than the correct
+single-backslash ERE `\.patch`, likely omitting patch files. Discard that
+comparison; it does not establish a stale prefix. The canonical image
+runner's `prefix_inputs_sha()` and manifest comparison are authoritative.
+The recorded original MI50 source SHA is allowed to differ from the current
+image-builder source SHA when the ROCm build script and its referenced patch
+contents are unchanged.
+
+### Next steps — strict order
+
+1. Pull `fix/rocminfo-runtime-integration` to the newest PR head.
+2. Inspect the three named untracked `__pycache__` directories, then remove
+   only those generated directories if their contents are Python bytecode.
+3. Rerun `scripts/build-local.sh test` with the exact three pinned inputs.
+   Verify that all source checkouts remain clean afterward.
+4. Recalculate the fingerprint using the correct regex
+   `patches/[[:alnum:]_.-]+\.patch`, or proceed directly to the wrapper's
+   read-only `preflight`, which invokes the MI50 runner's authoritative
+   image check and prefix-input hash check.
+5. Verify the live containerd root selected by dockerd is
+   `$VOL/containerd-root`.
+6. Proceed to `image` only if test, containerd, storage, builder preflight
+   and exact ROCm prefix-input validation all pass. Image mode does not
+   rebuild ROCm; a mismatch must be diagnosed before choosing any rebuild.
+
+The RKNPU MEM_SYNC cases 14–16 remain an independent open issue and are not
+in the MI50 core-image payload. Physical Orange Pi boot, MI50 PCIe/KFD/HIP,
+GPU parity and inference soak are still unverified.
