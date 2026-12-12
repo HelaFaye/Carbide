@@ -24,7 +24,7 @@ guidance:
 
 | Component | Pinned source | Revision | State |
 | --- | --- | --- | --- |
-| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `1a3035d856c50733e3bc148da1ed978ff9333fb3` | Exact-head standard/gfx906 CI passed; external containerd storage preflight and patch-only runner are available; use docs/LOCAL-BUILD.md for the separate-clone workflow |
+| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `cb9388613503ec90597eac8b?` | ROCm diagnostic regression from PR #9; standard CI passed; gfx906 compile lane pending; hardware KFD/ROCminfo runtime still unverified |
 | OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; pin unchanged pending a stable release or integration need |
 
 Clone with submodules:
@@ -152,7 +152,7 @@ The canonical local build procedure is [docs/LOCAL-BUILD.md](docs/LOCAL-BUILD.md
 - The OmniCortex PR #12 head passed its exact-head CI run
   [47003800221](https://github.com/HelaFaye/OmniCortex/actions/runs/47003800221).
   That is software/CPU integration evidence, not MI50/HIP qualification.
-- MI50 image-builder [PR #5](https://github.com/HelaFaye/mi50-arm/pull/5) remains open; the feature branch is pinned here at immutable commit `4b977d56ee1b7a2a322f1091d062e349a4f9678a`. Exact-head standard CI [47791817058](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817058) and gfx906 CI [47791817066](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817066) both passed. Standard CI covered ShellCheck, patch-mode policy tests, image-preparation regression, ARM64 Resolute customizer and Linux 6.18 ARM64 AMDGPU TTM compilation. Gfx906 CI covered HSACO/bitsandbytes and x86-64/AArch64 libdrm builds; the physical-MI50 job was skipped. The builder now has a `patch` mode for local Armbian patch-stack validation using the checked `.tmp` tmpfs workaround. The local Armbian patch stack and image assembly have not yet been run. Preserve the existing ROCm prefix and use image-only mode only after its manifest matches ROCm version, `PREFIX_INPUTS_SHA` and Armbian ref.
+- MI50 image-builder [PR #5](https://github.com/HelaFaye/mi50-arm/pull/5) remains open. The current platform gitlink is `cb9388613503ec90597eac8b?`, the exact head of diagnostic PR [#9](https://github.com/HelaFaye/mi50-arm/pull/9), based on the reviewed Resolute builder branch. Exact-head standard CI [48907420216](https://github.com/HelaFaye/mi50-arm/actions/runs/48907420216) passed ShellCheck, the fake-sysfs ROCm diagnostic cases, ROCm cross-build regression suites, the ARM64 Resolute customizer, and the Linux 6.18 ARM64 AMDGPU TTM object compile. The separate gfx906 compile run [48907420274](https://github.com/HelaFaye/mi50-arm/actions/runs/48907420274) remains in progress at this handoff; its physical-MI50 job is skipped. The local Armbian patch stack and image assembly have not yet been run. Preserve the existing ROCm prefix and use image-only mode only after its manifest matches ROCm version, `PREFIX_INPUTS_SHA` and Armbian ref.
 - Carbide CI run [47023158723](https://github.com/HelaFaye/Carbide/actions/runs/47023158723)
   passed Go race tests, `go vet`, Studio linked-host credential tests, systemd
   provisioning tests, and the static ARM64 Linux gateway cross-build. This is
