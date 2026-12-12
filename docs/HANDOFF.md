@@ -1,6 +1,6 @@
 # Engineering handoff
 
-Updated: 2026-12-07
+Updated: 2026-12-11
 
 ## Repository and source pins
 
@@ -19,7 +19,7 @@ git status --short
 
 Pinned source commits:
 
-- `platform/mi50-arm`: `4b977d56ee1b7a2a322f1091d062e349a4f9678a` (correct RK3588 family override and patch-only Armbian runner; exact-head standard/gfx906 CI passed; PR #5 remains open)
+- `platform/mi50-arm`: `869820ec8d86703932b70bba48bc86e854b5738e` (MI50 PR #9 root-permission fix; exact-head standard and gfx906 CI passed; physical KFD/HIP remains unverified)
 - `workbench/omnicortex`: `c310dbcb5194d4208024ae04e85b53da75ee555b`
 
 Do not advance gitlinks just to follow upstream branches. Read each
@@ -97,7 +97,7 @@ print or persist its bearer token outside that generated file.
 
 ## Ordered next steps
 
-1. Verify the latest exact-head Carbide CI run and inspect any failed step/log.
+1. Verify the latest exact-head Carbide CI run and inspect any failed step/log; keep the unrelated offline RKNPU MEM_SYNC regression tracked in Carbide issue #4.
 2. Complete the 217-commit MX fork-only review in `docs/ENGINE-REVIEW.md`.
    Choose a fixed MX commit or a reviewed upstream-plus-gfx906-patch strategy;
    do not float `master`.
@@ -1952,7 +1952,7 @@ or a second MI50 checkout. The maintainer's retained paths are:
 - Carbide: `$VOL/Carbide`
 - MI50 platform: `$VOL/mi50-arm`
 - OmniCortex: `$VOL/OmniCortex`
-- external Docker/containerd root: `$VOL/docker-root`
+- external Docker/containerd root: `$VOL/containerd-root`
 
 Each source project gets its own ignored `build/` subdirectory. The MI50
 runner already ignores the repository-root `/build/` path, so the runner's
@@ -2040,7 +2040,7 @@ free -h
 sudo -v
 ```
 
-Do not assume `$VOL/docker-root` is the active Docker data root; `docker info`
+Do not assume `$VOL/containerd-root` is the active Docker data root; `docker info`
 is authoritative. The builder filesystem needs at least 120 GiB free, a
 separate Docker filesystem at least 50 GiB free, and the host at least 24 GiB
 RAM. Do not prune Docker/containerd data.
@@ -2050,8 +2050,8 @@ the retained MI50 repository and its own build directory:
 
 ```bash
 cd "$CARBIDE_SOURCE"
-MI50_BUILDER_ROOT="$MI50_SOURCE/build" \\
-  bash image/build-platform-base.sh \\
+MI50_BUILDER_ROOT="$MI50_SOURCE/build" \
+  bash image/build-platform-base.sh \
     --platform-source "$MI50_SOURCE" all --check-only
 ```
 
@@ -2063,8 +2063,8 @@ the full preflight passes.
 
 ```bash
 cd "$CARBIDE_SOURCE"
-MI50_BUILDER_ROOT="$MI50_SOURCE/build" \\
-  bash image/build-platform-base.sh \\
+MI50_BUILDER_ROOT="$MI50_SOURCE/build" \
+  bash image/build-platform-base.sh \
     --platform-source "$MI50_SOURCE" all --no-publish
 ```
 
@@ -2221,8 +2221,8 @@ After verifying `git status --short` in the retained Carbide and MI50 repositori
 ```bash
 VOL=/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7
 sudo -v
-MI50_BUILDER_ROOT="$VOL/mi50-arm/build" \\
-  bash image/build-platform-base.sh \\
+MI50_BUILDER_ROOT="$VOL/mi50-arm/build" \
+  bash image/build-platform-base.sh \
     --platform-source "$VOL/mi50-arm" patch
 ```
 
@@ -2235,8 +2235,8 @@ Accept the result only if the log proves the correct family override was sourced
 Do not use `all` or `rocm` for this continuation. After patch validation, inspect `$VOL/mi50-arm/build/ArmbianOPi5P/build/cache/mi50-arm64-cross/.mi50-ci-prefix-manifest`. Require `ROCM_VER=6.3.3`, the exact `PREFIX_INPUTS_SHA` for the current cross-build inputs, and `ARMBIAN_REF=db15c9ea657a9723dfb62d0c862d17a33987d12a`. Its `MI50_REPO_SHA` must be a valid full SHA and remains the original prefix provenance; it need not equal the newer image-builder commit. If valid, run:
 
 ```bash
-MI50_BUILDER_ROOT="$VOL/mi50-arm/build" \\
-  bash image/build-platform-base.sh \\
+MI50_BUILDER_ROOT="$VOL/mi50-arm/build" \
+  bash image/build-platform-base.sh \
     --platform-source "$VOL/mi50-arm" image --no-publish
 ```
 
@@ -2265,7 +2265,7 @@ Read `docs/LOCAL-BUILD.md` before using the local launcher. Canonical source pat
 
 The new `scripts/build-local.sh` accepts `--carbide-source`, `--mi50-source`, `--omnicortex-source`, `--builder-root` and optional `--containerd-root`. It compares independent clone HEADs with the two Carbide gitlinks, refuses dirty source checkouts, creates each separate `build/` directory and never fetches/clones/updates/reset/stashes any source repository. It does not build OmniCortex during the MI50 platform-base stage.
 
-For the external store, run the launcher with `--containerd-root "$VOL/docker-root" --switch-docker-armbian` only when switching profiles. It waits for Docker and inspects the containerd daemon selected by `dockerd`, requiring its effective `--root` to equal the requested directory. Without the switch option, the same argument only verifies the already-active profile. MI50 receives the verified root as `MI50_CONTAINERD_ROOT`; storage preflight checks the external containerd image/snapshot filesystem separately from the Docker data-root metadata/volume filesystem. No daemon configuration rewrite, fstab edit, boot dependency or storage prune occurs. Use `docker-normal` explicitly to switch back after building.
+For the external store, run the launcher with `--containerd-root "$VOL/containerd-root" --switch-docker-armbian` only when switching profiles. It waits for Docker and inspects the containerd daemon selected by `dockerd`, requiring its effective `--root` to equal the requested directory. Without the switch option, the same argument only verifies the already-active profile. MI50 receives the verified root as `MI50_CONTAINERD_ROOT`; storage preflight checks the external containerd image/snapshot filesystem separately from the Docker data-root metadata/volume filesystem. No daemon configuration rewrite, fstab edit, boot dependency or storage prune occurs. Use `docker-normal` explicitly to switch back after building.
 
 Recommended continuation: `sudo -v`, then run `scripts/build-local.sh preflight`, followed by `patch`, followed by `image`. The `build` mode combines patch and image-only assembly. The launcher never rebuilds ROCm: if the existing prefix manifest is missing or mismatched, stop and inspect it; a full MI50 `all` build is a separate deliberate operation. The local Armbian patch run and image assembly remain unperformed until executed on the maintainer's host. No host Docker/containerd root or free-space claim has been independently observed in this session.
 
@@ -2280,7 +2280,7 @@ Carbide PR CI [47828839715](https://github.com/HelaFaye/Carbide/actions/runs/478
 
 MI50 exact-head standard CI [47827109970](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109970) and gfx906 CI [47827109812](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109812) passed. The physical-MI50 check was skipped.
 
-On the maintainer's host, the next safe action is to update the existing clones by fast-forward only after inspecting their status, then run `sudo -v` and `scripts/build-local.sh status`. Only after pin equality is confirmed should the external Docker profile be activated with `--containerd-root "$VOL/docker-root" --switch-docker-armbian`, followed by `preflight`, `patch`, and `image`. The launcher never rebuilds ROCm. The actual host storage root, free-space and mount state, Armbian patch application, image output and physical hardware state remain unverified here.
+On the maintainer's host, the next safe action is to update the existing clones by fast-forward only after inspecting their status, then run `sudo -v` and `scripts/build-local.sh status`. Only after pin equality is confirmed should the external Docker profile be activated with `--containerd-root "$VOL/containerd-root" --switch-docker-armbian`, followed by `preflight`, `patch`, and `image`. The launcher never rebuilds ROCm. The actual host storage root, free-space and mount state, Armbian patch application, image output and physical hardware state remain unverified here.
 
 
 ## 2026-12-07 — Final guard before Docker profile switch
@@ -2289,4 +2289,746 @@ Carbide head before this documentation refresh: `a4234a97b5c71d9c7746a281ab001dd
 
 The latest launcher refinement checks that the requested `--containerd-root` exists and resolves before it invokes `docker-armbian`. A regression test asserts that an invalid path fails without triggering a profile switch. Inspect the latest Actions run for the branch before treating this last test as green. The previous exact-head run confirmed the main launcher tests, but predates this additional missing-path guard.
 
-The next local procedure remains in `docs/LOCAL-BUILD.md`. Start with `status`; explicitly activate the external root with `--containerd-root "$VOL/docker-root" --switch-docker-armbian` only after verifying the source clones are clean and the pins match. Then run `preflight`, `patch`, and `image` with the same root passed on each invocation. No local command, real Docker switch, Armbian kernel patch, image assembly or physical hardware test has been performed in this session.
+The next local procedure remains in `docs/LOCAL-BUILD.md`. Start with `status`; explicitly activate the external root with `--containerd-root "$VOL/containerd-root" --switch-docker-armbian` only after verifying the source clones are clean and the pins match. Then run `preflight`, `patch`, and `image` with the same root passed on each invocation. No local command, real Docker switch, Armbian kernel patch, image assembly or physical hardware test has been performed in this session.
+
+
+## 2026-12-11 — MI50 rocminfo diagnosis handoff
+
+**Working Carbide branch:** `fix/rocminfo-runtime-integration`  
+**Carbide commit:** the current branch head; inspect its gitlink before building.  
+**MI50 pin:** `9f482a09924e13d764040b8a8df719044dd7f252`  
+**MI50 source PR:** [#9](https://github.com/HelaFaye/mi50-arm/pull/9), based on
+`feat/resolute-image-local-build`.
+
+The MI50 diagnostic in `scripts/check-mi50.sh` no longer loses errors
+through a `grep | head` pipeline. It preserves the command exit status and
+complete stdout/stderr, sets the documented non-coherent-host environment for
+the diagnostic process, and requires a `gfx906` GPU agent to count as success.
+The fake-sysfs suite covers a successful MI50 agent, a KFD/HSA failure and a
+zero-exit/no-GPU false-success.
+
+Exact-head MI50 standard CI
+[48907420216](https://github.com/HelaFaye/mi50-arm/actions/runs/48907420216)
+passed. Its standard checks included ShellCheck, the new ROCm diagnostic
+fixtures, existing ROCm cross-build regression tests, the ARM64 Resolute image
+customizer and the Linux 6.18 ARM64 AMDGPU TTM object build. The separate
+gfx906 compile run
+[48907420274](https://github.com/HelaFaye/mi50-arm/actions/runs/48907420274)
+completed successfully; gfx906 HSACO/bitsandbytes and x86-64/AArch64
+libdrm compile checks passed. The self-hosted physical MI50 job was skipped.
+
+Carbide's `tests/test_systemd_layout.py` now asserts that the engine unit
+retains `/etc/mi50-rocm.env`, `HSA_USERPTR_FOR_PAGED_MEM=0`, single-device
+HIP/ROCR visibility, `DevicePolicy=closed`, and both `/dev/kfd` and DRM
+render-node access. This validates the service template only; it is not
+evidence that the assembled rootfs, service sandbox or target GPU works.
+
+**Root cause is still open.** The operator's report that `lspci` sees the
+MI50 does not distinguish amdgpu binding, firmware/BAR/probe failure, absent
+KFD, missing device nodes/permissions, or a userspace loader/runtime error.
+Run the updated `sudo ./scripts/check-mi50.sh` on the target and retain its
+full output, especially driver binding, firmware/BAR status, `/dev/kfd`,
+render nodes, KFD topology, kernel messages and the actual `rocminfo` exit
+and error text.
+
+Ordered next steps:
+
+1. Complete exact-head gfx906 CI and record its conclusion; do not treat the
+   skipped self-hosted hardware job as a pass.
+2. Run the updated read-only MI50 diagnostic on the Orange Pi/MI50 system.
+3. Fix the first demonstrated failed layer only (kernel/firmware/BAR/driver,
+   KFD/node permissions, or ROCm ELF/dependency/runtime) and add a focused
+   fixture where applicable.
+4. Rebuild only the image component required by the verified change. Preserve
+   the existing ROCm prefix unless its recorded version or
+   `PREFIX_INPUTS_SHA` proves an actual input mismatch.
+5. Keep physical ROCm/HIP correctness, backend parity, inference soak and
+   performance qualification separate from CI.
+
+
+## 2026-12-11 — Current handoff: cross-repository MI50 ROCm fix
+
+**Working Carbide branch:** `fix/rocminfo-runtime-integration`  
+**MI50 gitlink:** `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee`  
+**Last source-pin integration commit:** `517dc7e3e86365ec4b7ad43fcb47d64598f766e8`  
+**Carbide head at the last CI refresh:** `d8dffc144970b3447e707f8f93f28bf3c26bc662`  
+**MI50 source PR:** [#9](https://github.com/HelaFaye/mi50-arm/pull/9)  
+**OmniCortex discovery PR:** [#43](https://github.com/HelaFaye/OmniCortex/pull/43), head `1bba1c9db594d60fbe2604b5ed66e6da0827c275`
+
+### Verified source changes
+
+MI50 PR #9's diagnostic now preserves the actual `rocminfo` exit status and
+error text, applies `HSA_USERPTR_FOR_PAGED_MEM=0`, unsets
+`HSA_OVERRIDE_GFX_VERSION`, and requires `Name: gfx906` and
+`Device Type: GPU` within the same agent block. The regression includes a
+false-positive fixture with a gfx906 CPU agent and a different GPU agent.
+Both diagnostic shell scripts retain their original executable mode
+(`100755`).
+
+Carbide's engine template loads the MI50 EnvironmentFile, grants its unprivileged
+engine service KFD and DRM access under `DevicePolicy=closed`, and explicitly
+selects the intended HIP/ROCR device. The pinned MI50 Resolute customizer
+installs the matching ROCm environment and ldconfig files. These are source
+and packaging-contract checks, not a test of the final rootfs or live service.
+
+### Current CI
+
+MI50 standard CI
+[48911787053](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787053)
+passed ShellCheck, all fake-sysfs diagnostics, ARM64 Resolute customizer and
+Linux 6.18 ARM64 AMDGPU TTM compilation. Gfx906 compile CI
+[48911787039](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787039)
+has passed both libdrm architectures; gfx906 HSACO/bitsandbytes compilation
+remains in progress. Physical-MI50 validation was skipped.
+
+Carbide exact-head CI
+[48912054328](https://github.com/HelaFaye/Carbide/actions/runs/48912054328)
+is running on `d8dffc144970b3447e707f8f93f28bf3c26bc662`. Gateway/ARM64 source tests and the
+Linux 6.18 RKNPU MODPOST job are in progress. Its independent offline RKNPU
+MEM_SYNC regression fails cases 14–16 (`ret=-22`); keep this separate from
+the ROCm investigation.
+
+OmniCortex PR #43's exact-head CI
+[48911843997](https://github.com/HelaFaye/OmniCortex/actions/runs/48911843997)
+is testing explicit prefix precedence and HIP_PATH fallback. The previous
+exact-head run
+[48910594664](https://github.com/HelaFaye/OmniCortex/actions/runs/48910594664)
+passed all non-skipped jobs.
+
+### Dependency decision
+
+Do not advance `workbench/omnicortex` from
+`c310dbcb5194d4208024ae04e85b53da75ee555b` to PR #43's current head as
+part of this fix. The exact commit comparison shows 498 commits of
+forward history. That is a broader workbench upgrade; do it only after a
+separate compatibility audit, or backport the narrowly required resolver
+change in a separate reviewed integration.
+
+### Ordered next steps
+
+1. Complete the current MI50 gfx906 and OmniCortex resolver CI jobs.
+2. Read the complete output of `sudo ./scripts/check-mi50.sh` from the
+   Orange Pi/MI50 host. Preserve driver binding, firmware/BAR,
+   `/dev/kfd`, render node, KFD topology, kernel messages and actual
+   `rocminfo` output/exit status.
+3. Fix only the first demonstrated failure layer. Do not change the ROCm
+   prefix unless `ROCM_VER`, `PREFIX_INPUTS_SHA` or Armbian-ref
+   provenance proves it is stale.
+4. Run gfx906 backend-op parity before inference, followed by physical
+   correctness, long-context allocation, soak and performance qualification.
+
+**Still unverified:** Orange Pi host diagnosis, physical PCIe/BAR and KFD,
+HIP execution/parity, Armbian patch-stack execution, image assembly/boot,
+and inference. No hardware qualification is claimed from hosted CI.
+
+
+## 2026-12-11 — Final compile checks and Playwright follow-up
+
+**Carbide pin:** `platform/mi50-arm` = `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee`  
+**Last Carbide CI head:** `dd78f971a4c192f6d6719ac6de59f72d655ed1f3`  
+**Last OmniCortex PR #43 head:** `2ea8665da49709e4696b9b079814322d79e99386`
+
+### MI50 evidence
+
+Exact-head standard CI
+[48911787053](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787053)
+and gfx906 compile CI
+[48911787039](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787039)
+both passed. The standard lane covered fake-sysfs diagnostics, ShellCheck,
+the Resolute ARM64 customizer and Linux 6.18 ARM64 AMDGPU TTM compilation.
+The gfx906 lane covered HSACO/bitsandbytes plus x86-64/AArch64 libdrm. The
+self-hosted physical MI50 job was skipped.
+
+### Carbide evidence
+
+Exact-head run
+[48912366931](https://github.com/HelaFaye/Carbide/actions/runs/48912366931)
+passed the Gateway/race/static-analysis/MI50 adapter/ARM64 cross-build job
+and the separate Linux 6.18 RKNPU MODPOST build. Its offline RKNPU sanitizer
+suite failed MEM_SYNC cases 14–16 (`ret=-22`). The overall workflow is
+therefore failed; keep this independent RKNPU issue separate from ROCm.
+
+### OmniCortex follow-up
+
+The first browser-test synchronization change failed because
+`Response.json()` was called inside a Playwright `page.on("response")`
+callback. The sync dispatcher blocked while waiting for the body; the main
+test then reported no parsed options schema, and browser teardown surfaced
+`TargetClosedError`. Commit
+`2ea8665da49709e4696b9b079814322d79e99386` now stores the Response in the
+callback and reads its body in the main test flow. It still waits for the
+returned ordered advanced-option flags to match the rendered controls and
+the details hidden state before clicking. Exact-head CI is pending.
+
+### Next steps
+
+1. Wait for OmniCortex exact-head CI on `2ea8665d`; inspect the browser job
+   and the full pytest result, not just the overall workflow status.
+2. Let the Carbide documentation-only update run finish; verify Gateway,
+   source pin/adapter checks and the now-passing MODPOST without conflating
+   the existing RKNPU sanitizer failure.
+3. On the physical Orange Pi/MI50 host, collect full output from
+   `sudo ./scripts/check-mi50.sh` before changing kernel, firmware or ROCm.
+4. Preserve the existing ROCm prefix unless its ROCm version, input hash or
+   Armbian-ref provenance proves it stale.
+5. Perform physical KFD/HIP/parity, image boot and inference qualification
+   separately from CI.
+
+**Still unverified:** physical MI50 PCIe/BAR, KFD and HIP runtime, Orange Pi
+image assembly/boot, backend parity, and model inference/soak.
+
+
+## 2026-12-11 — Next build test gate handoff
+
+**Build gate:** `scripts/test-next-build.sh`  
+**Launcher mode:** `scripts/build-local.sh test`  
+**Automatic enforcement:** `image` and `build` modes  
+**Reports:** `Carbide/build/test-reports/next-build-*.log`
+
+The gate runs against the exact, clean source clones already validated by
+`build-local.sh`. It executes the MI50 deterministic CI tests, Carbide
+Gateway/service/device-policy/adapter tests, and the pinned OmniCortex
+accelerator/installer probe tests. Failure in any required command blocks
+patch/image assembly. The report is persisted outside the source trees.
+
+The image remains the MI50 core-only platform base. Native ARM64 Resolute
+customizer and gfx906/ARM64 kernel compilation must be green on exact-head
+MI50 CI before building; they are not faked on x86. The final MI50 builder
+then compiles the pinned sources and runs the authoritative read-only rootfs/
+ELF/systemd/udev/checksum/split-reassembly/readiness audits.
+
+The full OmniCortex UI and llama.cpp suite belongs to the later complete
+workbench-containing standalone image, not the current core-only image. The
+physical gates remain 3/3 Orange Pi cold boots, 5/5 MI50 PCIe/driver/KFD cold
+starts, 10/10 HIP smoke, complete GPU parity and a 30-minute inference soak
+against the exact image SHA-256. Known RKNPU MEM_SYNC sanitizer cases 14–16
+(`ret=-22`) block an eventual NPU-enabled image and are not silently waived.
+
+**Not yet verified:** the new test gate has not yet been run on the maintainer's
+actual source clones; current exact-head CI must validate the launcher tests
+and shell syntax first.
+
+
+## 2026-12-11 — Fail-closed build test gate follow-up
+
+The pre-assembly test runner now checks for Git, Bash, Python/pytest,
+ShellCheck, Go, `cc`, `readelf` and non-interactive sudo before invoking
+the source test suites. The systemd policy test also depends on
+`systemd-sysusers` and `systemd-tmpfiles`. The single upstream network read
+is the exact Armbian `mountpoints.sh` at the immutable pinned ref, used to
+prove the temporary-directory patch still applies and reverses exactly.
+
+The retained test transcript uses a per-process suffix. The new fail-closed
+test injects exit status 17 and verifies the image adapter is never invoked
+past `image --check-only`, with the failed gate log retained.
+
+Exact-head workflow
+[48916133978](https://github.com/HelaFaye/Carbide/actions/runs/48916133978)
+is the acceptance gate for this commit. No local image build or physical
+hardware qualification has been performed.
+
+
+## 2026-12-11 — Fail-closed test assertion correction
+
+The initial regression run failed because the test expected the test-gate
+event before the image `--check-only` preflight. The implementation correctly
+performs the read-only preflight first. The corrected test requires:
+`image --check-only` → test gate → failure exit, with no
+`image --no-publish` invocation and a retained failed-test report.
+
+
+## 2026-12-11 — Standalone test and combined build ordering
+
+The `test` mode now runs without Docker/containerd inspection or profile
+switching; omit `--containerd-root` and `--switch-docker-armbian`. The
+combined `build` mode's regression checks that both non-building preflights
+complete before the gate, and that the real patch and image stages run only
+after it passes.
+
+
+## 2026-12-11 — Test-gate transcript fixture fix
+
+Exact-head run [48916501265](https://github.com/HelaFaye/Carbide/actions/runs/48916501265) confirmed both combined-build ordering and fail-closed image behavior. The remaining failure was limited to the fake gate not printing to stdout, which left the correctly captured report empty. The stub now emits a representative line; the next exact-head CI run must verify the retained transcript assertion.
+
+
+## 2026-12-11 — Local-build document repair
+
+The local-build procedure was restored from the prior verified commit after
+a malformed insertion duplicated the document. The standalone `test` mode
+command is now inserted once at the documented gate location. This repair
+does not alter the launcher or tests.
+
+
+## 2026-12-11 — Supported image entry point and test enforcement
+
+The root README and image README now send maintainers through
+`scripts/build-local.sh`. Direct calls to `image/build-platform-base.sh`
+bypass the pre-build test gate and are not the recommended local image-build
+route. Run `test` independently, then `image` (reuse prefix) or `build`
+(patch validation plus image); each actual build mode enforces the gate again
+after preflight.
+
+
+## 2026-12-11 — Final build-entry documentation alignment
+
+The image README's whole build section has been rewritten to remove legacy
+direct adapter examples. For the next local artifact, use
+`scripts/build-local.sh test`, then `image` to reuse the validated ROCm
+prefix or `build` to validate the Armbian patch stack plus image. Both
+assembly modes enforce the gate again. Test reports stay in
+`Carbide/build/test-reports/`; the MI50 builder retains the final image
+manifest and integrity report.
+
+
+## 2026-12-11 — Exact-head CI result and current operator handoff
+
+**Carbide PR:** [#3](https://github.com/HelaFaye/Carbide/pull/3)  
+**Exact head tested:** ``46fcb143107c946b68fa946ceb7a410e5e781b18``  
+**Workflow:** [48917887057](https://github.com/HelaFaye/Carbide/actions/runs/48917887057)  
+**Result:** overall failure from the independent RKNPU offline sanitizer job; Gateway/ARM64 and Linux v6.18 RKNPU MODPOST jobs passed.
+
+### CI detail
+
+Gateway/ARM64 passed Go unit/race tests, ``go vet``, linked-host credential tests, service/systemd and GPU-device policy, immutable source-pin tests, NPU discovery/telemetry, Proxmox planning, adapter/local-launcher tests, failed-gate report retention and ARM64 cross-build.
+
+The RKNPU Linux v6.18 module build passed. The pinned source is Linux `7d0a66e4bb9081d75c82ec4957c50034cb0ea449`, Armbian config `db15c9ea657a9723dfb62d0c862d17a33987d12a`, and driver `a6bcdb120b8a21255c6520f0504a13a5d37b9045`. AArch64 `rknpu.ko` passed MODPOST against built-in `vmlinux` exports with **zero warnings**. Module SHA-256: `df38db497c2cabb3250e93fa0b7154a8d2e6a77a8c34a08ea9ed7abc58db6db1`. Retained report: [artifact 16591588555](https://github.com/HelaFaye/Carbide/actions/runs/48917887057/artifacts/16591588555); artifact ZIP digest: `60db908e0cb125438e1c8443d7c4be628bd7dcfe3cc7cfd6e0bf834a603e2680`. This is build/link evidence only, not module installation or hardware qualification.
+
+The offline sanitizer suite passed 16/19 cases and failed MEM_SYNC cases 14–16 with `ret=-22`. Source review found that `rknpu_gem_sync_is_valid()` rejects size zero, even though the ioctl contains a validated-empty-range no-op. Earlier PR #8 documented empty syncs as no-op, while the later strict-range PR #12 appears to have removed that allowance together with over-range tolerance. The old stress test's expected result for `offset == object_size, size == 0` conflicts with the new extracted test. See [Carbide issue #4](https://github.com/HelaFaye/Carbide/issues/4). Keep this separate from the MI50 core image and resolve the intended UAPI contract before changing the candidate.
+
+### Local next-build gate — passed; patch validation next
+
+The maintainer ran the standalone gate on the Arch host after refreshing
+sudo. It passed **29 test groups, zero failures**, using these exact source
+revisions:
+
+- Carbide: `62e8feb96c62dcb9e2ad2c90b7c53cb32da3542e`
+- MI50 detached pin: `869820ec8d86703932b70bba48bc86e854b5738e`
+- OmniCortex detached pin: `c310dbcb5194d4208024ae04e85b53da75ee555b`
+
+Transcript:
+`$VOL/Carbide/build/test-reports/next-build-20261212T052556Z-435520.log`.
+The CLR version-script regression was conditionally skipped because
+`MI50_CLR_SOURCE` is unset until the later HIP build stage. Both OmniCortex
+pytest groups passed with a third-party AnyIO deprecation warning.
+
+Test-only mode did not inspect or change Docker/containerd, apply Armbian
+patches, compile the kernel, rebuild ROCm or assemble the image.
+
+### Next local action — patch-only validation
+
+Preserve the existing cached ROCm prefix and use the current external
+containerd root. The wrapper verifies the daemon-selected root against the
+requested path, runs MI50 `patch --check-only`, then runs Armbian's
+kernel-patch action. It does not rerun the standalone gate and does not
+compile the kernel, rebuild ROCm or assemble an image.
+
+```bash
+sudo -v
+bash "$CARBIDE_SOURCE/scripts/build-local.sh" \
+  --carbide-source "$CARBIDE_SOURCE" \
+  --mi50-source "$MI50_PIN" \
+  --omnicortex-source "$OMNI_PIN" \
+  --builder-root "$VOL/mi50-arm/build" \
+  --containerd-root "$VOL/containerd-root" patch
+```
+
+After patch validation, reproduce the existing prefix's legacy
+`PREFIX_INPUTS_SHA` using the initialized submodule's historical path label
+`$VOL/Carbide/platform/mi50-arm`. The manifest expects
+`1618131bceac213eb64fc629db9b94f96b59c70263f8f27f15f943030f67051c`.
+Do not start image mode until the path-sensitive hash is reproduced and the
+pinned source inputs are proven compatible. Do not rebuild or discard ROCm
+to work around an unexplained fingerprint mismatch.
+
+**Still pending:** Armbian patch-only validation; authoritative ROCm prefix
+fingerprint reconciliation; image assembly and rootfs audit; Orange Pi boot;
+MI50 PCIe/KFD/HIP/parity; inference soak. The RKNPU sanitizer failure
+remains separately tracked in issue #4 and is not part of the MI50 core
+image payload. Keep PR #3 open while these validation steps remain.
+
+## 2026-12-11 — Maintainer-host test gate and prefix handoff
+
+### Exact source inputs
+
+Carbide PR #3 branch `fix/rocminfo-runtime-integration` was pulled to
+`68dea4e798ef7acc68988a17aad9d27dea8719eb`.
+
+The clean integration inputs used for the maintainer-host test gate were:
+
+- Carbide: `68dea4e798ef7acc68988a17aad9d27dea8719eb`
+- MI50 detached pin worktree: `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee`
+- OmniCortex detached pin worktree: `c310dbcb5194d4208024ae04e85b53da75ee555b`
+
+The normal MI50 development checkout remains on
+`feat/cross-rocblas-hipblas` at
+`9f914dc40cf9bde2c99e839d32997ca0289c796c` with an uncommitted
+`scripts/build-rocm-arm64-cross.sh` change. Preserve it. The immutable MI50
+pin and OmniCortex pin are separate detached worktrees:
+`$VOL/mi50-arm-carbide-pin` and `$VOL/OmniCortex-carbide-pin`.
+
+### Local gate result
+
+`scripts/build-local.sh test` passed **29 groups, zero failures** on the
+maintainer's Arch host. The CLR version-script ABI test was conditionally
+skipped because `MI50_CLR_SOURCE` is not set until the later HIP build
+stage. Transcript:
+`$VOL/Carbide/build/test-reports/next-build-20261212T042240Z-415723.log`.
+
+No Armbian patch validation, image assembly, or ROCm rebuild was started.
+
+The gate did expose an implementation bug: Python wrote untracked bytecode
+directories under Carbide `scripts/`, `server/tools/`, and `tests/`.
+The next test-runner commit
+`0bb06b131c25e66f6819ef56488e9abb14af439f` exports
+`PYTHONDONTWRITEBYTECODE=1` to prevent that side effect. This needs exact-head
+CI and a repeated local gate before it is treated as verified. After pulling
+that commit, inspect the three generated directories and remove only those
+verified generated `__pycache__` directories; then rerun the gate and check
+that Carbide, the MI50 pin worktree and OmniCortex pin worktree remain clean.
+
+### Cached ROCm prefix
+
+The existing prefix is under:
+
+`$VOL/mi50-arm/build/ArmbianOPi5P/build/cache/mi50-arm64-cross`
+
+Manifest values:
+
+- `ROCM_VER=6.3.3`
+- `ARMBIAN_REF=db15c9ea657a9723dfb62d0c862d17a33987d12a`
+- `MI50_REPO_SHA=bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`
+- `PREFIX_INPUTS_SHA=1618131bceac213eb64fc629db9b94f96b59c70263f8f27f15f943030f67051c`
+
+The cached `target-rocm/bin/hipcc` and `target-rocm/bin/rocminfo`
+executables exist. A hand-calculated comparison returned
+`332e99f92f490de8c6c9e16580a4cf7cd623455668395bbe9d7ef6ef868f4a28`,
+but that command mistakenly used `\\.patch` rather than the correct
+single-backslash ERE `\.patch`, likely omitting patch files. Discard that
+comparison; it does not establish a stale prefix. The canonical image
+runner's `prefix_inputs_sha()` and manifest comparison are authoritative.
+The recorded original MI50 source SHA is allowed to differ from the current
+image-builder source SHA when the ROCm build script and its referenced patch
+contents are unchanged.
+
+### Next steps — strict order
+
+1. Pull `fix/rocminfo-runtime-integration` to the newest PR head.
+2. Inspect the three named untracked `__pycache__` directories, then remove
+   only those generated directories if their contents are Python bytecode.
+3. Rerun `scripts/build-local.sh test` with the exact three pinned inputs.
+   Verify that all source checkouts remain clean afterward.
+4. Recalculate the fingerprint using the correct regex
+   `patches/[[:alnum:]_.-]+\.patch`, or proceed directly to the wrapper's
+   read-only `preflight`, which invokes the MI50 runner's authoritative
+   image check and prefix-input hash check.
+5. Verify the live containerd root selected by dockerd is
+   `$VOL/containerd-root`.
+6. Proceed to `image` only if test, containerd, storage, builder preflight
+   and exact ROCm prefix-input validation all pass. Image mode does not
+   rebuild ROCm; a mismatch must be diagnosed before choosing any rebuild.
+
+The RKNPU MEM_SYNC cases 14–16 remain an independent open issue and are not
+in the MI50 core-image payload. Physical Orange Pi boot, MI50 PCIe/KFD/HIP,
+GPU parity and inference soak are still unverified.
+
+
+## 2026-12-11 — Bytecode fix verified; ROCm prefix fingerprint handoff
+
+### Maintainer-host gate
+
+The maintainer pulled Carbide PR #3 to
+`a928c7f7c1b097acaa454cb93afbac81fdeb5fde`. The initial
+`__pycache__` pollution was inspected; all files were Python `.pyc` files,
+and only those three generated directories were removed. The updated gate
+exports `PYTHONDONTWRITEBYTECODE=1`.
+
+The repeated exact-source gate passed **29 groups, zero failures**. Report:
+`$VOL/Carbide/build/test-reports/next-build-20261212T050242Z-430430.log`.
+Afterward Carbide had no untracked test output; its only short-status entry
+was `M platform/mi50-arm` (initialized submodule checkout state). The
+external detached MI50 and OmniCortex pin worktrees were clean at
+`49580a30c2e8a1b023e280c080cb1d21ee3ab7ee` and
+`c310dbcb5194d4208024ae04e85b53da75ee555b` respectively.
+
+### Prefix evidence and next diagnostic
+
+Existing prefix:
+`$VOL/mi50-arm/build/ArmbianOPi5P/build/cache/mi50-arm64-cross`.
+
+Manifest:
+- ROCm: `6.3.3`
+- Armbian ref: `db15c9ea657a9723dfb62d0c862d17a33987d12a`
+- Original MI50 source: `bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`
+- Legacy `PREFIX_INPUTS_SHA`:
+  `1618131bceac213eb64fc629db9b94f96b59c70263f8f27f15f943030f67051c`
+
+The cached `target-rocm/bin/hipcc` and `rocminfo` both exist and
+`file` identifies them as AArch64 ELF executables. Their hashes were
+recorded in the maintainer's terminal output.
+
+Remote MI50 comparison `bb2bcf5...49580a3` is 22 commits ahead.
+`scripts/build-rocm-arm64-cross.sh` is byte-identical at both commits
+(blob SHA `3406007f7d48ad4fbc6a96825ea6c94e24a7e24d`); the
+`prefix_inputs_sha()` function at the old and new refs is also identical.
+The compare lists image preparation/runner/docs changes but no referenced
+ROCm patch paths. The legacy algorithm hashes absolute filenames in
+addition to contents, so a different worktree root can produce a different
+fingerprint even with identical build inputs. The first manual hash command
+also used an over-escaped patch regex and must not be used.
+
+**Next:** reconstruct the old manifest digest from Git blobs at
+`bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`, using the source-root path
+label that was used when the prefix was built. Check candidate roots
+`$VOL/mi50-arm`, `$VOL/mi50-arm-image-build`, and
+`$VOL/mi50-arm-image-build-e3c1d2a`. Compute the same digest for pin
+`49580a30c2e8a1b023e280c080cb1d21ee3ab7ee` with the same path label.
+Proceed only if the reconstructed old hash equals the manifest and the
+pinned hash is identical. Then fix the path-sensitive legacy fingerprint
+handling in the MI50 runner in a reviewed MI50 PR, update Carbide's gitlink
+to that reviewed commit, and verify the migrated/reused prefix before image
+assembly. Do not rebuild or rewrite the prefix manifest speculatively.
+
+Latest Carbide run on head `a928c7f7...` is
+[48933668380](https://github.com/HelaFaye/Carbide/actions/runs/48933668380):
+Gateway/ARM64 passed, offline RKNPU MEM_SYNC cases 14–16 failed, and
+Linux 6.18 MODPOST was still running at the latest inspection. Keep that
+independent RKNPU issue out of the MI50 core-only image qualification.
+
+
+## 2026-12-11 — current local image-build handoff
+
+The local host confirmed dockerd uses the external containerd root
+`$VOL/containerd-root`; Docker's distinct data root is `$VOL/docker-root`.
+The containerd directory is daemon-owned, so the unprivileged maintainer
+process must not need to `cd` into it just to canonicalize its path.
+
+Carbide PR #3 now resolves the expected root with Python
+`os.path.realpath()` and covers a mode-000 test directory. The test passed
+in exact-head Gateway/ARM64 CI. MI50 PR #9 applies the same no-chdir rule in
+the storage capacity helper, with a shell regression that makes `cd` fail.
+MI50 exact-head standard and gfx906 CI both passed; the self-hosted physical
+MI50 job remains skipped. The current Carbide gitlink is advanced to MI50
+`869820ec8d86703932b70bba48bc86e854b5738e`.
+
+The user's separate developer MI50 checkout must remain untouched. Use the
+existing detached pin worktree `$VOL/mi50-arm-carbide-pin` as the MI50 source
+and `$VOL/mi50-arm/build` as the builder root. OmniCortex remains at its
+existing exact detached pin.
+
+Next, pull the updated Carbide branch and move only the detached MI50 pin
+worktree to the gitlink above. Rerun the patch-only launcher command in the
+local build runbook. It will validate the daemon root and Armbian patch stack,
+but will not rebuild ROCm or assemble an image.
+
+The ROCm prefix manifest still records
+`PREFIX_INPUTS_SHA=1618131bceac213eb64fc629db9b94f96b59c70263f8f27f15f943030f67051c`.
+Previous Git-blob reconstructions proved the recipe script and listed patch
+contents are identical at the original manifest source and reviewed pin, but
+the absolute path label has not been identified. Test
+`$VOL/Carbide/platform/mi50-arm` as the likely original submodule source
+path. Do not rewrite the manifest or launch image mode until its legacy
+fingerprint is reproduced and compatibility is implemented fail-closed.
+
+The current Carbide CI's offline RKNPU sanitizer still reports the known
+MEM_SYNC cases 14–16 failure (issue #4), a separate driver-candidate problem
+that does not affect this MI50 image build. No local patch validation,
+image assembly, Orange Pi boot or physical MI50 test is yet claimed.
+
+
+## 2026-12-11 — latest workstation continuation
+
+The maintainer fast-forwarded the existing Carbide checkout to
+`62e8feb96c62dcb9e2ad2c90b7c53cb32da3542e` and advanced only the detached
+MI50 pin worktree to `869820ec8d86703932b70bba48bc86e854b5738e`.
+The original MI50 development checkout was not touched. OmniCortex remains
+at its exact pin `c310dbcb5194d4208024ae04e85b53da75ee555b`.
+
+The local launcher passed source-root, clean-tree and gitlink validation.
+The standalone test gate exited before executing any test group because its
+initial `sudo -n true` prerequisite failed: the sudo ticket had not been
+refreshed. No tests, patch checks or image writes were performed by that
+attempt. Run `sudo -v`, verify `sudo -n true`, and rerun the standalone test
+mode. The local runbook's test command now puts the sudo refresh directly
+above the invocation.
+
+Exact-head Carbide CI run
+[48935369398](https://github.com/HelaFaye/Carbide/actions/runs/48935369398)
+has Gateway/ARM64 passed; the offline RKNPU sanitizer failed its known
+MEM_SYNC cases 14–16; Linux 6.18 RKNPU MODPOST was still running at the last
+inspection. Keep issue #4 separate from the MI50 image payload.
+
+After the test gate passes, retry the patch-only launcher mode. The external
+containerd root was identified as `$VOL/containerd-root`, with Docker's
+separate data root at `$VOL/docker-root`. The no-chdir root canonicalization
+and privileged procfs inspection fixes are included in current Carbide/MI50
+pins. Do not begin image assembly until the existing ROCm prefix's legacy
+path-sensitive fingerprint is reproduced and safely validated.
+
+
+## 2026-12-11 — patch command correction and prefix fingerprint finding
+
+The previous local command invoked Armbian's `kernel-patch`, which is an
+interactive patch-authoring workflow. The log repeatedly reported
+`No changes detected`, waited for edits and was then interrupted with
+Ctrl-C. That run did **not** validate the patch stack.
+
+MI50 PR #9 now replaces that command with noninteractive
+`kernel-patches-to-git`, blanks both optional remote-push parameters and
+validates the ANSI log using a fail-closed Python checker. Seven focused
+fixtures passed in the exact-head standard CI. Current MI50 pin:
+`46664ce4673380a3769e8a6312a70e5d61eeae7e`.
+Standard CI run
+[48939049535](https://github.com/HelaFaye/mi50-arm/actions/runs/48939049535)
+passed its checks, Linux 6.18 ARM64 TTM compile and Resolute ARM64
+customizer. Gfx906 workflow
+[48939049536](https://github.com/HelaFaye/mi50-arm/actions/runs/48939049536)
+was still running its container initialization at this note's creation;
+self-hosted physical-MI50 testing is skipped.
+
+The cached prefix's historical hash has been reproduced exactly from
+MI50 source `bb2bcf53f050b7adf52b3c5dbab5717b949ca95b` by using
+`$VOL/Carbide/platform/mi50-arm` as the path label:
+`1618131bceac213eb64fc629db9b94f96b59c70263f8f27f15f943030f67051c`.
+The original-to-current MI50 compare is 27 commits ahead and contains no
+changes to the cross-build script or any of its nine referenced patch
+files. This establishes that the recorded digest is path-sensitive and
+that those recipe/patch inputs remain identical at the new pin.
+
+### Next steps
+
+1. Fast-forward the existing Carbide checkout to PR #3's new exact-head
+   commit and move only the detached MI50 pin worktree to
+   `46664ce4673380a3769e8a6312a70e5d61eeae7e`. Do not alter the separate
+   MI50 developer checkout or the OmniCortex pin.
+2. Run `scripts/build-local.sh patch` through Carbide. The MI50 runner must
+   use `kernel-patches-to-git`; confirm the log checker passes on the live
+   Armbian cache. This is patch validation only, not kernel compilation.
+3. Implement and test fail-closed legacy fingerprint compatibility using
+   the verified historical path label. Do not rewrite the prefix manifest
+   or rebuild ROCm to bypass the check.
+4. Only after patch validation and prefix reuse are both accepted, run
+   image-only assembly and the rootfs/image integrity audit.
+5. Keep Orange Pi boot, MI50 PCIe/KFD/HIP/parity and inference soak as
+   separate physical qualification gates. The offline RKNPU sanitizer
+   issue #4 remains separate and RKNPU stays out of this core-only image.
+
+
+## 2026-12-11 — path-independent ROCm prefix provenance
+
+MI50 PR #9 now uses `PREFIX_INPUTS_SHA_VERSION=2` for new prefixes, hashing
+the cross-build script and its referenced patch files with repository-relative
+labels. The verifier can also accept the specific existing unversioned prefix
+only when its source commit is the original
+`bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`, ROCm/Armbian versions match, and
+the current source bytes recreate the historical path-dependent hash using
+the original `$CARBIDE/platform/mi50-arm` label. The compatibility path does
+not rewrite the manifest or prefix.
+
+Carbide's adapter now supplies that legacy label only after verifying the
+selected MI50 checkout matches the gitlink. The label is always the path under
+the Carbide checkout, even when the actual selected MI50 source is a detached
+worktree elsewhere. Adapter regression tests check both the default submodule
+and external-checkout cases.
+
+The MI50 compatibility implementation is at commit
+`e347392e6825520bc729c9bd8555486e1815054a` (PR #9); a static-policy check
+correction is at `c6245ed1ab1f2d2d2b352650d25f2f60dc2b31ce`. The first CI run
+on the implementation commit passed all nine new provenance fixtures and
+failed only because the old static test still expected the removed shell
+manifest parser; that assertion was corrected in the subsequent commit.
+Exact-head CI for `c6245ed...` must be checked before treating it as green.
+
+Next: update this repository's MI50 gitlink to the final MI50 PR head, let
+Carbide exact-head CI complete, then run the corrected live MI50 `patch`
+mode on the maintainer host. Only after patch validation and the live legacy
+prefix check pass may image assembly proceed. The separate RKNPU sanitizer
+issue remains unrelated.
+
+
+## 2026-12-11 — legacy prefix verification implementation and final MI50 pin
+
+MI50 PR #9's final current head is
+`f568412efd74882b591b9eda670ec1e360b81943`. It introduces
+`PREFIX_INPUTS_SHA_VERSION=2` for new prefixes and a strict compatibility
+path for this one unversioned cached prefix. The old manifest is accepted only
+when its original MI50 source SHA is
+`bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`, the ROCm and Armbian pins match,
+and the current cross-build script plus referenced patch contents recreate
+the historical v1 digest using the verified
+`$CARBIDE/platform/mi50-arm` filename label. The compatibility check is
+read-only; it does not alter the cached prefix or manifest. New final image
+metadata records the digest version and digest.
+
+The validated Carbide adapter now passes
+`MI50_PREFIX_LEGACY_SOURCE_LABEL="$ROOT/platform/mi50-arm"` only after
+confirming that the selected MI50 checkout's HEAD equals the immutable gitlink.
+Adapter tests cover both the initialized submodule and an external detached
+checkout, and assert that the label remains the historical path under Carbide
+rather than the selected external source path.
+
+The final MI50 standard CI run
+[48940296587](https://github.com/HelaFaye/mi50-arm/actions/runs/48940296587)
+has passed the complete checks job, the Linux 6.18 ARM64 AMDGPU TTM object
+compile, and the native Resolute ARM64 customizer. The gfx906 run
+[48940296584](https://github.com/HelaFaye/mi50-arm/actions/runs/48940296584)
+has passed its AArch64 libdrm experiment; x86_64 libdrm and the gfx906
+container-based HIP compile were still running at this note's update. The
+self-hosted physical-MI50 build is skipped. These CI results are not physical
+MI50 qualification.
+
+The next exact MI50 pin for Carbide is
+`f568412efd74882b591b9eda670ec1e360b81943`. The corrected noninteractive
+Armbian patch-only mode still needs one live run on the maintainer host. The
+previous `kernel-patch` log was only an interrupted interactive authoring
+loop and is not accepted as validation. Keep image assembly blocked until
+the corrected `kernel-patches-to-git` stage passes the fail-closed log
+verifier on the live pinned Armbian cache and the legacy prefix verifier
+accepts the existing prefix.
+
+
+## 2026-12-11 — shared local and CI provenance fixtures
+
+The local cross-repository test gate now also runs the seven Armbian patch-log
+verifier fixtures and nine ROCm prefix-provenance fixtures from the pinned MI50
+source. These were already part of MI50 CI; adding them to
+`scripts/test-next-build.sh` ensures the host pre-assembly gate exercises the
+same interactive-mode rejection, patch failure detection, v2 path independence,
+and constrained legacy-prefix compatibility behavior. The next full local
+test-gate run will include two additional groups (31 total relative to the
+previous 29-group baseline). No local test run has yet been performed against
+the new MI50 pin and this updated test-gate script.
+
+
+## 2026-12-12 — final MI50 pin and Carbide adapter/gate CI
+
+MI50 PR #9 is pinned at
+`f568412efd74882b591b9eda670ec1e360b81943`. On that exact head, standard
+workflow [48940296587](https://github.com/HelaFaye/mi50-arm/actions/runs/48940296587)
+passed all checks, the Linux 6.18 ARM64 AMDGPU TTM object compile, and the
+native Resolute ARM64 customizer. Gfx906 workflow
+[48940296584](https://github.com/HelaFaye/mi50-arm/actions/runs/48940296584)
+also completed successfully: gfx906 HSACO generation, bitsandbytes HIP backend
+compilation, and x86-64/AArch64 libdrm experiments passed. The self-hosted
+physical-MI50 job was skipped; no physical hardware qualification is claimed.
+
+Carbide exact head
+`b14f2cbb565cb158a4d5bd6ecde6cb931bb889b3` has completed its Gateway/ARM64
+job successfully in workflow
+[48940609138](https://github.com/HelaFaye/Carbide/actions/runs/48940609138).
+This includes Gateway unit/race and static tests, credential/service/device
+policy, NPU discovery/telemetry, Proxmox source-plan tests, the MI50 adapter
+tests (including legacy-path-label propagation), separate-clone/containerd
+launcher tests, and the ARM64 Linux cross-build. The separate offline RKNPU
+sanitizer job failed MEM_SYNC cases 14–16 (`ret=-22`), as previously tracked
+in issue #4; this is not part of the MI50 core image. The independent Linux
+6.18 RKNPU MODPOST job was still running at this update, so the overall
+workflow was not yet complete.
+
+The Carbide local pre-assembly gate now also runs MI50's seven Armbian
+patch-log fixtures and nine prefix-provenance fixtures. This extends the
+previous 29-group host gate by two groups. The maintainer host has not yet
+rerun that gate against the new MI50 pin, nor run the corrected live
+`kernel-patches-to-git` patch-only stage. Keep image assembly blocked until
+the updated pinned-source gate and live patch-log verifier pass, followed by
+read-only legacy prefix acceptance. The original cache manifest/prefix remain
+untouched.

@@ -38,3 +38,37 @@ Root `AGENTS.md` applies. These rules govern Carbide-owned image composition.
   against the daemon selected by `dockerd` and pass it as
   `--containerd-root`. The `--switch-docker-armbian` option is explicit; do
   not reconfigure Docker or add boot-time mount dependencies as part of a build.
+
+
+- Every local `image` or `build` invocation through
+  `scripts/build-local.sh` must pass `scripts/test-next-build.sh` after
+  read-only preflight/prefix validation and before patch or image writes.
+  Retain the report under `Carbide/build/test-reports/`.
+- Keep this core-only build's test scope explicit: MI50 source tests,
+  Carbide service/build contracts, and focused tests from the pinned
+  OmniCortex revision. Full OmniCortex UI/llama.cpp validation is for the
+  later complete workbench composition; physical boot/KFD/HIP remains
+  post-build qualification.
+
+
+- The lower-level `image/build-platform-base.sh` is not the supported local
+  image-build entry point because it does not run the cross-repository test
+  gate. Use `scripts/build-local.sh test`, then `image` or `build`; both
+  build modes enforce the gate automatically after preflight and before
+  patch/image writes.
+
+- Patch-only validation must use the MI50 runner's noninteractive Armbian
+  `kernel-patches-to-git` command, never the interactive `kernel-patch`
+  authoring command. Require the log verifier to confirm the pinned kernel
+  source/family and patch-only completion, and to reject all reported patch
+  failures before declaring the stack validated.
+
+- When invoking the MI50 builder, pass
+  `MI50_PREFIX_LEGACY_SOURCE_LABEL="$ROOT/platform/mi50-arm"` only after
+  confirming the selected MI50 source HEAD matches the immutable gitlink.
+  This is the historical filename label for legacy ROCm prefix verification;
+  source bytes must still be hashed from the selected pinned checkout.
+
+- Keep the MI50 Armbian patch-log verifier and ROCm prefix-provenance
+  regression fixtures in `scripts/test-next-build.sh` as well as MI50 CI;
+  the local pre-assembly gate must exercise the same fail-closed checks.

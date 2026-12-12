@@ -79,7 +79,11 @@ fi
 
 printf '[carbide-image] MI50 source: %s\n' "$SOURCE_DIR"
 printf '[carbide-image] MI50 commit: %s\n' "$ACTUAL"
-bash "$BUILDER" "${BUILDER_ARGS[@]}"
+# The v1 ROCm prefix hash included the original submodule's absolute pathname.
+# Pass that path label only after confirming SOURCE_DIR matches the immutable
+# gitlink above; the MI50 verifier still checks exact legacy source/hash inputs.
+MI50_PREFIX_LEGACY_SOURCE_LABEL="$ROOT/platform/mi50-arm" \
+  bash "$BUILDER" "${BUILDER_ARGS[@]}"
 status=$?
 if [ "$status" -ne 0 ]; then
   printf '[carbide-image] Platform build exited with status %s.\n' "$status" >&2

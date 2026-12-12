@@ -24,7 +24,7 @@ guidance:
 
 | Component | Pinned source | Revision | State |
 | --- | --- | --- | --- |
-| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `1a3035d856c50733e3bc148da1ed978ff9333fb3` | Exact-head standard/gfx906 CI passed; external containerd storage preflight and patch-only runner are available; use docs/LOCAL-BUILD.md for the separate-clone workflow |
+| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee` | ROCm diagnostic regression from PR #9; standard and gfx906 compile CI passed (physical-MI50 job skipped); hardware KFD/rocminfo runtime still unverified |
 | OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; pin unchanged pending a stable release or integration need |
 
 Clone with submodules:
@@ -148,15 +148,13 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 
 The canonical local build procedure is [docs/LOCAL-BUILD.md](docs/LOCAL-BUILD.md). It uses separate source clones and verifies the source commit gitlinks before the MI50 image builder is invoked.
 
-- The repository began as an integration skeleton. The MI50 platform pin now includes the reviewed local Resolute image-builder path; the OmniCortex pin remains unchanged because neither source project has published a stable GitHub Release.
-- The OmniCortex PR #12 head passed its exact-head CI run
+- The repository began as an integration skeleton. The MI50 platform pin includes the reviewed local Resolute image-builder path. The OmniCortex gitlink remains at `c310dbcb5194d4208024ae04e85b53da75ee555b`; the resolver PR is reviewed separately because its current head would advance the workbench pin by 500 commits.
+- OmniCortex resolver PR [#43](https://github.com/HelaFaye/OmniCortex/pull/43) code head `2ea8665da49709e4696b9b079814322d79e99386` passed exact-head CI [48914114665](https://github.com/HelaFaye/OmniCortex/actions/runs/48914114665): 1,065 pytest tests, Browser UI, all native installers, Godot, Kivy and llama.cpp integration passed. The pinned workbench gitlink remains unchanged; the local pre-build gate runs the focused accelerator/installer tests against that exact pin.
   [47003800221](https://github.com/HelaFaye/OmniCortex/actions/runs/47003800221).
   That is software/CPU integration evidence, not MI50/HIP qualification.
-- MI50 image-builder [PR #5](https://github.com/HelaFaye/mi50-arm/pull/5) remains open; the feature branch is pinned here at immutable commit `4b977d56ee1b7a2a322f1091d062e349a4f9678a`. Exact-head standard CI [47791817058](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817058) and gfx906 CI [47791817066](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817066) both passed. Standard CI covered ShellCheck, patch-mode policy tests, image-preparation regression, ARM64 Resolute customizer and Linux 6.18 ARM64 AMDGPU TTM compilation. Gfx906 CI covered HSACO/bitsandbytes and x86-64/AArch64 libdrm builds; the physical-MI50 job was skipped. The builder now has a `patch` mode for local Armbian patch-stack validation using the checked `.tmp` tmpfs workaround. The local Armbian patch stack and image assembly have not yet been run. Preserve the existing ROCm prefix and use image-only mode only after its manifest matches ROCm version, `PREFIX_INPUTS_SHA` and Armbian ref.
-- Carbide CI run [47023158723](https://github.com/HelaFaye/Carbide/actions/runs/47023158723)
-  passed Go race tests, `go vet`, Studio linked-host credential tests, systemd
-  provisioning tests, and the static ARM64 Linux gateway cross-build. This is
-  software/compile evidence, not an engine or GPU runtime test.
+- MI50 image-builder [PR #5](https://github.com/HelaFaye/mi50-arm/pull/5) remains open. The current platform gitlink is `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee`, the exact head of diagnostic PR [#9](https://github.com/HelaFaye/mi50-arm/pull/9). Exact-head standard CI [48911787053](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787053) and gfx906 compile CI [48911787039](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787039) passed; physical MI50 testing was skipped.
+- Carbide exact-head CI [48917887057](https://github.com/HelaFaye/Carbide/actions/runs/48917887057) passed the Gateway/race/static-analysis, service/device policy, source-pin, NPU discovery/telemetry, Proxmox planning, adapter/launcher and ARM64 cross-build jobs. The Linux v6.18 RKNPU AArch64 module also passed MODPOST with zero warnings (module SHA-256 `df38db497c2cabb3250e93fa0b7154a8d2e6a77a8c34a08ea9ed7abc58db6db1`; [report artifact](https://github.com/HelaFaye/Carbide/actions/runs/48917887057/artifacts/16591588555)). The separate offline RKNPU ASan/UBSan suite still fails MEM_SYNC cases 14–16 (`ret=-22`), tracked in [Carbide issue #4](https://github.com/HelaFaye/Carbide/issues/4); this is not MI50/ROCm and the candidate is not in the core image. The overall workflow is therefore failed.
+- The next image build is guarded by `scripts/test-next-build.sh`. Run `scripts/build-local.sh test` for the standalone pinned-source test gate; both `image` and `build` modes run it automatically after read-only preflight/prefix checks and before writes. Full details and prerequisites are in [docs/LOCAL-BUILD.md](docs/LOCAL-BUILD.md); reports are retained under `Carbide/build/test-reports/`.
 - `carbide-engine.service` is an integration template for a Unix-socket,
   API-key-protected MX llama-server. The MX fork is a reviewed candidate, not
   yet an accepted release dependency; see [ENGINE-REVIEW.md](docs/ENGINE-REVIEW.md).
@@ -187,15 +185,15 @@ bash "$VOL/Carbide/scripts/build-local.sh" \
   --carbide-source "$VOL/Carbide" \
   --mi50-source "$VOL/mi50-arm" \
   --omnicortex-source "$VOL/OmniCortex" \
-  --builder-root "$VOL/mi50-arm/build" \
-  --containerd-root "$VOL/docker-root" \
-  --switch-docker-armbian preflight
+  --builder-root "$VOL/mi50-arm/build" test
 ```
 
-The explicit `--switch-docker-armbian` option runs the host's profile switcher
-and verifies that the containerd daemon selected by `dockerd` is using the
-requested root. Omit that switch option on later invocations; keep
-`--containerd-root` to verify that the external profile is still active.
+The standalone `test` command above does not inspect or switch Docker/containerd.
+After it passes, activate or verify the external profile using the recorded
+`$VOL/containerd-root` path and `--containerd-root`. The launcher resolves the
+containerd daemon selected by `dockerd`; independently inspect that live root
+with `scripts/inspect-containerd-root.py`. Do not confuse the containerd image
+store with the separate Docker data-root reported by `docker info`.
 Use the host's `docker-normal` command after the build to return to the normal
 store. Neither the launcher nor the MI50 builder adds boot-time mount
 dependencies, changes mount flags or prunes either store.

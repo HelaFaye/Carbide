@@ -32,7 +32,11 @@ def init_repo(path: Path, *, include_builder=False):
         builder = path / BUILDER_REL
         builder.parent.mkdir(parents=True)
         builder.write_text(
-            '#!/usr/bin/env bash\nprintf "%s\\n" "$@" > "$CARBIDE_TEST_ARGS"\n'
+            '#!/usr/bin/env bash\n'
+            'printf "%s\\n" "$@" > "$CARBIDE_TEST_ARGS"\n'
+            'if [ -n "${CARBIDE_TEST_ENV:-}" ]; then\n'
+            '  printf "%s\\n" "$MI50_PREFIX_LEGACY_SOURCE_LABEL" > "$CARBIDE_TEST_ENV"\n'
+            'fi\n'
         )
         builder.chmod(0o755)
     run(["git", "-C", str(path), "add", "-A"])
@@ -67,10 +71,16 @@ class ImageEntrypointTests(unittest.TestCase):
             adapter = install_adapter(root)
 
             result_file = temp / "args.txt"
+            env_file = temp / "env.txt"
             env = os.environ.copy()
             env["CARBIDE_TEST_ARGS"] = str(result_file)
+            env["CARBIDE_TEST_ENV"] = str(env_file)
             run(["bash", str(adapter), "all", "--check-only"], cwd=root, env=env)
             self.assertEqual(result_file.read_text().splitlines(), ["all", "--check-only"])
+            self.assertEqual(
+                env_file.read_text().strip(),
+                str(root / "platform/mi50-arm"),
+            )
 
     def test_accepts_external_checkout_without_initialized_submodule(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -84,8 +94,10 @@ class ImageEntrypointTests(unittest.TestCase):
             adapter = install_adapter(root)
 
             result_file = temp / "args.txt"
+            env_file = temp / "env.txt"
             env = os.environ.copy()
             env["CARBIDE_TEST_ARGS"] = str(result_file)
+            env["CARBIDE_TEST_ENV"] = str(env_file)
             run([
                 "bash", str(adapter), "--platform-source", str(platform_source),
                 "all", "--check-only",
@@ -93,6 +105,10 @@ class ImageEntrypointTests(unittest.TestCase):
             self.assertEqual(
                 result_file.read_text().splitlines(),
                 ["all", "--check-only"],
+            )
+            self.assertEqual(
+                env_file.read_text().strip(),
+                str(root / "platform/mi50-arm"),
             )
 
     def test_accepts_external_checkout_from_environment(self):
