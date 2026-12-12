@@ -49,3 +49,10 @@ Root `AGENTS.md` applies. These rules govern Carbide-owned image composition.
   OmniCortex revision. Full OmniCortex UI/llama.cpp validation is for the
   later complete workbench composition; physical boot/KFD/HIP remains
   post-build qualification.
+
+
+- The lower-level `image/build-platform-base.sh` is not the supported local
+  image-build entry point because it does not run the cross-repository test
+  gate. Use `scripts/build-local.sh test`, then `image` or `build`; both
+  build modes enforce the gate automatically after preflight and before
+  patch/image writes.

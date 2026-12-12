@@ -2557,3 +2557,13 @@ The local-build procedure was restored from the prior verified commit after
 a malformed insertion duplicated the document. The standalone `test` mode
 command is now inserted once at the documented gate location. This repair
 does not alter the launcher or tests.
+
+
+## 2026-12-11 — Supported image entry point and test enforcement
+
+The root README and image README now send maintainers through
+`scripts/build-local.sh`. Direct calls to `image/build-platform-base.sh`
+bypass the pre-build test gate and are not the recommended local image-build
+route. Run `test` independently, then `image` (reuse prefix) or `build`
+(patch validation plus image); each actual build mode enforces the gate again
+after preflight.

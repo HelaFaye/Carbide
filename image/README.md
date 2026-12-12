@@ -38,32 +38,39 @@ use the canonical [local build runbook](../docs/LOCAL-BUILD.md). It documents
 build directories, and explicit `docker-armbian` activation. The steps below
 remain the lower-level adapter and MI50 builder reference.
 
-The default source is the pinned `platform/mi50-arm` submodule:
+The lower-level `image/build-platform-base.sh` adapter does not invoke the
+cross-repository pre-build test gate. For a local image build, use
+`scripts/build-local.sh`; its `image` and `build` modes enforce the gate
+after non-building preflight and prefix validation. Do not use the direct
+adapter examples below to bypass the gate.
+
+First run the pinned-source tests independently (no Docker/containerd action):
 
 ```bash
-git submodule update --init platform/mi50-arm
-bash image/build-platform-base.sh all --check-only
-bash image/build-platform-base.sh all --no-publish
+VOL=/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7
+bash "$VOL/Carbide/scripts/build-local.sh" \
+  --carbide-source "$VOL/Carbide" \
+  --mi50-source "$VOL/mi50-arm" \
+  --omnicortex-source "$VOL/OmniCortex" \
+  --builder-root "$VOL/mi50-arm/build" test
 ```
 
-A separate local checkout can be selected without initializing that submodule.
-Pass its repository root explicitly:
+Then build the image using the already validated ROCm prefix:
 
 ```bash
-bash image/build-platform-base.sh \
-  --platform-source /absolute/path/to/mi50-arm \
-  all --check-only
-
-bash image/build-platform-base.sh \
-  --platform-source /absolute/path/to/mi50-arm \
-  all
+bash "$VOL/Carbide/scripts/build-local.sh" \
+  --carbide-source "$VOL/Carbide" \
+  --mi50-source "$VOL/mi50-arm" \
+  --omnicortex-source "$VOL/OmniCortex" \
+  --builder-root "$VOL/mi50-arm/build" \
+  --containerd-root "$VOL/docker-root" image
 ```
 
-The environment-variable equivalent is:
-
-```bash
-MI50_PLATFORM_SOURCE_DIR=/absolute/path/to/mi50-arm \
-  bash image/build-platform-base.sh all --check-only
+The `image` mode repeats the test gate automatically before invoking the
+MI50 image builder. It reuses the ROCm prefix only when its manifest and full
+`PREFIX_INPUTS_SHA` match. Use `build` instead of `image` when you also
+need the explicit Armbian patch-validation stage; both modes run the gate.
+Neither mode rebuilds ROCm implicitly.  bash image/build-platform-base.sh all --check-only
 ```
 
 Both modes enforce the same immutable source policy: the selected checkout's

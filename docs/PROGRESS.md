@@ -2136,3 +2136,14 @@ the standalone test command. Restored the complete page from the preceding
 verified revision and reapplied the command with a single insertion. The
 resulting page is being checked for its original length/structure and the
 new test command before the next CI result is recorded.
+
+
+## 2026-12-11 — Documentation now directs all local builds through gate
+
+Updated root README, image README and image subtree AGENTS guidance. The
+lower-level `image/build-platform-base.sh` adapter can bypass the new
+cross-repository test gate, so it is now explicitly documented as an internal
+adapter rather than a supported local build command. The canonical command
+sequence uses `scripts/build-local.sh test`, then `image` or `build`;
+both build modes rerun the gate automatically. PR descriptions and docs now
+distinguish the exact source pin, tests and physical acceptance boundaries.

@@ -1383,3 +1383,13 @@ The latest CI run confirmed the failure gate blocked the image stage and retaine
 Restored the full local-build procedure from the last uncorrupted revision
 and inserted the test-only command after its build-gate introduction. This
 is a documentation-only repair; no build script or test behavior changed.
+
+
+## Follow-up — close direct-adapter test-gate bypass
+
+The image README now directs local builds through `scripts/build-local.sh`
+and explicitly warns that the lower-level image adapter does not run the
+cross-repository pre-build gate. The root README and image subtree guidance
+point to the same enforced entry point. The documented sequence is standalone
+`test`, then image-only assembly (or `build` when patch validation is
+also required); build modes repeat the test gate automatically.
