@@ -2350,6 +2350,7 @@ Ordered next steps:
 
 **Working Carbide branch:** `fix/rocminfo-runtime-integration`  
 **Carbide pin-sync commit:** `a4bc3bef879c78974389790ed3718521a3542882`  
+**Latest verified Carbide head before this status refresh:** `dab6e0c643696e93fdab1398c19bca038a927be6`  
 **MI50 gitlink:** `2515ec2c3ea9798711b679f977875a433a32165a`  
 **MI50 source PR:** [#9](https://github.com/HelaFaye/mi50-arm/pull/9)  
 **OmniCortex discovery PR:** [#43](https://github.com/HelaFaye/OmniCortex/pull/43), current head `af16c5bb938af5bf0dc5591854fb3bc2f69d0e1d`
@@ -2365,20 +2366,28 @@ and gfx906 compile CI
 [48909005891](https://github.com/HelaFaye/mi50-arm/actions/runs/48909005891)
 passed. The self-hosted physical-MI50 job was skipped.
 
-Carbide exact-head CI
+Carbide run
 [48910006770](https://github.com/HelaFaye/Carbide/actions/runs/48910006770)
 on pin-sync commit `a4bc3bef879c78974389790ed3718521a3542882` passed
 Gateway unit/race tests, static analysis, service identity and GPU device
-policy checks, source-pin tests, and the ARM64 cross-build. The separate
-offline RKNPU MEM_SYNC suite failed cases 14–16 (`ret=-22`). The Linux
-6.18 RKNPU MODPOST build remains in progress at the latest inspection.
-This RKNPU issue is independent of the MI50 ROCm/service integration.
+policy checks, source-pin tests, and the ARM64 cross-build. Its separate
+offline RKNPU MEM_SYNC suite failed cases 14–16 (`ret=-22`). The Linux 6.18
+RKNPU MODPOST job was cancelled when the subsequent documentation-only
+handoff update superseded that commit; it did not complete.
 
-OmniCortex PR #43 now includes explicit child-environment PATH isolation and
-the matching AGENTS/STATUS updates. Its current exact-head workflow
+The latest verified Carbide head
+`dab6e0c643696e93fdab1398c19bca038a927be6` contains only progress/handoff
+documentation changes beyond the tested pin-sync commit. Its exact-head
+workflow [48910741676](https://github.com/HelaFaye/Carbide/actions/runs/48910741676)
+is now running all three jobs; no result is claimed yet.
+
+OmniCortex PR #43 includes explicit child-environment PATH isolation and the
+matching AGENTS/STATUS updates. Its current exact-head workflow
 [48910594664](https://github.com/HelaFaye/OmniCortex/actions/runs/48910594664)
-is queued on `af16c5bb938af5bf0dc5591854fb3bc2f69d0e1d`; no final-head pass
-is claimed yet.
+is in progress on `af16c5bb938af5bf0dc5591854fb3bc2f69d0e1d`: native
+installer jobs, Kivy and Godot have passed; pytest, llama.cpp integration
+and Browser UI remain in progress. The pinned mx CPU snapshot job is skipped.
+No final-head full-workflow pass is claimed.
 
 ### Ordered next steps
 

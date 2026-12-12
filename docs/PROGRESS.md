@@ -1945,3 +1945,29 @@ now share the environment-isolated PATH contract.
 
 No target-host `check-mi50.sh` output, local Armbian patch run, image assembly,
 Orange Pi boot, physical KFD/HIP/parity test or inference soak is established.
+
+
+## 2026-12-11 — Follow-up CI status after handoff refresh
+
+The tested pin-sync commit remains
+`a4bc3bef879c78974389790ed3718521a3542882`, with MI50 gitlink
+`2515ec2c3ea9798711b679f977875a433a32165a`. Carbide run
+[48910006770](https://github.com/HelaFaye/Carbide/actions/runs/48910006770)
+passed Gateway/race/static-analysis/device-policy and ARM64 cross-build checks;
+the independent offline RKNPU MEM_SYNC suite failed cases 14–16
+(`ret=-22`). Its Linux 6.18 MODPOST job was cancelled when the next
+documentation-only commit superseded the run, so no MODPOST conclusion exists.
+
+Latest Carbide head before this status refresh was
+`dab6e0c643696e93fdab1398c19bca038a927be6`; exact-head run
+[48910741676](https://github.com/HelaFaye/Carbide/actions/runs/48910741676)
+is running after that docs-only update.
+
+OmniCortex PR #43 head
+`af16c5bb938af5bf0dc5591854fb3bc2f69d0e1d` has exact-head run
+[48910594664](https://github.com/HelaFaye/OmniCortex/actions/runs/48910594664)
+in progress. Native installer jobs, Kivy and Godot have passed; pytest,
+llama.cpp integration and Browser UI remain in progress.
+
+Physical target-host diagnostics, local image construction, board boot,
+KFD/HIP parity and inference qualification are still outstanding.
