@@ -2342,3 +2342,48 @@ Next local steps remain: rerun the 29-group test gate after refreshing sudo,
 then retry patch-only validation with the external containerd root. Preserve
 the ROCm prefix and do not enter image mode until its legacy fingerprint has
 been reproduced and accepted by a fail-closed compatibility check.
+
+
+## 2026-12-11 — exact pinned-source test gate passes on maintainer host
+
+The maintainer refreshed sudo and reran the standalone test-only mode against
+the exact Carbide, MI50 and OmniCortex gitlinks. Result: **29 test groups
+passed, zero failed**. The report is
+`Carbide/build/test-reports/next-build-20261212T052556Z-435520.log`.
+
+Exact source inputs:
+
+- Carbide: `62e8feb96c62dcb9e2ad2c90b7c53cb32da3542e`
+- MI50: `869820ec8d86703932b70bba48bc86e854b5738e`
+- OmniCortex: `c310dbcb5194d4208024ae04e85b53da75ee555b`
+
+The CLR version-script regression was conditionally skipped because
+`MI50_CLR_SOURCE` is not set before the later HIP build stage. The two
+OmniCortex pytest groups passed with an upstream AnyIO deprecation warning.
+All 29 groups passed; there were no test failures. Test-only mode explicitly
+did not inspect or change Docker/containerd and did not run patch validation,
+ROCm compilation or image assembly.
+
+MI50 PR #9 is still open at exact head
+`869820ec8d86703932b70bba48bc86e854b5738e`. Its exact-head standard CI
+`48934775978` and gfx906 compile CI `48934775963` both passed. The
+self-hosted physical-MI50 job was skipped; these results are not hardware
+qualification.
+
+Carbide documentation-inclusive exact-head workflow
+[48936060532](https://github.com/HelaFaye/Carbide/actions/runs/48936060532)
+has the Gateway/ARM64 job passed, including the integration, Proxmox source
+plan and cross-build tests. Its independent offline RKNPU sanitizer job
+still fails MEM_SYNC cases 14–16; Linux 6.18 RKNPU MODPOST remained in
+progress at the latest inspection. Keep that issue separate from the MI50
+core-only image; it is tracked in Carbide issue #4.
+
+Next: run the wrapper's patch-only mode with the verified active
+`$VOL/containerd-root`. Patch mode performs `patch --check-only` followed
+by the Armbian kernel-patch action; it does not rerun the standalone test
+gate, compile the kernel, rebuild ROCm or assemble the image. After patch
+validation, reproduce the cached ROCm prefix's legacy
+`PREFIX_INPUTS_SHA=1618131bceac213eb64fc629db9b94f96b59c70263f8f27f15f943030f67051c`
+using the initialized submodule's historical path label
+`$VOL/Carbide/platform/mi50-arm`. Do not enter image mode until that
+fingerprint is reconciled with the pinned source inputs.
