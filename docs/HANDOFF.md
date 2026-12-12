@@ -2050,8 +2050,8 @@ the retained MI50 repository and its own build directory:
 
 ```bash
 cd "$CARBIDE_SOURCE"
-MI50_BUILDER_ROOT="$MI50_SOURCE/build" \\
-  bash image/build-platform-base.sh \\
+MI50_BUILDER_ROOT="$MI50_SOURCE/build" \
+  bash image/build-platform-base.sh \
     --platform-source "$MI50_SOURCE" all --check-only
 ```
 
@@ -2063,8 +2063,8 @@ the full preflight passes.
 
 ```bash
 cd "$CARBIDE_SOURCE"
-MI50_BUILDER_ROOT="$MI50_SOURCE/build" \\
-  bash image/build-platform-base.sh \\
+MI50_BUILDER_ROOT="$MI50_SOURCE/build" \
+  bash image/build-platform-base.sh \
     --platform-source "$MI50_SOURCE" all --no-publish
 ```
 
@@ -2221,8 +2221,8 @@ After verifying `git status --short` in the retained Carbide and MI50 repositori
 ```bash
 VOL=/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7
 sudo -v
-MI50_BUILDER_ROOT="$VOL/mi50-arm/build" \\
-  bash image/build-platform-base.sh \\
+MI50_BUILDER_ROOT="$VOL/mi50-arm/build" \
+  bash image/build-platform-base.sh \
     --platform-source "$VOL/mi50-arm" patch
 ```
 
@@ -2235,8 +2235,8 @@ Accept the result only if the log proves the correct family override was sourced
 Do not use `all` or `rocm` for this continuation. After patch validation, inspect `$VOL/mi50-arm/build/ArmbianOPi5P/build/cache/mi50-arm64-cross/.mi50-ci-prefix-manifest`. Require `ROCM_VER=6.3.3`, the exact `PREFIX_INPUTS_SHA` for the current cross-build inputs, and `ARMBIAN_REF=db15c9ea657a9723dfb62d0c862d17a33987d12a`. Its `MI50_REPO_SHA` must be a valid full SHA and remains the original prefix provenance; it need not equal the newer image-builder commit. If valid, run:
 
 ```bash
-MI50_BUILDER_ROOT="$VOL/mi50-arm/build" \\
-  bash image/build-platform-base.sh \\
+MI50_BUILDER_ROOT="$VOL/mi50-arm/build" \
+  bash image/build-platform-base.sh \
     --platform-source "$VOL/mi50-arm" image --no-publish
 ```
 
@@ -2624,11 +2624,11 @@ compile the kernel, rebuild ROCm or assemble an image.
 
 ```bash
 sudo -v
-bash "$CARBIDE_SOURCE/scripts/build-local.sh" \\
-  --carbide-source "$CARBIDE_SOURCE" \\
-  --mi50-source "$MI50_PIN" \\
-  --omnicortex-source "$OMNI_PIN" \\
-  --builder-root "$VOL/mi50-arm/build" \\
+bash "$CARBIDE_SOURCE/scripts/build-local.sh" \
+  --carbide-source "$CARBIDE_SOURCE" \
+  --mi50-source "$MI50_PIN" \
+  --omnicortex-source "$OMNI_PIN" \
+  --builder-root "$VOL/mi50-arm/build" \
   --containerd-root "$VOL/containerd-root" patch
 ```
 
