@@ -24,7 +24,7 @@ guidance:
 
 | Component | Pinned source | Revision | State |
 | --- | --- | --- | --- |
-| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `cb9388613503ec90597b667fb4e911b02326813a` | ROCm diagnostic regression from PR #9; standard CI passed; gfx906 compile lane pending; hardware KFD/rocminfo runtime still unverified |
+| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `cb9388613503ec90597b667fb4e911b02326813a` | ROCm diagnostic regression from PR #9; standard CI passed; gfx906 compile checks passed (self-hosted physical-MI50 runtime job skipped); hardware KFD/rocminfo runtime still unverified |
 | OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; pin unchanged pending a stable release or integration need |
 
 Clone with submodules:
