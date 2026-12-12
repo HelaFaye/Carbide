@@ -210,8 +210,14 @@ fi
 run_adapter() {
   local mode=$1
   shift
-  MI50_BUILDER_ROOT="$BUILDER_ROOT" \
-    bash "$ADAPTER" --platform-source "$MI50_SOURCE" "$mode" "$@"
+  # The adapter resolves its Carbide root from the caller's working directory.
+  # Keep the launcher independent of the user's shell cwd while preserving the
+  # adapter's repository-root contract.
+  (
+    cd "$CARBIDE_SOURCE" || fail "Could not enter Carbide checkout: $CARBIDE_SOURCE"
+    MI50_BUILDER_ROOT="$BUILDER_ROOT" \
+      bash "$ADAPTER" --platform-source "$MI50_SOURCE" "$mode" "$@"
+  )
 }
 
 preflight() {
