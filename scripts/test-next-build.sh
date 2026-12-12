@@ -90,6 +90,8 @@ run_test 'MI50 ROCm ARM64 milestone-four regression' "$MI50_SOURCE" python3 test
 run_test 'MI50 ROCm ARM64 version-script regression' "$MI50_SOURCE" python3 tests/test-rocm-arm64-cross-version-script.py
 run_test 'MI50 Resolute ELF dependency fixtures' "$MI50_SOURCE" python3 tests/test-mi50-resolute-elf-deps.py
 run_test 'MI50 Resolute preparation and repeat-run fixtures' "$MI50_SOURCE" python3 tests/test-mi50-resolute-prepare.py
+run_test 'MI50 Armbian kernel patch-log verifier fixtures' "$MI50_SOURCE" python3 tests/test-armbian-kernel-patch-log.py
+run_test 'MI50 ROCm prefix provenance/legacy compatibility fixtures' "$MI50_SOURCE" python3 tests/test-mi50-prefix-provenance.py
 run_test 'MI50 Resolute workflow/release policy' "$MI50_SOURCE" python3 tests/test-mi50-resolute-ci.py
 run_test 'MI50 external Docker/containerd storage fixtures' "$MI50_SOURCE" ./tests/test-mi50-containerd-storage.sh
 run_shell_test 'MI50 image integration ShellCheck' "$MI50_SOURCE" \

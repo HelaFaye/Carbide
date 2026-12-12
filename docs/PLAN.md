@@ -1501,3 +1501,16 @@ loop and is not accepted as validation. Keep image assembly blocked until
 the corrected `kernel-patches-to-git` stage passes the fail-closed log
 verifier on the live pinned Armbian cache and the legacy prefix verifier
 accepts the existing prefix.
+
+
+## 2026-12-11 — shared local and CI provenance fixtures
+
+The local cross-repository test gate now also runs the seven Armbian patch-log
+verifier fixtures and nine ROCm prefix-provenance fixtures from the pinned MI50
+source. These were already part of MI50 CI; adding them to
+`scripts/test-next-build.sh` ensures the host pre-assembly gate exercises the
+same interactive-mode rejection, patch failure detection, v2 path independence,
+and constrained legacy-prefix compatibility behavior. The next full local
+test-gate run will include two additional groups (31 total relative to the
+previous 29-group baseline). No local test run has yet been performed against
+the new MI50 pin and this updated test-gate script.

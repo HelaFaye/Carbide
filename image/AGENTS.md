@@ -68,3 +68,7 @@ Root `AGENTS.md` applies. These rules govern Carbide-owned image composition.
   confirming the selected MI50 source HEAD matches the immutable gitlink.
   This is the historical filename label for legacy ROCm prefix verification;
   source bytes must still be hashed from the selected pinned checkout.
+
+- Keep the MI50 Armbian patch-log verifier and ROCm prefix-provenance
+  regression fixtures in `scripts/test-next-build.sh` as well as MI50 CI;
+  the local pre-assembly gate must exercise the same fail-closed checks.

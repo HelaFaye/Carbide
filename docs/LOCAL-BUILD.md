@@ -336,3 +336,7 @@ The MI50 provenance verifier recomputes the digest from the selected checkout's
 actual build script and patch bytes; the label is only a compatibility input
 for the old path-dependent digest, not a path from which files are read.
 Newly built prefixes use a path-independent v2 digest.
+
+The cross-repository test gate also runs the pinned MI50 patch-log verifier
+and ROCm prefix-provenance fixtures. These must pass before image/build modes
+may proceed, matching the regression checks required by MI50 CI.
