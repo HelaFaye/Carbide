@@ -192,11 +192,11 @@ qualification level separately. Keep the source commits and the final image
 hash tied together in the generated manifests and logs.
 
 
-## Test gate for the next build
+## Test gate and current maintainer-host result
 
-The next operator action is the standalone test gate; it deliberately omits
-Docker/containerd options. Run it before changing the Docker profile or
-reserving image-build storage.
+The standalone pinned-source test gate has now passed on the maintainer's
+Arch host. Its test-only invocation deliberately omitted Docker/containerd
+options; it did not inspect or change either Docker storage profile.
 
 Before running the image mode, the launcher now executes
 `scripts/test-next-build.sh` against the three exact source clones. The
@@ -263,6 +263,44 @@ local sources and synthetic hardware.
 The standalone `test` mode does not inspect, start or switch Docker/containerd.
 Do not pass `--containerd-root` or `--switch-docker-armbian` to this mode;
 those options belong to the later image/patch build stages.
+
+### Latest maintainer-host result (2026-12-11)
+
+The exact pinned-source run completed with **29 test groups passed, 0 failed**.
+The CLR version-script regression was conditionally skipped because
+`MI50_CLR_SOURCE` is unset until the later HIP build stage. Both pinned
+OmniCortex pytest groups passed; pytest emitted an upstream AnyIO deprecation
+warning, not a test failure.
+
+Source revisions used:
+
+- Carbide: `62e8feb96c62dcb9e2ad2c90b7c53cb32da3542e`
+- MI50: `869820ec8d86703932b70bba48bc86e854b5738e`
+- OmniCortex: `c310dbcb5194d4208024ae04e85b53da75ee555b`
+
+Full transcript:
+`$VOL/Carbide/build/test-reports/next-build-20261212T052556Z-435520.log`.
+
+The next operation is patch-only validation, not image assembly. Refresh sudo,
+then pass the already-active external containerd root so the launcher verifies
+the daemon's actual root before invoking the MI50 runner:
+
+```bash
+sudo -v
+bash "$CARBIDE_SOURCE/scripts/build-local.sh" \\
+  --carbide-source "$CARBIDE_SOURCE" \\
+  --mi50-source "$MI50_SOURCE" \\
+  --omnicortex-source "$OMNICORTEX_SOURCE" \\
+  --builder-root "$VOL/mi50-arm/build" \\
+  --containerd-root "$VOL/containerd-root" patch
+```
+
+Patch mode performs the non-building patch preflight and then Armbian's
+kernel-patch action. It does not rerun the standalone test gate, compile the
+kernel, rebuild ROCm, or assemble an image. Once patch validation passes,
+reproduce and resolve the existing ROCm prefix's path-sensitive legacy
+`PREFIX_INPUTS_SHA` before using image mode. Do not rebuild or discard the
+existing prefix to bypass that provenance check.
 
 
 ### Source-tree cleanliness during Python tests
