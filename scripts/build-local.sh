@@ -183,10 +183,9 @@ verify_containerd_root() {
     || fail 'docker info failed; Docker must be running and accessible to this user.'
   [ -d "$docker_root" ] || fail "Docker reports a missing data root: $docker_root"
   containerd_bin=$(command -v containerd) || fail 'containerd executable is required to verify its active root.'
-  command -v sudo >/dev/null 2>&1 || fail 'sudo is required to inspect the root-owned Docker/containerd daemon.'
-  inspection=$(sudo -n python3 "$CARBIDE_SOURCE/scripts/inspect-containerd-root.py" \
+  inspection=$(python3 "$CARBIDE_SOURCE/scripts/inspect-containerd-root.py" \
     --proc-root /proc --containerd-bin "$containerd_bin") \
-    || fail 'Could not identify the containerd daemon selected by dockerd; refresh sudo with sudo -v.'
+    || fail 'Could not identify the containerd daemon selected by dockerd.'
   actual=$(printf '%s\n' "$inspection" | awk -F '\t' 'NF == 2 {print $2}')
   [ -n "$actual" ] || fail 'Containerd root inspection returned no root.'
   [ "$actual" = "$expected" ] \

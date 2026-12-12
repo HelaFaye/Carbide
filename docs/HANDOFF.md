@@ -2816,3 +2816,33 @@ The current Carbide CI's offline RKNPU sanitizer still reports the known
 MEM_SYNC cases 14–16 failure (issue #4), a separate driver-candidate problem
 that does not affect this MI50 image build. No local patch validation,
 image assembly, Orange Pi boot or physical MI50 test is yet claimed.
+
+
+## 2026-12-11 — latest workstation continuation
+
+The maintainer fast-forwarded the existing Carbide checkout to
+`62e8feb96c62dcb9e2ad2c90b7c53cb32da3542e` and advanced only the detached
+MI50 pin worktree to `869820ec8d86703932b70bba48bc86e854b5738e`.
+The original MI50 development checkout was not touched. OmniCortex remains
+at its exact pin `c310dbcb5194d4208024ae04e85b53da75ee555b`.
+
+The local launcher passed source-root, clean-tree and gitlink validation.
+The standalone test gate exited before executing any test group because its
+initial `sudo -n true` prerequisite failed: the sudo ticket had not been
+refreshed. No tests, patch checks or image writes were performed by that
+attempt. Run `sudo -v`, verify `sudo -n true`, and rerun the standalone test
+mode. The local runbook's test command now puts the sudo refresh directly
+above the invocation.
+
+Exact-head Carbide CI run
+[48935369398](https://github.com/HelaFaye/Carbide/actions/runs/48935369398)
+has Gateway/ARM64 passed; the offline RKNPU sanitizer failed its known
+MEM_SYNC cases 14–16; Linux 6.18 RKNPU MODPOST was still running at the last
+inspection. Keep issue #4 separate from the MI50 image payload.
+
+After the test gate passes, retry the patch-only launcher mode. The external
+containerd root was identified as `$VOL/containerd-root`, with Docker's
+separate data root at `$VOL/docker-root`. The no-chdir root canonicalization
+and privileged procfs inspection fixes are included in current Carbide/MI50
+pins. Do not begin image assembly until the existing ROCm prefix's legacy
+path-sensitive fingerprint is reproduced and safely validated.

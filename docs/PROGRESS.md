@@ -2314,3 +2314,31 @@ historical absolute source path:
 label against the manifest value before designing any compatibility override.
 Do not begin image assembly until the authoritative prefix input digest is
 validated.
+
+
+## 2026-12-11 — local test gate stopped at sudo precondition
+
+The maintainer updated the existing Carbide checkout to
+`62e8feb96c62dcb9e2ad2c90b7c53cb32da3542e`, the MI50 detached source
+worktree to `869820ec8d86703932b70bba48bc86e854b5738e`, and verified
+OmniCortex at `c310dbcb5194d4208024ae04e85b53da75ee555b`. The local
+launcher accepted all three paths and exact gitlinks.
+
+The standalone test gate then stopped immediately at its prerequisite check:
+`sudo -n true` failed because the interactive sudo ticket had not been
+refreshed. No test groups ran and no source/image build operations were
+started. This is an invocation prerequisite, not a failed systemd assertion
+or regression in the new containerd-root handling. Run `sudo -v` followed
+by `sudo -n true`, then rerun test mode. The local runbook's standalone
+test command now includes this refresh explicitly.
+
+Carbide exact-head workflow [48935369398](https://github.com/HelaFaye/Carbide/actions/runs/48935369398)
+has Gateway/ARM64 cross-build passed, the known independent offline RKNPU
+MEM_SYNC sanitizer failure, and Linux 6.18 RKNPU MODPOST still in progress
+at the last check. The RKNPU result is tracked in issue #4 and does not
+affect the MI50 core-only image payload.
+
+Next local steps remain: rerun the 29-group test gate after refreshing sudo,
+then retry patch-only validation with the external containerd root. Preserve
+the ROCm prefix and do not enter image mode until its legacy fingerprint has
+been reproduced and accepted by a fail-closed compatibility check.

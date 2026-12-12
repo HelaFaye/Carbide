@@ -208,6 +208,9 @@ before patch/image writes. A complete transcript is saved under
 Run the gate independently before reserving image-build resources:
 
 ```bash
+sudo -v
+sudo -n true
+
 bash "$CARBIDE_SOURCE/scripts/build-local.sh" \
   --carbide-source "$CARBIDE_SOURCE" \
   --mi50-source "$MI50_SOURCE" \
