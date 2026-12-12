@@ -19,7 +19,7 @@ git status --short
 
 Pinned source commits:
 
-- `platform/mi50-arm`: `cb9388613503ec90597b667fb4e911b02326813a` (mi50-arm PR #9 rocminfo diagnostic fix; exact-head standard CI passed; gfx906 compile CI run #48907420274 was still in progress; physical KFD/HIP remains unverified)
+- `platform/mi50-arm`: `9f482a09924e13d764040b8a8df719044dd7f252` (mi50-arm PR #9 rocminfo diagnostic fix; exact-head standard CI passed; gfx906 compile CI run #48907420274 was still in progress; physical KFD/HIP remains unverified)
 - `workbench/omnicortex`: `c310dbcb5194d4208024ae04e85b53da75ee555b`
 
 Do not advance gitlinks just to follow upstream branches. Read each
@@ -2296,7 +2296,7 @@ The next local procedure remains in `docs/LOCAL-BUILD.md`. Start with `status`; 
 
 **Working Carbide branch:** `fix/rocminfo-runtime-integration`  
 **Carbide commit:** the current branch head; inspect its gitlink before building.  
-**MI50 pin:** `cb9388613503ec90597b667fb4e911b02326813a`  
+**MI50 pin:** `9f482a09924e13d764040b8a8df719044dd7f252`  
 **MI50 source PR:** [#9](https://github.com/HelaFaye/mi50-arm/pull/9), based on
 `feat/resolute-image-local-build`.
 
