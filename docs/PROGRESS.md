@@ -2147,3 +2147,13 @@ adapter rather than a supported local build command. The canonical command
 sequence uses `scripts/build-local.sh test`, then `image` or `build`;
 both build modes rerun the gate automatically. PR descriptions and docs now
 distinguish the exact source pin, tests and physical acceptance boundaries.
+
+
+## 2026-12-11 — Image README direct-build bypass removed
+
+Replaced the full image README build section after review found historical
+direct-adapter examples later in the same section. The entire section now
+uses the supported `scripts/build-local.sh test` then `image` or `build`
+sequence, identifies the focused test suite and CI prerequisites, and keeps
+hardware qualification separate. Root README and image AGENTS point to the
+same tested entry point.

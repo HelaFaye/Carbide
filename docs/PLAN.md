@@ -1393,3 +1393,13 @@ cross-repository pre-build gate. The root README and image subtree guidance
 point to the same enforced entry point. The documented sequence is standalone
 `test`, then image-only assembly (or `build` when patch validation is
 also required); build modes repeat the test gate automatically.
+
+
+## Documentation and entry-point closure
+
+Replaced the entire image README build section to eliminate remaining direct
+adapter examples that could bypass the pre-assembly test gate. The root README,
+image README, image AGENTS, local-build runbook and handoff now agree that
+`scripts/build-local.sh` is the supported local entry point. The standalone
+`test` command has no Docker side effects; `image`/ `build` rerun the gate
+after read-only preflight and before patch/image writes.

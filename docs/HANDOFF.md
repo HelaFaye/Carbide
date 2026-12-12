@@ -2567,3 +2567,14 @@ bypass the pre-build test gate and are not the recommended local image-build
 route. Run `test` independently, then `image` (reuse prefix) or `build`
 (patch validation plus image); each actual build mode enforces the gate again
 after preflight.
+
+
+## 2026-12-11 — Final build-entry documentation alignment
+
+The image README's whole build section has been rewritten to remove legacy
+direct adapter examples. For the next local artifact, use
+`scripts/build-local.sh test`, then `image` to reuse the validated ROCm
+prefix or `build` to validate the Armbian patch stack plus image. Both
+assembly modes enforce the gate again. Test reports stay in
+`Carbide/build/test-reports/`; the MI50 builder retains the final image
+manifest and integrity report.
