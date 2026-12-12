@@ -165,7 +165,9 @@ log 'OmniCortex is kept in its own build directory and is not rebuilt by the MI5
 verify_containerd_root() {
   local expected actual docker_root containerd_bin inspection attempt ready
   [ -d "$CONTAINERD_ROOT" ] || fail "Containerd root directory does not exist: $CONTAINERD_ROOT"
-  expected=$(cd "$CONTAINERD_ROOT" 2>/dev/null && pwd -P) || fail "Could not resolve containerd root: $CONTAINERD_ROOT"
+  # The daemon-owned root may not be searchable by the build user; do not chdir into it.
+  expected=$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$CONTAINERD_ROOT") \
+    || fail "Could not resolve containerd root: $CONTAINERD_ROOT"
   if [ "$SWITCH_DOCKER" -eq 1 ]; then
     command -v docker-armbian >/dev/null 2>&1 || fail 'docker-armbian is not in PATH.'
     log 'Switching Docker to the external Armbian containerd store.'
