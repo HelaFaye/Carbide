@@ -135,7 +135,7 @@ inference engine, or OmniCortex Studio. Consequently, it is not a complete
 Carbide release.
 
 The current Carbide integration branch pins
-`platform/mi50-arm` to `cb9388613503ec90597b667fb4e911b02326813a`, the exact
+`platform/mi50-arm` to `9f482a09924e13d764040b8a8df719044dd7f252`, the exact
 head of MI50 diagnostics PR [#9](https://github.com/HelaFaye/mi50-arm/pull/9),
 based on the reviewed Resolute image-builder branch from PR #5. Exact-head
 standard CI
