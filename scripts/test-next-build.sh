@@ -25,6 +25,12 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
+for cmd in git bash python3 shellcheck go sudo cc readelf; do
+  command -v "$cmd" >/dev/null 2>&1 || fail "Required test-gate tool is missing: $cmd"
+done
+python3 -m pytest --version >/dev/null 2>&1 || fail 'Python pytest is required for the pinned OmniCortex tests.'
+sudo -n true >/dev/null 2>&1 || fail 'The systemd layout test requires working non-interactive sudo (run sudo -v first).'
+
 for pair in "Carbide:$CARBIDE_SOURCE" "MI50:$MI50_SOURCE" "OmniCortex:$OMNICORTEX_SOURCE"; do
   name=${pair%%:*}
   path=${pair#*:}
