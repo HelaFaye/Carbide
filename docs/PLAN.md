@@ -1187,7 +1187,7 @@ A final safety review tightened `scripts/build-local.sh`: when `--switch-docker-
 ## 2026-12-11 — ROCm discovery and runtime diagnostics
 
 The MI50 platform gitlink in the current integration branch is now pinned to
-`cb9388613503ec90597b667fb4e911b02326813a`, the exact head of
+`9f482a09924e13d764040b8a8df719044dd7f252`, the exact head of
 [mi50-arm PR #9](https://github.com/HelaFaye/mi50-arm/pull/9). This is a
 focused diagnostics change atop the reviewed Resolute image-builder feature
 branch; it is not a claim that the physical MI50 ROCm runtime is repaired.
