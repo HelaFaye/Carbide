@@ -26,8 +26,8 @@ while [ "$#" -gt 0 ]; do
 done
 
 for pair in "Carbide:$CARBIDE_SOURCE" "MI50:$MI50_SOURCE" "OmniCortex:$OMNICORTEX_SOURCE"; do
-  name=\${pair%%:*}
-  path=\${pair#*:}
+  name=${pair%%:*}
+  path=${pair#*:}
   [ -n "$path" ] && [ -d "$path" ] || fail "$name source directory is missing: $path"
   root=$(git -C "$path" rev-parse --show-toplevel 2>/dev/null) || fail "$name source is not a Git checkout: $path"
   root=$(cd "$root" && pwd -P)

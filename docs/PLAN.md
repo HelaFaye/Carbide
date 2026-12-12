@@ -1306,3 +1306,35 @@ exact schema-to-DOM wait. Exact-head CI is pending.
 
 No physical Orange Pi diagnostic output, local Armbian patch run, image
 assembly/boot, KFD/HIP/parity or inference qualification is established.
+
+
+## 2026-12-11 — Build-integrated test gate for the next MI50 image
+
+The next `image` or `build` invocation through
+`scripts/build-local.sh` now runs `scripts/test-next-build.sh` after
+non-building preflight/prefix validation and before patch/image writes. The
+explicit `test` mode runs the same gate independently. Full test output is
+retained in `Carbide/build/test-reports/`.
+
+The gate spans MI50 ShellCheck and deterministic tests for fake-sysfs KFD/
+rocminfo diagnostics, gfx906 build planning/source safety, ROCm ARM64
+cross-build behavior, Resolute ELF closure/preparation/policy and containerd
+storage; Carbide Gateway race/vet, linked-host credentials, systemd/GPU
+device policy, source-pin, RK3588 probe/telemetry, image-adapter and
+separate-clone tests; and the pinned OmniCortex accelerator/installer probes.
+The launcher regression tests assert that the test gate runs before image
+assembly. The existing CI workflow syntax-checks the new gate script.
+
+Native Resolute ARM64 customizer execution, gfx906 HSACO/bitsandbytes compile
+and Linux 6.18 ARM64 AMDGPU TTM object compile remain mandatory exact-head
+MI50 CI checks. The image builder retains responsibility for real kernel/
+rootfs compilation, AArch64 ELF closure, systemd/udev integration, compressed
+and raw checksum/split integrity, and readiness-manifest validation.
+
+This stage is still the core-only MI50 platform-base artifact. The complete
+OmniCortex UI/llama.cpp suite is deferred until the workbench is part of the
+full standalone product image. Physical promotion evidence remains tied to
+the exact raw image SHA-256: 3/3 cold boots, 5/5 MI50 KFD cold starts,
+10/10 HIP smoke runs, full GPU parity and a 30-minute inference soak. The
+known RKNPU offline sanitizer MEM_SYNC failures 14–16 (`ret=-22`) keep
+RKNPU disabled for the next core-only build and block later NPU inclusion.

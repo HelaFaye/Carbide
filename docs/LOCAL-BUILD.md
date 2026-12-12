@@ -87,9 +87,10 @@ The supported modes are:
 | --- | --- |
 | `status` | Verify the three clones and pins; no Docker build action |
 | `preflight` | Run MI50 `patch --check-only` and `image --check-only`; verify the ROCm prefix manifest exists |
+| `test` | Run deterministic tests for the pinned sources; do not patch or assemble |
 | `patch` | Run Armbian's kernel patch-stack validation only; no kernel compile, ROCm rebuild or image assembly |
-| `image` | Reuse the existing validated ROCm prefix, then assemble and audit the platform image |
-| `build` | Run the patch validation followed by image-only assembly; never rebuilds ROCm |
+| `image` | Reuse the validated ROCm prefix, run the test gate, then assemble and audit the platform image |
+| `build` | Run the test gate, patch validation and image-only assembly; never rebuilds ROCm |
 
 The recommended continuation with an already built ROCm prefix is:
 
@@ -167,3 +168,39 @@ assembly or filesystem audit is not physical Orange Pi boot, MI50 PCIe/KFD,
 HIP correctness, NPU inference or performance qualification. Report each
 qualification level separately. Keep the source commits and the final image
 hash tied together in the generated manifests and logs.
+
+
+## Test gate for the next build
+
+Before running the image mode, the launcher now executes
+`scripts/test-next-build.sh` against the three exact source clones. The
+explicit `test` mode runs the same tests independently. Both `image` and
+`build` require a passing gate after non-building builder/prefix checks and
+before patch/image writes. A complete transcript is saved under
+`Carbide/build/test-reports/`.
+
+The gate covers:
+
+- MI50 ShellCheck, fake-sysfs KFD/rocminfo diagnostics, CPU and GPU CLI
+  fixtures, Armbian/ROCm integration, gfx906 build-plan/source-safety,
+  ARM64 cross-build regression fixtures, Resolute ELF dependency closure,
+  image preparation/idempotency, rebuild policy and containerd storage.
+- Carbide Go race/unit tests and `go vet`, linked-host credential tests,
+  systemd identity and MI50 device policy, source-pin policy, RK3588 NPU
+  discovery/telemetry, image adapter and local-build/containerd tests.
+- The exact pinned OmniCortex accelerator inventory and installer GPU probe.
+  The entire workbench is not built in this platform-base stage.
+
+The native Resolute ARM64 customizer, gfx906 HSACO/bitsandbytes compiler, and
+Linux 6.18 ARM64 AMDGPU TTM compile are still mandatory exact-head MI50 CI
+jobs. The builder itself runs the full Armbian kernel/rootfs build and audits
+the final mounted image, including AArch64 ELF dependency closure,
+systemd/udev integration, raw/compressed hashes, split reassembly and alpha
+readiness policy.
+
+The current core-only image remains alpha 70/100 until physical evidence is
+collected against the exact image SHA-256: 3/3 Orange Pi cold boots, 5/5 MI50
+PCIe/driver/KFD cold starts, 10/10 HIP smoke passes, GPU parity and a
+30-minute inference soak. The existing offline RKNPU MEM_SYNC failures in
+cases 14–16 (`ret=-22`) block any future NPU-enabled product image; RKNPU is
+not included in this MI50 core-only artifact.

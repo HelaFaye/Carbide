@@ -2476,3 +2476,34 @@ the details hidden state before clicking. Exact-head CI is pending.
 
 **Still unverified:** physical MI50 PCIe/BAR, KFD and HIP runtime, Orange Pi
 image assembly/boot, backend parity, and model inference/soak.
+
+
+## 2026-12-11 — Next build test gate handoff
+
+**Build gate:** `scripts/test-next-build.sh`  
+**Launcher mode:** `scripts/build-local.sh test`  
+**Automatic enforcement:** `image` and `build` modes  
+**Reports:** `Carbide/build/test-reports/next-build-*.log`
+
+The gate runs against the exact, clean source clones already validated by
+`build-local.sh`. It executes the MI50 deterministic CI tests, Carbide
+Gateway/service/device-policy/adapter tests, and the pinned OmniCortex
+accelerator/installer probe tests. Failure in any required command blocks
+patch/image assembly. The report is persisted outside the source trees.
+
+The image remains the MI50 core-only platform base. Native ARM64 Resolute
+customizer and gfx906/ARM64 kernel compilation must be green on exact-head
+MI50 CI before building; they are not faked on x86. The final MI50 builder
+then compiles the pinned sources and runs the authoritative read-only rootfs/
+ELF/systemd/udev/checksum/split-reassembly/readiness audits.
+
+The full OmniCortex UI and llama.cpp suite belongs to the later complete
+workbench-containing standalone image, not the current core-only image. The
+physical gates remain 3/3 Orange Pi cold boots, 5/5 MI50 PCIe/driver/KFD cold
+starts, 10/10 HIP smoke, complete GPU parity and a 30-minute inference soak
+against the exact image SHA-256. Known RKNPU MEM_SYNC sanitizer cases 14–16
+(`ret=-22`) block an eventual NPU-enabled image and are not silently waived.
+
+**Not yet verified:** the new test gate has not yet been run on the maintainer's
+actual source clones; current exact-head CI must validate the launcher tests
+and shell syntax first.

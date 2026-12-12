@@ -2059,3 +2059,27 @@ is pending.
 The MI50 source and Carbide source checks remain software/compile evidence.
 Physical KFD/ROCm diagnosis, PCIe, HIP parity, image assembly and inference
 are not qualified.
+
+
+## 2026-12-11 — Required tests wired into next image build
+
+Added `scripts/test-next-build.sh` and build-local `test` mode. Both
+`image` and `build` execute this test gate after non-building preflight/
+prefix checks and before the first image write. Reports are retained under
+`Carbide/build/test-reports/`.
+
+The gate runs MI50 ShellCheck, diagnostic fixtures, gfx906 build-plan and
+source-safety tests, ROCm ARM64 cross-build regressions, Resolute image
+preparation/ELF/policy tests and containerd storage fixtures; Carbide Go
+race/vet, linked-host credentials, systemd/device-policy, source-pin,
+RK3588 probe/telemetry, adapter and local-build tests; and the exact pinned
+OmniCortex accelerator/installer probes. The local launcher tests verify
+test-gate ordering, and existing CI now syntax-checks the gate script.
+
+The gate is committed but has not yet run on the maintainer's three local
+source clones. Exact-head CI is the validation step before using it. The
+native ARM64 customizer and target kernel compile remain required separate
+CI checks. Physical Orange Pi boot, MI50 PCIe/KFD/HIP, parity and inference
+soak remain hardware-only gates. RKNPU sanitizer MEM_SYNC cases 14–16
+(`ret=-22`) remain a blocker to any future NPU-enabled image, not this
+core-only MI50 artifact.

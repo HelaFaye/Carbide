@@ -38,3 +38,14 @@ Root `AGENTS.md` applies. These rules govern Carbide-owned image composition.
   against the daemon selected by `dockerd` and pass it as
   `--containerd-root`. The `--switch-docker-armbian` option is explicit; do
   not reconfigure Docker or add boot-time mount dependencies as part of a build.
+
+
+- Every local `image` or `build` invocation through
+  `scripts/build-local.sh` must pass `scripts/test-next-build.sh` after
+  read-only preflight/prefix validation and before patch or image writes.
+  Retain the report under `Carbide/build/test-reports/`.
+- Keep this core-only build's test scope explicit: MI50 source tests,
+  Carbide service/build contracts, and focused tests from the pinned
+  OmniCortex revision. Full OmniCortex UI/llama.cpp validation is for the
+  later complete workbench composition; physical boot/KFD/HIP remains
+  post-build qualification.
