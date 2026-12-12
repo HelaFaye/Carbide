@@ -3,6 +3,10 @@
 set -u
 set -o pipefail
 
+# Python tests execute from the source checkouts; suppress .pyc writes so the
+# gate leaves all three Git worktrees clean for the subsequent build preflight.
+export PYTHONDONTWRITEBYTECODE=1
+
 fail() { printf '[next-build-tests] ERROR: %s\n' "$*" >&2; exit 2; }
 
 CARBIDE_SOURCE=
