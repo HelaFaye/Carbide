@@ -48,9 +48,23 @@ def fixture_repos(tmp: Path):
     })
     omni_sha = init_repo(omni, {".gitignore": "/build/\n", "README.md": "fixture\n"})
     init_repo(carbide, {
-        "image/build-platform-base.sh": "#!/usr/bin/env bash\nprintf '%s\\n' \"$@\" >> \"$CARBIDE_ADAPTER_LOG\"\n",
+        "image/build-platform-base.sh": (
+            "#!/usr/bin/env bash\n"
+            "printf '%s\\n' \"$@\" >> \"$CARBIDE_ADAPTER_LOG\"\n"
+            "if [ -n \"$CARBIDE_TEST_EVENTS\" ]; then "
+            "printf 'adapter %s\\n' \"$*\" >> \"$CARBIDE_TEST_EVENTS\"; fi\n"
+        ),
+        "scripts/test-next-build.sh": (
+            "#!/usr/bin/env bash\n"
+            "printf 'test-gate\\n' >> \"$CARBIDE_TEST_EVENTS\"\n"
+            "printf 'args %s\\n' \"$*\" >> \"$CARBIDE_TEST_EVENTS\"\n"
+        ),
         "scripts/build-local.sh": LAUNCHER.read_text(),
-        "scripts/inspect-containerd-root.py": "#!/usr/bin/env python3\nimport os\nprint('123\\t' + os.environ['TEST_CONTAINERD_ROOT'])\n",
+        "scripts/inspect-containerd-root.py": (
+            "#!/usr/bin/env python3\n"
+            "import os\n"
+            "print('123\\t' + os.environ['TEST_CONTAINERD_ROOT'])\n"
+        ),
     })
     git(carbide, "update-index", "--add", "--cacheinfo", f"160000,{mi50_sha},platform/mi50-arm")
     git(carbide, "update-index", "--add", "--cacheinfo", f"160000,{omni_sha},workbench/omnicortex")
@@ -164,6 +178,55 @@ class LocalBuildLauncherTests(unittest.TestCase):
             ], env=env)
             self.assertIn("verified active", result.stdout)
             self.assertTrue(switch_marker.exists())
+
+    def test_test_mode_runs_the_pinned_source_gate_without_building(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            carbide, mi50, omni = fixture_repos(tmp)
+            events = tmp / "events.log"
+            env = os.environ.copy()
+            env["CARBIDE_TEST_EVENTS"] = str(events)
+            result = run([
+                "bash", str(carbide / "scripts/build-local.sh"),
+                "--carbide", str(carbide), "--mi50", str(mi50),
+                "--omnicortex", str(omni), "test",
+            ], env=env)
+            self.assertIn("Required pinned-source tests passed", result.stdout)
+            recorded = events.read_text().splitlines()
+            self.assertEqual(recorded[0], "test-gate")
+            self.assertTrue(any(line.startswith("args --carbide-source") for line in recorded))
+            self.assertFalse(any(line.startswith("adapter ") for line in recorded))
+
+    def test_image_mode_runs_test_gate_after_preflight_before_assembly(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            carbide, mi50, omni = fixture_repos(tmp)
+            events = tmp / "events.log"
+            manifest = mi50 / "build/ArmbianOPi5P/build/cache/mi50-arm64-cross/.mi50-ci-prefix-manifest"
+            manifest.parent.mkdir(parents=True)
+            mi50_sha = git(mi50, "rev-parse", "HEAD")
+            manifest.write_text(
+                "ROCM_VER=6.3.3\n"
+                "ARMBIAN_REF=db15c9ea657a9723dfb62d0c862d17a33987d12a\n"
+                f"MI50_REPO_SHA={mi50_sha}\n"
+                f"PREFIX_INPUTS_SHA={'a' * 64}\n"
+            )
+            env = os.environ.copy()
+            env["CARBIDE_TEST_EVENTS"] = str(events)
+            env["CARBIDE_ADAPTER_LOG"] = str(tmp / "adapter.log")
+            result = run([
+                "bash", str(carbide / "scripts/build-local.sh"),
+                "--carbide", str(carbide), "--mi50", str(mi50),
+                "--omnicortex", str(omni), "image",
+            ], env=env)
+            self.assertIn("Pre-build test report", result.stdout)
+            recorded = events.read_text().splitlines()
+            self.assertTrue(recorded[0].startswith("adapter --platform-source "))
+            self.assertIn(" image --check-only", recorded[0])
+            self.assertEqual(recorded[1], "test-gate")
+            self.assertTrue(recorded[-1].startswith("adapter --platform-source "))
+            self.assertIn(" image --no-publish", recorded[-1])
+            self.assertLess(recorded.index("test-gate"), len(recorded) - 1)
 
 
 if __name__ == "__main__":
