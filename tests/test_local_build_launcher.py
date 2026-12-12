@@ -50,6 +50,8 @@ def fixture_repos(tmp: Path):
     init_repo(carbide, {
         "image/build-platform-base.sh": (
             "#!/usr/bin/env bash\n"
+            "repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 91\n"
+            "[ \"$PWD\" = \"$repo_root\" ] || { echo 'adapter must run at Carbide root' >&2; exit 92; }\n"
             "printf '%s\\n' \"$@\" >> \"$CARBIDE_ADAPTER_LOG\"\n"
             "if [ -n \"$CARBIDE_TEST_EVENTS\" ]; then "
             "printf 'adapter %s\\n' \"$*\" >> \"$CARBIDE_TEST_EVENTS\"; fi\n"
