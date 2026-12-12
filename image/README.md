@@ -144,8 +144,8 @@ passed ShellCheck, fake-sysfs rocminfo diagnostics, ROCm cross-build
 regressions, the ARM64 Resolute customizer and Linux v6.18 ARM64 AMDGPU TTM
 object compilation. The separate gfx906 compile workflow
 [48907420274](https://github.com/HelaFaye/mi50-arm/actions/runs/48907420274)
-was still running at the current handoff snapshot; its self-hosted physical
-MI50 job is skipped.
+completed successfully for gfx906 HSACO/bitsandbytes and x86-64/AArch64
+libdrm compile checks; its self-hosted physical MI50 job was skipped.
 
 The prior local image attempt stopped before Armbian kernel/rootfs compilation
 because the contextual patch failed against the exact pinned
