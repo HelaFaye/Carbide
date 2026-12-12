@@ -11,7 +11,7 @@ so their commit histories and component-specific instructions stay authoritative
 
 | Component | Gitlink revision | Current status |
 | --- | --- | --- |
-| `platform/mi50-arm` | `869820ec8d86703932b70bba48bc86e854b5738e` | PR #9 rocminfo diagnostic fix; standard CI run 48911787053 and gfx906 compile run 48911787039 passed (self-hosted physical-MI50 job skipped); physical KFD/HIP runtime still unverified |
+| `platform/mi50-arm` | `869820ec8d86703932b70bba48bc86e854b5738e` | PR #9 diagnostics and daemon-owned containerd-root fix; exact-head standard CI 48934775978 and gfx906 compile CI 48934775963 passed (physical-MI50 job skipped); physical KFD/HIP runtime remains unverified |
 | `workbench/omnicortex` | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; CPU/x86 CI evidence only |
 
 A local recursive clone/submodule checkout has not yet been performed; the
