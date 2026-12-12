@@ -251,3 +251,12 @@ local sources and synthetic hardware.
 The standalone `test` mode does not inspect, start or switch Docker/containerd.
 Do not pass `--containerd-root` or `--switch-docker-armbian` to this mode;
 those options belong to the later image/patch build stages.
+
+
+### Source-tree cleanliness during Python tests
+
+The pinned-source gate executes Python tests from the source worktrees.
+It sets `PYTHONDONTWRITEBYTECODE=1` so those tests do not create untracked
+`__pycache__` directories that would make the subsequent clean-source
+preflight fail. Keep the clean-tree check enabled; do not work around test
+artifacts by weakening that check or by cleaning arbitrary untracked files.
