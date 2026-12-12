@@ -58,6 +58,7 @@ def fixture_repos(tmp: Path):
             "#!/usr/bin/env bash\n"
             "printf 'test-gate\\n' >> \"$CARBIDE_TEST_EVENTS\"\n"
             "printf 'args %s\\n' \"$*\" >> \"$CARBIDE_TEST_EVENTS\"\n"
+            "exit \"${CARBIDE_TEST_GATE_EXIT:-0}\"\n"
         ),
         "scripts/build-local.sh": LAUNCHER.read_text(),
         "scripts/inspect-containerd-root.py": (
@@ -227,6 +228,41 @@ class LocalBuildLauncherTests(unittest.TestCase):
             self.assertTrue(recorded[-1].startswith("adapter --platform-source "))
             self.assertIn(" image --no-publish", recorded[-1])
             self.assertLess(recorded.index("test-gate"), len(recorded) - 1)
+
+
+    def test_failed_test_gate_blocks_image_assembly_and_retains_report(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            carbide, mi50, omni = fixture_repos(tmp)
+            events = tmp / "events.log"
+            adapter_log = tmp / "adapter.log"
+            manifest = mi50 / "build/ArmbianOPi5P/build/cache/mi50-arm64-cross/.mi50-ci-prefix-manifest"
+            manifest.parent.mkdir(parents=True)
+            mi50_sha = git(mi50, "rev-parse", "HEAD")
+            manifest.write_text(
+                "ROCM_VER=6.3.3\n"
+                "ARMBIAN_REF=db15c9ea657a9723dfb62d0c862d17a33987d12a\n"
+                f"MI50_REPO_SHA={mi50_sha}\n"
+                f"PREFIX_INPUTS_SHA={'a' * 64}\n"
+            )
+            env = os.environ.copy()
+            env["CARBIDE_TEST_EVENTS"] = str(events)
+            env["CARBIDE_ADAPTER_LOG"] = str(adapter_log)
+            env["CARBIDE_TEST_GATE_EXIT"] = "17"
+            result = run([
+                "bash", str(carbide / "scripts/build-local.sh"),
+                "--carbide", str(carbide), "--mi50", str(mi50),
+                "--omnicortex", str(omni), "image",
+            ], env=env, check=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Pre-build tests failed", result.stdout)
+            calls = adapter_log.read_text().splitlines()
+            self.assertEqual(calls, ["--platform-source", str(mi50), "image", "--check-only"])
+            recorded = events.read_text().splitlines()
+            self.assertEqual(recorded[0], "test-gate")
+            reports = list((carbide / "build/test-reports").glob("next-build-*.log"))
+            self.assertEqual(len(reports), 1)
+            self.assertIn("test-gate", reports[0].read_text())
 
 
 if __name__ == "__main__":
