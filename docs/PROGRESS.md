@@ -1,6 +1,6 @@
 # Progress
 
-Updated: 2026-12-07
+Updated: 2026-12-11
 
 ## Integration structure and source pins
 
@@ -11,7 +11,7 @@ so their commit histories and component-specific instructions stay authoritative
 
 | Component | Gitlink revision | Current status |
 | --- | --- | --- |
-| `platform/mi50-arm` | `1a3035d856c50733e3bc148da1ed978ff9333fb3` | Standard and gfx906 CI passed; external containerd capacity preflight and patch-only runner available; local Armbian patch stack remains unrun |
+| `platform/mi50-arm` | `cb9388613503ec90597b667fb4e911b02326813a` | PR #9 rocminfo diagnostic fix; standard CI run 48907420216 passed; gfx906 compile run 48907420274 in progress; physical KFD/HIP runtime still unverified |
 | `workbench/omnicortex` | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; CPU/x86 CI evidence only |
 
 A local recursive clone/submodule checkout has not yet been performed; the
@@ -1864,3 +1864,36 @@ MI50 commit `1a3035d856c50733e3bc148da1ed978ff9333fb3` passed standard CI [47827
 ## Update — 2026-12-07: validate external-store path before switching
 
 A final safety review tightened `scripts/build-local.sh`: when `--switch-docker-armbian` is requested, the supplied `--containerd-root` must already exist and resolve before the script invokes the host's `docker-armbian` command. A new regression test requires a missing path to fail without calling the switcher. This does not alter the selected MI50/OmniCortex source pins or the build phases. The exact-head Carbide CI for this final guard must be checked before reporting the new missing-path regression as passed. Actual host profile switching and local image work remain unverified.
+
+
+## ROCm runtime diagnostics and Carbide service contract — 2026-12-11
+
+Carbide's `platform/mi50-arm` gitlink now points to the exact source head
+`cb9388613503ec90597b667fb4e911b02326813a` from
+[mi50-arm PR #9](https://github.com/HelaFaye/mi50-arm/pull/9). That PR
+corrects `scripts/check-mi50.sh` so it retains `rocminfo` output and its
+exit status, runs the probe with `HSA_USERPTR_FOR_PAGED_MEM=0`, and rejects
+a zero-exit result that has no `gfx906` GPU agent.
+
+Exact-head MI50 standard CI
+[48907420216](https://github.com/HelaFaye/mi50-arm/actions/runs/48907420216)
+passed the fake-sysfs diagnostic tests, ShellCheck, ROCm cross-build
+regressions, the native ARM64 Resolute image customizer, and the Linux 6.18
+ARM64 AMDGPU TTM object compile. Separate gfx906 compile CI
+[48907420274](https://github.com/HelaFaye/mi50-arm/actions/runs/48907420274)
+was in progress at this handoff; its full self-hosted MI50 hardware job is
+skipped.
+
+Carbide's systemd-layout regression now asserts that the engine unit retains
+the MI50 ROCm environment file, the non-coherent-host setting, explicit
+single-device visibility, a closed device policy, and KFD/render-node access.
+This is service-template policy coverage only; it does not execute
+`rocminfo` in a built rootfs or establish physical KFD access.
+
+The failure observed by the operator remains undiagnosed because no full
+target-host `rocminfo` output has yet been collected. `lspci` visibility
+only establishes PCI enumeration. Next, run the updated
+`sudo ./scripts/check-mi50.sh` on the Orange Pi/MI50 host and inspect the
+driver binding, firmware/BAR result, `/dev/kfd`, render node, KFD topology,
+kernel log and exact `rocminfo` failure output before changing kernel,
+firmware or ROCm binaries.
