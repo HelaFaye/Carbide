@@ -2549,3 +2549,11 @@ after it passes.
 ## 2026-12-11 — Test-gate transcript fixture fix
 
 Exact-head run [48916501265](https://github.com/HelaFaye/Carbide/actions/runs/48916501265) confirmed both combined-build ordering and fail-closed image behavior. The remaining failure was limited to the fake gate not printing to stdout, which left the correctly captured report empty. The stub now emits a representative line; the next exact-head CI run must verify the retained transcript assertion.
+
+
+## 2026-12-11 — Local-build document repair
+
+The local-build procedure was restored from the prior verified commit after
+a malformed insertion duplicated the document. The standalone `test` mode
+command is now inserted once at the documented gate location. This repair
+does not alter the launcher or tests.

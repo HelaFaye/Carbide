@@ -1376,3 +1376,10 @@ actual patch and image operations in that order.
 ## Follow-up — retained-report fixture now emits stdout
 
 The latest CI run confirmed the failure gate blocked the image stage and retained the report path. Its final assertion failed because the fake gate stub wrote only to the event-order file and emitted no stdout, so the captured transcript was correctly empty. The stub now prints a representative line to stdout; the test continues to assert the retained report contains it.
+
+
+## Documentation repair — standalone test command
+
+Restored the full local-build procedure from the last uncorrupted revision
+and inserted the test-only command after its build-gate introduction. This
+is a documentation-only repair; no build script or test behavior changed.
