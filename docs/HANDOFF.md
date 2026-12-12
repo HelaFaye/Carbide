@@ -19,7 +19,7 @@ git status --short
 
 Pinned source commits:
 
-- `platform/mi50-arm`: `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee` (MI50 PR #9 diagnostics; current exact-head standard CI passed; gfx906 HSACO/bitsandbytes compile in progress; physical KFD/HIP remains unverified)
+- `platform/mi50-arm`: `869820ec8d86703932b70bba48bc86e854b5738e` (MI50 PR #9 root-permission fix; exact-head standard and gfx906 CI passed; physical KFD/HIP remains unverified)
 - `workbench/omnicortex`: `c310dbcb5194d4208024ae04e85b53da75ee555b`
 
 Do not advance gitlinks just to follow upstream branches. Read each
@@ -97,7 +97,7 @@ print or persist its bearer token outside that generated file.
 
 ## Ordered next steps
 
-1. Verify the latest exact-head Carbide CI run and inspect any failed step/log.
+1. Verify the latest exact-head Carbide CI run and inspect any failed step/log; keep the unrelated offline RKNPU MEM_SYNC regression tracked in Carbide issue #4.
 2. Complete the 217-commit MX fork-only review in `docs/ENGINE-REVIEW.md`.
    Choose a fixed MX commit or a reviewed upstream-plus-gfx906-patch strategy;
    do not float `master`.
@@ -2776,3 +2776,43 @@ Latest Carbide run on head `a928c7f7...` is
 Gateway/ARM64 passed, offline RKNPU MEM_SYNC cases 14–16 failed, and
 Linux 6.18 MODPOST was still running at the latest inspection. Keep that
 independent RKNPU issue out of the MI50 core-only image qualification.
+
+
+## 2026-12-11 — current local image-build handoff
+
+The local host confirmed dockerd uses the external containerd root
+`$VOL/containerd-root`; Docker's distinct data root is `$VOL/docker-root`.
+The containerd directory is daemon-owned, so the unprivileged maintainer
+process must not need to `cd` into it just to canonicalize its path.
+
+Carbide PR #3 now resolves the expected root with Python
+`os.path.realpath()` and covers a mode-000 test directory. The test passed
+in exact-head Gateway/ARM64 CI. MI50 PR #9 applies the same no-chdir rule in
+the storage capacity helper, with a shell regression that makes `cd` fail.
+MI50 exact-head standard and gfx906 CI both passed; the self-hosted physical
+MI50 job remains skipped. The current Carbide gitlink is advanced to MI50
+`869820ec8d86703932b70bba48bc86e854b5738e`.
+
+The user's separate developer MI50 checkout must remain untouched. Use the
+existing detached pin worktree `$VOL/mi50-arm-carbide-pin` as the MI50 source
+and `$VOL/mi50-arm/build` as the builder root. OmniCortex remains at its
+existing exact detached pin.
+
+Next, pull the updated Carbide branch and move only the detached MI50 pin
+worktree to the gitlink above. Rerun the patch-only launcher command in the
+local build runbook. It will validate the daemon root and Armbian patch stack,
+but will not rebuild ROCm or assemble an image.
+
+The ROCm prefix manifest still records
+`PREFIX_INPUTS_SHA=1618131bceac213eb64fc629db9b94f96b59c70263f8f27f15f943030f67051c`.
+Previous Git-blob reconstructions proved the recipe script and listed patch
+contents are identical at the original manifest source and reviewed pin, but
+the absolute path label has not been identified. Test
+`$VOL/Carbide/platform/mi50-arm` as the likely original submodule source
+path. Do not rewrite the manifest or launch image mode until its legacy
+fingerprint is reproduced and compatibility is implemented fail-closed.
+
+The current Carbide CI's offline RKNPU sanitizer still reports the known
+MEM_SYNC cases 14–16 failure (issue #4), a separate driver-candidate problem
+that does not affect this MI50 image build. No local patch validation,
+image assembly, Orange Pi boot or physical MI50 test is yet claimed.

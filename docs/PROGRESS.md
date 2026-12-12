@@ -11,7 +11,7 @@ so their commit histories and component-specific instructions stay authoritative
 
 | Component | Gitlink revision | Current status |
 | --- | --- | --- |
-| `platform/mi50-arm` | `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee` | PR #9 rocminfo diagnostic fix; standard CI run 48911787053 and gfx906 compile run 48911787039 passed (self-hosted physical-MI50 job skipped); physical KFD/HIP runtime still unverified |
+| `platform/mi50-arm` | `869820ec8d86703932b70bba48bc86e854b5738e` | PR #9 rocminfo diagnostic fix; standard CI run 48911787053 and gfx906 compile run 48911787039 passed (self-hosted physical-MI50 job skipped); physical KFD/HIP runtime still unverified |
 | `workbench/omnicortex` | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; CPU/x86 CI evidence only |
 
 A local recursive clone/submodule checkout has not yet been performed; the
@@ -2261,3 +2261,56 @@ Current Carbide exact-head CI on `a928c7f7...`, run
 [48933668380](https://github.com/HelaFaye/Carbide/actions/runs/48933668380):
 Gateway/ARM64 passed; offline RKNPU sanitizer remains failed only on cases
 14–16; Linux 6.18 MODPOST was still in progress at the latest inspection.
+
+
+## 2026-12-11 — daemon-owned containerd root and MI50 pin update
+
+The maintainer's live Docker inspection confirmed Docker's data root is
+`$VOL/docker-root` and the containerd daemon selected by dockerd uses
+`$VOL/containerd-root` (PID 409610). The external root is on the mounted
+ext4 SSD. Carbide's launcher then failed while attempting to `cd` into the
+containerd root. The path existed, but daemon-owned store permissions may
+intentionally deny search access to the ordinary build user; path
+canonicalization must not require entering the store.
+
+Carbide commit `c3682d2c2217578cd924f200bf8778652d8a3692` switches the
+launcher to Python `os.path.realpath()` for canonicalization, and
+`7d0746dd94f04d333c27f2dbd629ed27919562eb` adds a regression with a
+non-searchable mock containerd root. On exact-head CI run
+[48934789013](https://github.com/HelaFaye/Carbide/actions/runs/48934789013),
+the Gateway tests / ARM64 cross-build job passed, including all nine
+local-build launcher tests and all three containerd root discovery tests.
+The independent offline RKNPU MEM_SYNC sanitizer job still fails cases
+14–16; the Linux 6.18 RKNPU MODPOST job was still running at the time this
+entry was written. The MEM_SYNC failure remains isolated in issue #4 and is
+not part of the MI50 core-image payload.
+
+MI50 PR #9 now includes the same non-chdir path handling in
+`scripts/mi50-docker-storage.sh` (`e4bbfc44e99758ac983cb393326eb3689b7bd34e`)
+and a regression in `tests/test-mi50-containerd-storage.sh`
+(`869820ec8d86703932b70bba48bc86e854b5738e`). Exact-head standard CI
+[48934775978](https://github.com/HelaFaye/mi50-arm/actions/runs/48934775978)
+passed all three jobs: the check suite, patched Linux 6.18 ARM64 AMDGPU TTM
+object compile, and Ubuntu Resolute ARM64 image customizer. The containerd
+storage regression passed and verified both the external image/snapshot
+capacity checks and separate Docker metadata-root checks. Exact-head gfx906
+workflow
+[48934775963](https://github.com/HelaFaye/mi50-arm/actions/runs/48934775963)
+also passed the gfx906 HSACO/bitsandbytes HIP compile and x86-64/AArch64
+libdrm experiments. Its physical-MI50 job was skipped; no physical MI50
+runtime qualification is implied.
+
+Carbide's immutable MI50 gitlink is updated to
+`869820ec8d86703932b70bba48bc86e854b5738e`, the exact reviewed MI50 PR #9
+head, after its standard and gfx906 CI completed successfully. The
+non-searchable-root handling is now present in both layers. Local patch-only
+validation has not yet been rerun against this updated pin.
+
+The cached ROCm prefix remains unchanged and must not be discarded or
+rebuilt. Its path-sensitive legacy input fingerprint still has not been
+reproduced. The earlier candidates omitted the initialized submodule's
+historical absolute source path:
+`$VOL/Carbide/platform/mi50-arm`. Test that path as the next historical
+label against the manifest value before designing any compatibility override.
+Do not begin image assembly until the authoritative prefix input digest is
+validated.

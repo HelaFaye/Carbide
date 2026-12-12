@@ -13,7 +13,7 @@ The maintained source roots are:
 | Component | Source checkout | Local build output |
 | --- | --- | --- |
 | Carbide integration | `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/Carbide` | `Carbide/build/` |
-| MI50 platform | `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/mi50-arm` | `mi50-arm/build/` (Armbian worktrees, ROCm prefix, image and reports) |
+| MI50 platform pin | `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/mi50-arm-carbide-pin` (detached, exact gitlink) | `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/mi50-arm/build/` (Armbian worktrees, ROCm prefix, image and reports) |
 | OmniCortex workbench | `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/OmniCortex` | `OmniCortex/build/` |
 | External Docker/containerd store | `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/containerd-root` | Managed by the host's `docker-armbian` / `docker-normal` profile switchers |
 
@@ -25,7 +25,10 @@ machine-specific paths to tracked source. The launcher creates the three
 MI50 platform-base build. Its build remains independently scoped.
 
 The source clones remain independent. Carbide records MI50 and OmniCortex as
-exact gitlinks. The launcher rejects a separate source checkout whose `HEAD`
+exact gitlinks. Keep the ordinary MI50 developer checkout at `$VOL/mi50-arm`
+separate; use the existing detached Git worktree at
+`$VOL/mi50-arm-carbide-pin` for the exact Carbide pin. Its builder output can
+still be directed to the existing `$VOL/mi50-arm/build` directory. The launcher rejects a separate source checkout whose `HEAD`
 differs from the corresponding gitlink, and rejects dirty component source
 checkouts. It does not fetch, clone, switch branches, stash, reset, clean, or
 rewrite any of the three repositories.
@@ -39,7 +42,7 @@ above. Equivalent environment overrides are also available.
 ```bash
 VOL=/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7
 CARBIDE_SOURCE="$VOL/Carbide"
-MI50_SOURCE="$VOL/mi50-arm"
+MI50_SOURCE="$VOL/mi50-arm-carbide-pin"
 OMNICORTEX_SOURCE="$VOL/OmniCortex"
 CONTAINERD_ROOT="$VOL/containerd-root"
 
@@ -144,7 +147,10 @@ python3 "$CARBIDE_SOURCE/scripts/inspect-containerd-root.py" \
 
 The command prints the selected containerd PID and canonical root. Compare
 that root with `$CONTAINERD_ROOT`; do not confuse it with the distinct path
-reported by `docker info --format '{{.DockerRootDir}}'`.
+reported by `docker info --format '{{.DockerRootDir}}'`. The daemon-owned
+containerd directory may not be searchable by the ordinary build user. The
+launcher and MI50 storage helper therefore canonicalize it without changing
+into it; privileged `stat`/`df` checks perform the capacity inspection.
 
 With Docker's containerd image store, image layers and snapshots can live under
 the containerd root while Docker's data-root still holds daemon metadata and
