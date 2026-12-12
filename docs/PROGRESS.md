@@ -11,7 +11,7 @@ so their commit histories and component-specific instructions stay authoritative
 
 | Component | Gitlink revision | Current status |
 | --- | --- | --- |
-| `platform/mi50-arm` | `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee` | PR #9 rocminfo diagnostic fix; standard CI run 48911787053 passed; gfx906 compile run 48911787039 in progress (libdrm checks passed; self-hosted physical-MI50 job skipped); physical KFD/HIP runtime still unverified |
+| `platform/mi50-arm` | `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee` | PR #9 rocminfo diagnostic fix; standard CI run 48911787053 and gfx906 compile run 48911787039 passed (self-hosted physical-MI50 job skipped); physical KFD/HIP runtime still unverified |
 | `workbench/omnicortex` | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; CPU/x86 CI evidence only |
 
 A local recursive clone/submodule checkout has not yet been performed; the
@@ -2027,3 +2027,35 @@ part of this focused ROCm fix.
 No target-host diagnostic output, local Armbian patch execution, image
 assembly, Orange Pi boot, physical KFD/HIP/parity or inference qualification
 is established.
+
+
+## 2026-12-11 — Final MI50 compile and latest cross-repository CI
+
+MI50 PR #9 head `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee` passed both
+standard CI
+[48911787053](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787053)
+and gfx906 compile CI
+[48911787039](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787039).
+The gfx906 lane compiled HSACO/bitsandbytes and libdrm for x86-64/AArch64.
+The self-hosted physical-MI50 job was skipped.
+
+Carbide exact-head run
+[48912366931](https://github.com/HelaFaye/Carbide/actions/runs/48912366931)
+on `dd78f971a4c192f6d6719ac6de59f72d655ed1f3` passed Gateway/race/static
+analysis, MI50 adapter, ARM64 cross-build and Linux 6.18 RKNPU MODPOST.
+Its separate offline RKNPU sanitizer suite failed MEM_SYNC cases 14–16
+(`ret=-22`); the overall workflow is not green. This remains separate from
+the MI50 ROCm changes.
+
+OmniCortex PR #43's last browser workflow
+[48913825520](https://github.com/HelaFaye/OmniCortex/actions/runs/48913825520)
+failed inside the test harness: the response-event callback consumed
+`Response.json()` and raised `TargetClosedError` during teardown after the
+schema wasn't available to the main test flow. Commit
+`2ea8665da49709e4696b9b079814322d79e99386` moves body parsing into the main
+test flow and keeps the exact options-to-DOM wait. Its exact-head workflow
+is pending.
+
+The MI50 source and Carbide source checks remain software/compile evidence.
+Physical KFD/ROCm diagnosis, PCIe, HIP parity, image assembly and inference
+are not qualified.

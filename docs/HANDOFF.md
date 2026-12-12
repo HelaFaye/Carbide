@@ -2420,3 +2420,59 @@ change in a separate reviewed integration.
 **Still unverified:** Orange Pi host diagnosis, physical PCIe/BAR and KFD,
 HIP execution/parity, Armbian patch-stack execution, image assembly/boot,
 and inference. No hardware qualification is claimed from hosted CI.
+
+
+## 2026-12-11 — Final compile checks and Playwright follow-up
+
+**Carbide pin:** `platform/mi50-arm` = `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee`  
+**Last Carbide CI head:** `dd78f971a4c192f6d6719ac6de59f72d655ed1f3`  
+**Last OmniCortex PR #43 head:** `2ea8665da49709e4696b9b079814322d79e99386`
+
+### MI50 evidence
+
+Exact-head standard CI
+[48911787053](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787053)
+and gfx906 compile CI
+[48911787039](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787039)
+both passed. The standard lane covered fake-sysfs diagnostics, ShellCheck,
+the Resolute ARM64 customizer and Linux 6.18 ARM64 AMDGPU TTM compilation.
+The gfx906 lane covered HSACO/bitsandbytes plus x86-64/AArch64 libdrm. The
+self-hosted physical MI50 job was skipped.
+
+### Carbide evidence
+
+Exact-head run
+[48912366931](https://github.com/HelaFaye/Carbide/actions/runs/48912366931)
+passed the Gateway/race/static-analysis/MI50 adapter/ARM64 cross-build job
+and the separate Linux 6.18 RKNPU MODPOST build. Its offline RKNPU sanitizer
+suite failed MEM_SYNC cases 14–16 (`ret=-22`). The overall workflow is
+therefore failed; keep this independent RKNPU issue separate from ROCm.
+
+### OmniCortex follow-up
+
+The first browser-test synchronization change failed because
+`Response.json()` was called inside a Playwright `page.on("response")`
+callback. The sync dispatcher blocked while waiting for the body; the main
+test then reported no parsed options schema, and browser teardown surfaced
+`TargetClosedError`. Commit
+`2ea8665da49709e4696b9b079814322d79e99386` now stores the Response in the
+callback and reads its body in the main test flow. It still waits for the
+returned ordered advanced-option flags to match the rendered controls and
+the details hidden state before clicking. Exact-head CI is pending.
+
+### Next steps
+
+1. Wait for OmniCortex exact-head CI on `2ea8665d`; inspect the browser job
+   and the full pytest result, not just the overall workflow status.
+2. Let the Carbide documentation-only update run finish; verify Gateway,
+   source pin/adapter checks and the now-passing MODPOST without conflating
+   the existing RKNPU sanitizer failure.
+3. On the physical Orange Pi/MI50 host, collect full output from
+   `sudo ./scripts/check-mi50.sh` before changing kernel, firmware or ROCm.
+4. Preserve the existing ROCm prefix unless its ROCm version, input hash or
+   Armbian-ref provenance proves it stale.
+5. Perform physical KFD/HIP/parity, image boot and inference qualification
+   separately from CI.
+
+**Still unverified:** physical MI50 PCIe/BAR, KFD and HIP runtime, Orange Pi
+image assembly/boot, backend parity, and model inference/soak.

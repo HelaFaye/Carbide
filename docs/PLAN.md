@@ -1275,3 +1275,34 @@ separate compatibility review.
 
 Physical Orange Pi diagnostics, local Armbian patch execution, image
 assembly/boot, physical PCIe/KFD, HIP parity and inference remain unverified.
+
+
+## Update — 2026-12-11: final MI50 compile result and current integration CI
+
+MI50 PR #9 head `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee` passed both
+exact-head workflows:
+- Standard checks [48911787053](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787053):
+  ShellCheck, fake-sysfs diagnostic regressions, ARM64 Resolute customizer,
+  and Linux 6.18 ARM64 AMDGPU TTM compilation.
+- gfx906 compile [48911787039](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787039):
+  gfx906 HSACO generation, bitsandbytes HIP backend, x86-64 and AArch64
+  libdrm compile checks. The self-hosted physical MI50 job was skipped.
+
+Carbide exact-head run
+[48912366931](https://github.com/HelaFaye/Carbide/actions/runs/48912366931)
+on `dd78f971a4c192f6d6719ac6de59f72d655ed1f3` passed Gateway/race/static
+analysis, MI50 image adapter tests, ARM64 cross-build and Linux 6.18 RKNPU
+MODPOST. Its independent offline RKNPU sanitizer suite failed MEM_SYNC cases
+14–16 (`ret=-22`); therefore the overall workflow is failed, but the kernel
+MODPOST result itself is successful. This is not a ROCm regression.
+
+OmniCortex PR #43's initial follow-up browser run
+[48913825520](https://github.com/HelaFaye/OmniCortex/actions/runs/48913825520)
+showed that the first synchronization change parsed `Response.json()` in a
+response-event callback, blocking the synchronous Playwright dispatcher.
+Commit `2ea8665da49709e4696b9b079814322d79e99386` now stores the response
+in the callback and parses it in the main test flow, while retaining the
+exact schema-to-DOM wait. Exact-head CI is pending.
+
+No physical Orange Pi diagnostic output, local Armbian patch run, image
+assembly/boot, KFD/HIP/parity or inference qualification is established.

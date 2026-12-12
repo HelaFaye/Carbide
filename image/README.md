@@ -145,8 +145,8 @@ clearing and same-agent gfx906/GPU matching), ROCm cross-build regressions,
 the ARM64 Resolute customizer and Linux v6.18 ARM64 AMDGPU TTM object
 compilation. The separate gfx906 compile workflow
 [48911787039](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787039)
-has passed x86-64/AArch64 libdrm checks; gfx906 HSACO/bitsandbytes compilation
-is still running, and its self-hosted physical MI50 job is skipped.
+passed gfx906 HSACO/bitsandbytes compilation and x86-64/AArch64 libdrm checks;
+its self-hosted physical MI50 job was skipped.
 
 The prior local image attempt stopped before Armbian kernel/rootfs compilation
 because the contextual patch failed against the exact pinned
@@ -210,3 +210,20 @@ passed on `6fe115578931b20469072b8c8f01bb65407e0a48`. This includes the
 standalone-checkout adapter regression tests and the static ARM64 gateway
 build. It does not constitute a ROCm prefix build, image assembly, or physical
 GPU qualification.
+
+
+## Latest CI status — 2026-12-11
+
+MI50 PR #9's exact-head standard CI [48911787053](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787053)
+and gfx906 compile CI [48911787039](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787039)
+both passed. The self-hosted physical MI50 job was skipped.
+
+Carbide exact-head run [48912366931](https://github.com/HelaFaye/Carbide/actions/runs/48912366931)
+passed Gateway tests/ARM64 cross-build and Linux 6.18 RKNPU MODPOST. Its
+independent offline RKNPU sanitizer suite failed MEM_SYNC cases 14–16
+(`ret=-22`); this does not affect the ROCm diagnostic path.
+
+OmniCortex PR #43's browser test needed two follow-up fixes: synchronizing the
+advanced-option DOM with the API schema, and parsing Playwright response bodies
+outside response-event callbacks. The latest test commit is
+`2ea8665da49709e4696b9b079814322d79e99386`; its exact-head CI is pending.
