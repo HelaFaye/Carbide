@@ -135,17 +135,18 @@ inference engine, or OmniCortex Studio. Consequently, it is not a complete
 Carbide release.
 
 The current Carbide integration branch pins
-`platform/mi50-arm` to `2515ec2c3ea9798711b679f977875a433a32165a`, the exact
+`platform/mi50-arm` to `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee`, the exact
 head of MI50 diagnostics PR [#9](https://github.com/HelaFaye/mi50-arm/pull/9),
 based on the reviewed Resolute image-builder branch from PR #5. Exact-head
 standard CI
-[48909005884](https://github.com/HelaFaye/mi50-arm/actions/runs/48909005884)
-passed ShellCheck, fake-sysfs rocminfo diagnostics, ROCm cross-build
-regressions, the ARM64 Resolute customizer and Linux v6.18 ARM64 AMDGPU TTM
-object compilation. The separate gfx906 compile workflow
-[48909005891](https://github.com/HelaFaye/mi50-arm/actions/runs/48909005891)
-completed successfully for gfx906 HSACO/bitsandbytes and x86-64/AArch64
-libdrm compile checks; its self-hosted physical MI50 job was skipped.
+[48911787053](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787053)
+passed ShellCheck, cross-agent rocminfo diagnostics (including override
+clearing and same-agent gfx906/GPU matching), ROCm cross-build regressions,
+the ARM64 Resolute customizer and Linux v6.18 ARM64 AMDGPU TTM object
+compilation. The separate gfx906 compile workflow
+[48911787039](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787039)
+has passed x86-64/AArch64 libdrm checks; gfx906 HSACO/bitsandbytes compilation
+is still running, and its self-hosted physical MI50 job is skipped.
 
 The prior local image attempt stopped before Armbian kernel/rootfs compilation
 because the contextual patch failed against the exact pinned

@@ -11,7 +11,7 @@ so their commit histories and component-specific instructions stay authoritative
 
 | Component | Gitlink revision | Current status |
 | --- | --- | --- |
-| `platform/mi50-arm` | `2515ec2c3ea9798711b679f977875a433a32165a` | PR #9 rocminfo diagnostic fix; standard CI run 48909005884 passed; gfx906 compile run 48909005891 passed (self-hosted physical-MI50 job skipped); physical KFD/HIP runtime still unverified |
+| `platform/mi50-arm` | `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee` | PR #9 rocminfo diagnostic fix; standard CI run 48911787053 passed; gfx906 compile run 48911787039 in progress (libdrm checks passed; self-hosted physical-MI50 job skipped); physical KFD/HIP runtime still unverified |
 | `workbench/omnicortex` | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; CPU/x86 CI evidence only |
 
 A local recursive clone/submodule checkout has not yet been performed; the
@@ -1901,16 +1901,16 @@ firmware or ROCm binaries.
 
 ## 2026-12-11 — MI50 source pin and exact-head CI refresh
 
-Carbide's `platform/mi50-arm` gitlink is now `2515ec2c3ea9798711b679f977875a433a32165a`, the current
+Carbide's `platform/mi50-arm` gitlink is now `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee`, the current
 head of MI50 PR #9. The prior pin
 `9f482a09924e13d764040b8a8df719044dd7f252` was one commit behind; the
 only intervening change is a `TESTING.md` documentation update, not a
 runtime-code change.
 
 MI50 exact-head standard CI
-[48909005884](https://github.com/HelaFaye/mi50-arm/actions/runs/48909005884)
+[48911787053](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787053)
 and gfx906 compile CI
-[48909005891](https://github.com/HelaFaye/mi50-arm/actions/runs/48909005891)
+[48911787039](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787039)
 both passed. The gfx906 job completed HSACO/bitsandbytes and x86-64/AArch64
 libdrm builds; the physical self-hosted MI50 job was skipped.
 
@@ -1929,7 +1929,7 @@ local image build is claimed.
 ## 2026-12-11 — Exact integration-head status refresh
 
 Carbide pin-sync commit `a4bc3bef879c78974389790ed3718521a3542882`
-updates the MI50 gitlink to `2515ec2c3ea9798711b679f977875a433a32165a`.
+updates the MI50 gitlink to `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee`.
 Exact-head run
 [48910006770](https://github.com/HelaFaye/Carbide/actions/runs/48910006770)
 passed Gateway unit/race tests, static analysis, service/device policy,
@@ -1951,7 +1951,7 @@ Orange Pi boot, physical KFD/HIP/parity test or inference soak is established.
 
 The tested pin-sync commit remains
 `a4bc3bef879c78974389790ed3718521a3542882`, with MI50 gitlink
-`2515ec2c3ea9798711b679f977875a433a32165a`. Carbide run
+`49580a30c2e8a1b023e280c080cb1d21ee3ab7ee`. Carbide run
 [48910006770](https://github.com/HelaFaye/Carbide/actions/runs/48910006770)
 passed Gateway/race/static-analysis/device-policy and ARM64 cross-build checks;
 the independent offline RKNPU MEM_SYNC suite failed cases 14–16
@@ -1971,3 +1971,29 @@ llama.cpp integration and Browser UI remain in progress.
 
 Physical target-host diagnostics, local image construction, board boot,
 KFD/HIP parity and inference qualification are still outstanding.
+
+
+## 2026-12-11 — MI50 diagnostic physical-identity guard and current CI
+
+The Carbide MI50 gitlink is now `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee`, the exact MI50 PR #9 head.
+The diagnostic clears `HSA_OVERRIDE_GFX_VERSION` and correlates
+`gfx906` and `Device Type: GPU` within a single rocminfo agent block.
+The added regression would reject a CPU gfx906 agent paired with an unrelated
+GPU agent; it also verifies the override is absent from the probe process.
+
+Exact-head standard CI
+[48911787053](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787053)
+passed. The gfx906 compile lane
+[48911787039](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787039)
+has passed x86-64/AArch64 libdrm checks; gfx906 HSACO/bitsandbytes compilation
+remains in progress. The self-hosted physical-MI50 job was skipped.
+
+OmniCortex PR #43 head `1bba1c9db594d60fbe2604b5ed66e6da0827c275` has prefix-priority/HIP fallback tests;
+its exact-head workflow
+[48911843997](https://github.com/HelaFaye/OmniCortex/actions/runs/48911843997)
+is in progress. The previous exact-head OmniCortex run
+[48910594664](https://github.com/HelaFaye/OmniCortex/actions/runs/48910594664)
+passed all non-skipped jobs.
+
+No Orange Pi diagnostic output, local Armbian patch execution, image assembly,
+physical PCIe/KFD, HIP parity or inference qualification is established.
