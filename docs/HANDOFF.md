@@ -2595,39 +2595,56 @@ The RKNPU Linux v6.18 module build passed. The pinned source is Linux `7d0a66e4b
 
 The offline sanitizer suite passed 16/19 cases and failed MEM_SYNC cases 14–16 with `ret=-22`. Source review found that `rknpu_gem_sync_is_valid()` rejects size zero, even though the ioctl contains a validated-empty-range no-op. Earlier PR #8 documented empty syncs as no-op, while the later strict-range PR #12 appears to have removed that allowance together with over-range tolerance. The old stress test's expected result for `offset == object_size, size == 0` conflicts with the new extracted test. See [Carbide issue #4](https://github.com/HelaFaye/Carbide/issues/4). Keep this separate from the MI50 core image and resolve the intended UAPI contract before changing the candidate.
 
-### Local next-build gate — still pending
+### Local next-build gate — passed; patch validation next
 
-The mounted SSD is not visible from the GitHub-connected environment. The exact three-clone test gate has **not** been run here. On the Arch host, preserve existing source clones and run:
+The maintainer ran the standalone gate on the Arch host after refreshing
+sudo. It passed **29 test groups, zero failures**, using these exact source
+revisions:
+
+- Carbide: `62e8feb96c62dcb9e2ad2c90b7c53cb32da3542e`
+- MI50 detached pin: `869820ec8d86703932b70bba48bc86e854b5738e`
+- OmniCortex detached pin: `c310dbcb5194d4208024ae04e85b53da75ee555b`
+
+Transcript:
+`$VOL/Carbide/build/test-reports/next-build-20261212T052556Z-435520.log`.
+The CLR version-script regression was conditionally skipped because
+`MI50_CLR_SOURCE` is unset until the later HIP build stage. Both OmniCortex
+pytest groups passed with a third-party AnyIO deprecation warning.
+
+Test-only mode did not inspect or change Docker/containerd, apply Armbian
+patches, compile the kernel, rebuild ROCm or assemble the image.
+
+### Next local action — patch-only validation
+
+Preserve the existing cached ROCm prefix and use the current external
+containerd root. The wrapper verifies the daemon-selected root against the
+requested path, runs MI50 `patch --check-only`, then runs Armbian's
+kernel-patch action. It does not rerun the standalone gate and does not
+compile the kernel, rebuild ROCm or assemble an image.
 
 ```bash
-VOL=/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7
-CARBIDE_SOURCE="$VOL/Carbide"
-MI50_SOURCE="$VOL/mi50-arm"
-OMNICORTEX_SOURCE="$VOL/OmniCortex"
-
 sudo -v
-bash "$CARBIDE_SOURCE/scripts/build-local.sh" \
-  --carbide-source "$CARBIDE_SOURCE" \
-  --mi50-source "$MI50_SOURCE" \
-  --omnicortex-source "$OMNICORTEX_SOURCE" \
-  --builder-root "$MI50_SOURCE/build" test
+bash "$CARBIDE_SOURCE/scripts/build-local.sh" \\
+  --carbide-source "$CARBIDE_SOURCE" \\
+  --mi50-source "$MI50_PIN" \\
+  --omnicortex-source "$OMNI_PIN" \\
+  --builder-root "$VOL/mi50-arm/build" \\
+  --containerd-root "$VOL/containerd-root" patch
 ```
 
-This must prove exact gitlink matches, clean clones, tool prerequisites and passing deterministic tests; retain the full report under `Carbide/build/test-reports/`. If it fails, stop and diagnose; do not patch, assemble or rebuild ROCm.
+After patch validation, reproduce the existing prefix's legacy
+`PREFIX_INPUTS_SHA` using the initialized submodule's historical path label
+`$VOL/Carbide/platform/mi50-arm`. The manifest expects
+`1618131bceac213eb64fc629db9b94f96b59c70263f8f27f15f943030f67051c`.
+Do not start image mode until the path-sensitive hash is reproduced and the
+pinned source inputs are proven compatible. Do not rebuild or discard ROCm
+to work around an unexplained fingerprint mismatch.
 
-After the gate passes, inspect the existing prefix provenance and the active containerd root. The expected external root recorded for the current host is `$VOL/containerd-root`, but verify it from the live Docker-selected containerd process:
-
-```bash
-CONTAINERD_ROOT="$VOL/containerd-root"
-python3 "$CARBIDE_SOURCE/scripts/inspect-containerd-root.py" \
-  --proc-root /proc \
-  --containerd-bin "$(command -v containerd)"
-```
-
-Only continue if the reported root matches `$CONTAINERD_ROOT`. Then run the wrapper's `image` mode with `--containerd-root "$CONTAINERD_ROOT"`. It repeats the test gate, checks the existing ROCm prefix manifest and performs image-only assembly/audits; it does not rebuild ROCm. Do not use the lower-level image adapter directly.
-
-**Still pending:** actual local test gate; local Armbian patch validation; checksummed image assembly and rootfs audit; Orange Pi boot; MI50 PCIe/KFD/HIP/parity; inference soak. Keep PR #3 open until CI is understood and local acceptance begins.
-
+**Still pending:** Armbian patch-only validation; authoritative ROCm prefix
+fingerprint reconciliation; image assembly and rootfs audit; Orange Pi boot;
+MI50 PCIe/KFD/HIP/parity; inference soak. The RKNPU sanitizer failure
+remains separately tracked in issue #4 and is not part of the MI50 core
+image payload. Keep PR #3 open while these validation steps remain.
 
 ## 2026-12-11 — Maintainer-host test gate and prefix handoff
 
