@@ -1182,3 +1182,27 @@ MI50's immutable pin is `1a3035d856c50733e3bc148da1ed978ff9333fb3`; exact-head s
 ## Update — 2026-12-07: validate external-store path before switching
 
 A final safety review tightened `scripts/build-local.sh`: when `--switch-docker-armbian` is requested, the supplied `--containerd-root` must already exist and resolve before the script invokes the host's `docker-armbian` command. A new regression test requires a missing path to fail without calling the switcher. This does not alter the selected MI50/OmniCortex source pins or the build phases. The exact-head Carbide CI for this final guard must be checked before reporting the new missing-path regression as passed. Actual host profile switching and local image work remain unverified.
+
+
+## 2026-12-11 — ROCm discovery and runtime diagnostics
+
+The MI50 platform gitlink in the current integration branch is now pinned to
+`cb9388613503ec90597b667fb4e911b02326813a`, the exact head of
+[mi50-arm PR #9](https://github.com/HelaFaye/mi50-arm/pull/9). This is a
+focused diagnostics change atop the reviewed Resolute image-builder feature
+branch; it is not a claim that the physical MI50 ROCm runtime is repaired.
+
+The updated `scripts/check-mi50.sh` preserves `rocminfo` exit status and
+error output, probes with `HSA_USERPTR_FOR_PAGED_MEM=0`, and requires an
+actual `gfx906` GPU agent. Its fake-hardware regressions passed in MI50
+standard CI run [48907420216](https://github.com/HelaFaye/mi50-arm/actions/runs/48907420216).
+The separate gfx906 compile workflow [48907420274](https://github.com/HelaFaye/mi50-arm/actions/runs/48907420274)
+was still running at this update; its physical-MI50 job is skipped.
+
+Carbide's systemd-layout test now checks the engine's KFD/render permissions,
+closed device policy, non-coherent PCIe setting, selected-device visibility,
+and MI50 environment file. This is a deterministic service-template test,
+not a rootfs runtime test. The next qualification step is to collect the
+complete updated diagnostic output from the target Orange Pi/MI50 host and
+address the first confirmed failure layer before changing the kernel, firmware,
+ROCm build or image contents.
