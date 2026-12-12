@@ -1371,3 +1371,8 @@ does not inspect the active containerd root. Only the later build modes need
 Docker/containerd verification. Added a regression proving combined `build`
 mode performs patch/image read-only preflights, then the test gate, then the
 actual patch and image operations in that order.
+
+
+## Follow-up — retained-report fixture now emits stdout
+
+The latest CI run confirmed the failure gate blocked the image stage and retained the report path. Its final assertion failed because the fake gate stub wrote only to the event-order file and emitted no stdout, so the captured transcript was correctly empty. The stub now prints a representative line to stdout; the test continues to assert the retained report contains it.

@@ -2544,3 +2544,8 @@ switching; omit `--containerd-root` and `--switch-docker-armbian`. The
 combined `build` mode's regression checks that both non-building preflights
 complete before the gate, and that the real patch and image stages run only
 after it passes.
+
+
+## 2026-12-11 — Test-gate transcript fixture fix
+
+Exact-head run [48916501265](https://github.com/HelaFaye/Carbide/actions/runs/48916501265) confirmed both combined-build ordering and fail-closed image behavior. The remaining failure was limited to the fake gate not printing to stdout, which left the correctly captured report empty. The stub now emits a representative line; the next exact-head CI run must verify the retained transcript assertion.

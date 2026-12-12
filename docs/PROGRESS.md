@@ -2122,3 +2122,8 @@ rejects Docker profile options. The combined `build` mode also has an
 explicit regression for patch/image preflight → test gate → patch → image
 ordering. This complements the failed-gate regression that proves image
 assembly is blocked after a test failure.
+
+
+## 2026-12-11 — Build-gate report assertion corrected
+
+Run [48916501265](https://github.com/HelaFaye/Carbide/actions/runs/48916501265) verified that the build path invokes the gate between both preflights and the patch/image stages. It also verified that a failing gate blocks the assembly adapter and retains the report file. The only failure was that the fake test-gate stub emitted no stdout, while the test asserted that its transcript contained a line. The fake now prints the representative `test-gate` line so the retained-report assertion tests real tee behavior.

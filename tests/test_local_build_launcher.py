@@ -56,7 +56,7 @@ def fixture_repos(tmp: Path):
         ),
         "scripts/test-next-build.sh": (
             "#!/usr/bin/env bash\n"
-            "printf 'test-gate\\n' >> \"$CARBIDE_TEST_EVENTS\"\n"
+            "printf 'test-gate\n' >> \"$CARBIDE_TEST_EVENTS\"\nprintf 'test-gate\n'\n"
             "printf 'args %s\\n' \"$*\" >> \"$CARBIDE_TEST_EVENTS\"\n"
             "exit \"${CARBIDE_TEST_GATE_EXIT:-0}\"\n"
         ),
