@@ -2346,62 +2346,77 @@ Ordered next steps:
    performance qualification separate from CI.
 
 
-## 2026-12-11 — Current handoff: MI50 diagnostic physical-identity guard
+## 2026-12-11 — Current handoff: cross-repository MI50 ROCm fix
 
 **Working Carbide branch:** `fix/rocminfo-runtime-integration`  
-**Carbide integration branch:** `fix/rocminfo-runtime-integration` (verify the live GitHub head before checkout)  
 **MI50 gitlink:** `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee`  
-**MI50 source PR:** [#9](https://github.com/HelaFaye/mi50-arm/pull/9), head `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee`  
+**Last source-pin integration commit:** `517dc7e3e86365ec4b7ad43fcb47d64598f766e8`  
+**Carbide head at the last CI refresh:** `d8dffc144970b3447e707f8f93f28bf3c26bc662`  
+**MI50 source PR:** [#9](https://github.com/HelaFaye/mi50-arm/pull/9)  
 **OmniCortex discovery PR:** [#43](https://github.com/HelaFaye/OmniCortex/pull/43), head `1bba1c9db594d60fbe2604b5ed66e6da0827c275`
 
-MI50 PR #9 now prevents a false-positive physical architecture probe by
-unsetting `HSA_OVERRIDE_GFX_VERSION` and requiring the `gfx906` name and
-GPU device type to be present in the same rocminfo agent block. The regression
-suite includes an output where a CPU agent is gfx906 but the only GPU is
-gfx1100; that output must fail the MI50 check. The fake rocminfo also records
-that the override variable is unset during probing.
+### Verified source changes
 
-Exact-head MI50 standard CI
+MI50 PR #9's diagnostic now preserves the actual `rocminfo` exit status and
+error text, applies `HSA_USERPTR_FOR_PAGED_MEM=0`, unsets
+`HSA_OVERRIDE_GFX_VERSION`, and requires `Name: gfx906` and
+`Device Type: GPU` within the same agent block. The regression includes a
+false-positive fixture with a gfx906 CPU agent and a different GPU agent.
+Both diagnostic shell scripts retain their original executable mode
+(`100755`).
+
+Carbide's engine template loads the MI50 EnvironmentFile, grants its unprivileged
+engine service KFD and DRM access under `DevicePolicy=closed`, and explicitly
+selects the intended HIP/ROCR device. The pinned MI50 Resolute customizer
+installs the matching ROCm environment and ldconfig files. These are source
+and packaging-contract checks, not a test of the final rootfs or live service.
+
+### Current CI
+
+MI50 standard CI
 [48911787053](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787053)
-passed ShellCheck, all fake-sysfs diagnostic tests, ARM64 Resolute image
-customizer and Linux 6.18 ARM64 AMDGPU TTM object compilation. Exact-head
-gfx906 compile CI [48911787039](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787039)
-has passed x86-64/AArch64 libdrm checks; gfx906 HSACO/bitsandbytes remains
-in progress. The physical self-hosted MI50 job was skipped.
+passed ShellCheck, all fake-sysfs diagnostics, ARM64 Resolute customizer and
+Linux 6.18 ARM64 AMDGPU TTM compilation. Gfx906 compile CI
+[48911787039](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787039)
+has passed both libdrm architectures; gfx906 HSACO/bitsandbytes compilation
+remains in progress. Physical-MI50 validation was skipped.
 
-The first CI attempt on code commit `7250118f` stopped before test execution
-because a Git tree update had dropped the executable mode from the two shell
-scripts. Follow-up commit `49580a30` restored both original `100755` modes.
-The current standard CI run is on the corrected head and passes.
+Carbide exact-head CI
+[48912054328](https://github.com/HelaFaye/Carbide/actions/runs/48912054328)
+is running on `d8dffc144970b3447e707f8f93f28bf3c26bc662`. Gateway/ARM64 source tests and the
+Linux 6.18 RKNPU MODPOST job are in progress. Its independent offline RKNPU
+MEM_SYNC regression fails cases 14–16 (`ret=-22`); keep this separate from
+the ROCm investigation.
 
-Carbide run
-[48910853934](https://github.com/HelaFaye/Carbide/actions/runs/48910853934)
-on the preceding integration head passed Gateway/race/static-analysis/device
-policy and ARM64 cross-build checks. Its offline RKNPU MEM_SYNC suite failed
-cases 14–16 (`ret=-22`); its Linux 6.18 RKNPU MODPOST build remains in
-progress at the latest inspection. This is independent of ROCm.
-
-OmniCortex PR #43's exact-head workflow
+OmniCortex PR #43's exact-head CI
 [48911843997](https://github.com/HelaFaye/OmniCortex/actions/runs/48911843997)
-is in progress with resolver precedence/HIP fallback tests. Its preceding
-exact-head run [48910594664](https://github.com/HelaFaye/OmniCortex/actions/runs/48910594664)
-passed pytest, llama.cpp integration, browser, Godot, Kivy and all native
-installer jobs; pinned mx CPU snapshot was intentionally skipped.
+is testing explicit prefix precedence and HIP_PATH fallback. The previous
+exact-head run
+[48910594664](https://github.com/HelaFaye/OmniCortex/actions/runs/48910594664)
+passed all non-skipped jobs.
+
+### Dependency decision
+
+Do not advance `workbench/omnicortex` from
+`c310dbcb5194d4208024ae04e85b53da75ee555b` to PR #43's current head as
+part of this fix. The exact commit comparison shows 498 commits of
+forward history. That is a broader workbench upgrade; do it only after a
+separate compatibility audit, or backport the narrowly required resolver
+change in a separate reviewed integration.
 
 ### Ordered next steps
 
-1. Finish exact-head MI50 gfx906 HSACO/bitsandbytes compilation and OmniCortex
-   prefix resolver CI; do not count skipped physical hardware jobs as passes.
-2. On the Orange Pi/MI50 host, run `sudo ./scripts/check-mi50.sh` and retain
-   full driver binding, firmware/BAR, `/dev/kfd`, render-node, KFD topology,
-   kernel-log, and actual `rocminfo` output/exit status.
-3. Fix only the first demonstrated failed layer: kernel/firmware/BAR/driver,
-   KFD device-node or permissions, or ROCm userspace loader/runtime.
-4. Preserve the current ROCm prefix unless `ROCM_VER`,
-   `PREFIX_INPUTS_SHA` or Armbian-ref provenance proves an input mismatch.
-5. Run gfx906 backend-op parity before inference, then separately qualify
-   physical GPU correctness, long-context behavior, soak and performance.
+1. Complete the current MI50 gfx906 and OmniCortex resolver CI jobs.
+2. Read the complete output of `sudo ./scripts/check-mi50.sh` from the
+   Orange Pi/MI50 host. Preserve driver binding, firmware/BAR,
+   `/dev/kfd`, render node, KFD topology, kernel messages and actual
+   `rocminfo` output/exit status.
+3. Fix only the first demonstrated failure layer. Do not change the ROCm
+   prefix unless `ROCM_VER`, `PREFIX_INPUTS_SHA` or Armbian-ref
+   provenance proves it is stale.
+4. Run gfx906 backend-op parity before inference, followed by physical
+   correctness, long-context allocation, soak and performance qualification.
 
-**Still unverified:** target-host diagnosis, physical PCIe/BAR, KFD and HIP
-runtime, backend parity, local Armbian patch execution, image assembly/boot,
-and inference. The CI results above are source/compile evidence only.
+**Still unverified:** Orange Pi host diagnosis, physical PCIe/BAR and KFD,
+HIP execution/parity, Armbian patch-stack execution, image assembly/boot,
+and inference. No hardware qualification is claimed from hosted CI.

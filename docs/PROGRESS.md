@@ -1997,3 +1997,33 @@ passed all non-skipped jobs.
 
 No Orange Pi diagnostic output, local Armbian patch execution, image assembly,
 physical PCIe/KFD, HIP parity or inference qualification is established.
+
+
+## 2026-12-11 — Latest Carbide pin and CI status
+
+The current MI50 gitlink is `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee`, the head of MI50 PR #9. Its
+exact-head standard CI
+[48911787053](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787053)
+passed; gfx906 compile CI
+[48911787039](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787039)
+has passed x86-64/AArch64 libdrm checks and is still compiling gfx906
+HSACO/bitsandbytes. The physical self-hosted MI50 job was skipped.
+
+Carbide integration head `d8dffc144970b3447e707f8f93f28bf3c26bc662` has exact-head CI
+[48912054328](https://github.com/HelaFaye/Carbide/actions/runs/48912054328)
+in progress. The Gateway/ARM64 job is running its MI50 source adapter tests;
+the Linux 6.18 RKNPU MODPOST build is in progress. The independent offline
+RKNPU regression suite failed MEM_SYNC cases 14–16 (`ret=-22`) again.
+That failure is not part of the MI50 ROCm path.
+
+OmniCortex PR #43 head
+`1bba1c9db594d60fbe2604b5ed66e6da0827c275` has prefix-precedence/HIP
+fallback tests under run
+[48911843997](https://github.com/HelaFaye/OmniCortex/actions/runs/48911843997).
+The workbench gitlink remains at `c310dbcb5194d4208024ae04e85b53da75ee555b`:
+the candidate PR head is 498 commits ahead, so it is not being advanced as
+part of this focused ROCm fix.
+
+No target-host diagnostic output, local Armbian patch execution, image
+assembly, Orange Pi boot, physical KFD/HIP/parity or inference qualification
+is established.

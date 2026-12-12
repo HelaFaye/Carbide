@@ -21,3 +21,22 @@ OmniCortex PR #43 head `1bba1c9db594d60fbe2604b5ed66e6da0827c275` is adding expl
 tests; exact-head CI
 [48911843997](https://github.com/HelaFaye/OmniCortex/actions/runs/48911843997)
 is in progress. No physical KFD/HIP or Orange Pi qualification is implied.
+
+
+## Decision — retain the tested OmniCortex gitlink during this MI50 fix
+
+The current `workbench/omnicortex` gitlink remains
+`c310dbcb5194d4208024ae04e85b53da75ee555b`. Comparing that pin with
+OmniCortex PR #43 head
+`1bba1c9db594d60fbe2604b5ed66e6da0827c275` shows the latter is 498 commits
+ahead and not behind. Advancing the submodule would therefore import the
+broader workbench development history, not just the ROCm resolver changes.
+Keep the 498-commit upgrade out of this focused MI50/service PR. Review a
+separate full workbench upgrade or backport only the reviewed resolver
+changes in a distinct integration change after compatibility tests.
+
+OmniCortex PR #43's previous exact-head run
+[48910594664](https://github.com/HelaFaye/OmniCortex/actions/runs/48910594664)
+passed all non-skipped jobs. The follow-up prefix-priority and HIP fallback
+test run [48911843997](https://github.com/HelaFaye/OmniCortex/actions/runs/48911843997)
+is still in progress.
