@@ -2516,3 +2516,38 @@ and constrained legacy-prefix compatibility behavior. The next full local
 test-gate run will include two additional groups (31 total relative to the
 previous 29-group baseline). No local test run has yet been performed against
 the new MI50 pin and this updated test-gate script.
+
+
+## 2026-12-12 — final MI50 pin and Carbide adapter/gate CI
+
+MI50 PR #9 is pinned at
+`f568412efd74882b591b9eda670ec1e360b81943`. On that exact head, standard
+workflow [48940296587](https://github.com/HelaFaye/mi50-arm/actions/runs/48940296587)
+passed all checks, the Linux 6.18 ARM64 AMDGPU TTM object compile, and the
+native Resolute ARM64 customizer. Gfx906 workflow
+[48940296584](https://github.com/HelaFaye/mi50-arm/actions/runs/48940296584)
+also completed successfully: gfx906 HSACO generation, bitsandbytes HIP backend
+compilation, and x86-64/AArch64 libdrm experiments passed. The self-hosted
+physical-MI50 job was skipped; no physical hardware qualification is claimed.
+
+Carbide exact head
+`b14f2cbb565cb158a4d5bd6ecde6cb931bb889b3` has completed its Gateway/ARM64
+job successfully in workflow
+[48940609138](https://github.com/HelaFaye/Carbide/actions/runs/48940609138).
+This includes Gateway unit/race and static tests, credential/service/device
+policy, NPU discovery/telemetry, Proxmox source-plan tests, the MI50 adapter
+tests (including legacy-path-label propagation), separate-clone/containerd
+launcher tests, and the ARM64 Linux cross-build. The separate offline RKNPU
+sanitizer job failed MEM_SYNC cases 14–16 (`ret=-22`), as previously tracked
+in issue #4; this is not part of the MI50 core image. The independent Linux
+6.18 RKNPU MODPOST job was still running at this update, so the overall
+workflow was not yet complete.
+
+The Carbide local pre-assembly gate now also runs MI50's seven Armbian
+patch-log fixtures and nine prefix-provenance fixtures. This extends the
+previous 29-group host gate by two groups. The maintainer host has not yet
+rerun that gate against the new MI50 pin, nor run the corrected live
+`kernel-patches-to-git` patch-only stage. Keep image assembly blocked until
+the updated pinned-source gate and live patch-log verifier pass, followed by
+read-only legacy prefix acceptance. The original cache manifest/prefix remain
+untouched.
