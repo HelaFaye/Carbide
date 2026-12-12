@@ -62,3 +62,9 @@ Root `AGENTS.md` applies. These rules govern Carbide-owned image composition.
   authoring command. Require the log verifier to confirm the pinned kernel
   source/family and patch-only completion, and to reject all reported patch
   failures before declaring the stack validated.
+
+- When invoking the MI50 builder, pass
+  `MI50_PREFIX_LEGACY_SOURCE_LABEL="$ROOT/platform/mi50-arm"` only after
+  confirming the selected MI50 source HEAD matches the immutable gitlink.
+  This is the historical filename label for legacy ROCm prefix verification;
+  source bytes must still be hashed from the selected pinned checkout.

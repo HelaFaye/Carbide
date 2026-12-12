@@ -321,3 +321,13 @@ It sets `PYTHONDONTWRITEBYTECODE=1` so those tests do not create untracked
 `__pycache__` directories that would make the subsequent clean-source
 preflight fail. Keep the clean-tree check enabled; do not work around test
 artifacts by weakening that check or by cleaning arbitrary untracked files.
+
+
+The platform adapter also supplies the historical
+`$CARBIDE_SOURCE/platform/mi50-arm` path label needed to revalidate the
+existing unversioned ROCm prefix manifest. It passes this label only after
+confirming the selected MI50 checkout's HEAD equals the immutable gitlink.
+The MI50 provenance verifier recomputes the digest from the selected checkout's
+actual build script and patch bytes; the label is only a compatibility input
+for the old path-dependent digest, not a path from which files are read.
+Newly built prefixes use a path-independent v2 digest.

@@ -1428,3 +1428,35 @@ compatibility problem rather than evidence of stale ROCm inputs. Implement
 and test safe legacy-manifest acceptance before image mode; preserve the
 prefix and its manifest. Then complete the corrected patch-only run, recheck
 the image preflight and only then proceed to image assembly/rootfs audit.
+
+
+## 2026-12-11 — path-independent ROCm prefix provenance
+
+MI50 PR #9 now uses `PREFIX_INPUTS_SHA_VERSION=2` for new prefixes, hashing
+the cross-build script and its referenced patch files with repository-relative
+labels. The verifier can also accept the specific existing unversioned prefix
+only when its source commit is the original
+`bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`, ROCm/Armbian versions match, and
+the current source bytes recreate the historical path-dependent hash using
+the original `$CARBIDE/platform/mi50-arm` label. The compatibility path does
+not rewrite the manifest or prefix.
+
+Carbide's adapter now supplies that legacy label only after verifying the
+selected MI50 checkout matches the gitlink. The label is always the path under
+the Carbide checkout, even when the actual selected MI50 source is a detached
+worktree elsewhere. Adapter regression tests check both the default submodule
+and external-checkout cases.
+
+The MI50 compatibility implementation is at commit
+`e347392e6825520bc729c9bd8555486e1815054a` (PR #9); a static-policy check
+correction is at `c6245ed1ab1f2d2d2b352650d25f2f60dc2b31ce`. The first CI run
+on the implementation commit passed all nine new provenance fixtures and
+failed only because the old static test still expected the removed shell
+manifest parser; that assertion was corrected in the subsequent commit.
+Exact-head CI for `c6245ed...` must be checked before treating it as green.
+
+Next: update this repository's MI50 gitlink to the final MI50 PR head, let
+Carbide exact-head CI complete, then run the corrected live MI50 `patch`
+mode on the maintainer host. Only after patch validation and the live legacy
+prefix check pass may image assembly proceed. The separate RKNPU sanitizer
+issue remains unrelated.
