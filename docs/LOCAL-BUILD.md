@@ -287,11 +287,11 @@ the daemon's actual root before invoking the MI50 runner:
 
 ```bash
 sudo -v
-bash "$CARBIDE_SOURCE/scripts/build-local.sh" \\
-  --carbide-source "$CARBIDE_SOURCE" \\
-  --mi50-source "$MI50_SOURCE" \\
-  --omnicortex-source "$OMNICORTEX_SOURCE" \\
-  --builder-root "$VOL/mi50-arm/build" \\
+bash "$CARBIDE_SOURCE/scripts/build-local.sh" \
+  --carbide-source "$CARBIDE_SOURCE" \
+  --mi50-source "$MI50_SOURCE" \
+  --omnicortex-source "$OMNICORTEX_SOURCE" \
+  --builder-root "$VOL/mi50-arm/build" \
   --containerd-root "$VOL/containerd-root" patch
 ```
 
