@@ -2863,3 +2863,51 @@ separate data root at `$VOL/docker-root`. The no-chdir root canonicalization
 and privileged procfs inspection fixes are included in current Carbide/MI50
 pins. Do not begin image assembly until the existing ROCm prefix's legacy
 path-sensitive fingerprint is reproduced and safely validated.
+
+
+## 2026-12-11 — patch command correction and prefix fingerprint finding
+
+The previous local command invoked Armbian's `kernel-patch`, which is an
+interactive patch-authoring workflow. The log repeatedly reported
+`No changes detected`, waited for edits and was then interrupted with
+Ctrl-C. That run did **not** validate the patch stack.
+
+MI50 PR #9 now replaces that command with noninteractive
+`kernel-patches-to-git`, blanks both optional remote-push parameters and
+validates the ANSI log using a fail-closed Python checker. Seven focused
+fixtures passed in the exact-head standard CI. Current MI50 pin:
+`46664ce4673380a3769e8a6312a70e5d61eeae7e`.
+Standard CI run
+[48939049535](https://github.com/HelaFaye/mi50-arm/actions/runs/48939049535)
+passed its checks, Linux 6.18 ARM64 TTM compile and Resolute ARM64
+customizer. Gfx906 workflow
+[48939049536](https://github.com/HelaFaye/mi50-arm/actions/runs/48939049536)
+was still running its container initialization at this note's creation;
+self-hosted physical-MI50 testing is skipped.
+
+The cached prefix's historical hash has been reproduced exactly from
+MI50 source `bb2bcf53f050b7adf52b3c5dbab5717b949ca95b` by using
+`$VOL/Carbide/platform/mi50-arm` as the path label:
+`1618131bceac213eb64fc629db9b94f96b59c70263f8f27f15f943030f67051c`.
+The original-to-current MI50 compare is 27 commits ahead and contains no
+changes to the cross-build script or any of its nine referenced patch
+files. This establishes that the recorded digest is path-sensitive and
+that those recipe/patch inputs remain identical at the new pin.
+
+### Next steps
+
+1. Fast-forward the existing Carbide checkout to PR #3's new exact-head
+   commit and move only the detached MI50 pin worktree to
+   `46664ce4673380a3769e8a6312a70e5d61eeae7e`. Do not alter the separate
+   MI50 developer checkout or the OmniCortex pin.
+2. Run `scripts/build-local.sh patch` through Carbide. The MI50 runner must
+   use `kernel-patches-to-git`; confirm the log checker passes on the live
+   Armbian cache. This is patch validation only, not kernel compilation.
+3. Implement and test fail-closed legacy fingerprint compatibility using
+   the verified historical path label. Do not rewrite the prefix manifest
+   or rebuild ROCm to bypass the check.
+4. Only after patch validation and prefix reuse are both accepted, run
+   image-only assembly and the rootfs/image integrity audit.
+5. Keep Orange Pi boot, MI50 PCIe/KFD/HIP/parity and inference soak as
+   separate physical qualification gates. The offline RKNPU sanitizer
+   issue #4 remains separate and RKNPU stays out of this core-only image.

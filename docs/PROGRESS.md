@@ -2387,3 +2387,46 @@ validation, reproduce the cached ROCm prefix's legacy
 using the initialized submodule's historical path label
 `$VOL/Carbide/platform/mi50-arm`. Do not enter image mode until that
 fingerprint is reconciled with the pinned source inputs.
+
+## 2026-12-11 — Armbian patch validation correction and prefix fingerprint reconstruction
+
+The first maintainer-host `patch` attempt reached Armbian's interactive
+`kernel-patch` authoring prompt. Repeated `No changes detected` messages
+followed by Ctrl-C are not a patch-stack pass or failure report. MI50 PR #9
+now uses Armbian's noninteractive `kernel-patches-to-git` command instead,
+explicitly clears `PUSH_TO_GITHUB` and `PUSH_TO_REPO`, and validates the
+resulting ANSI log with
+`scripts/verify-armbian-kernel-patch-log.py`. The verifier requires the
+pinned kernel/family and patch-only completion markers, and rejects
+individual failure messages, Armbian's failed-patch summary and the former
+interactive authoring prompts. Seven synthetic success/failure/ANSI
+regression fixtures run in the normal MI50 CI workflow.
+
+The exact MI50 PR #9 head is now
+`46664ce4673380a3769e8a6312a70e5d61eeae7e`. Exact-head standard CI run
+[48939049535](https://github.com/HelaFaye/mi50-arm/actions/runs/48939049535)
+passed its full checks job, Linux 6.18 ARM64 AMDGPU TTM compile and native
+Resolute ARM64 customizer. The gfx906 compile workflow
+[48939049536](https://github.com/HelaFaye/mi50-arm/actions/runs/48939049536)
+was still initializing its container job at the time of this update; the
+self-hosted physical-MI50 job remains skipped. These are build/test results,
+not physical hardware qualification.
+
+The legacy prefix digest has now been independently reconstructed. For
+original MI50 source commit
+`bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`, hashing the build script and
+its nine referenced patch files with the historical source-path label
+`$VOL/Carbide/platform/mi50-arm` reproduces exactly
+`PREFIX_INPUTS_SHA=1618131bceac213eb64fc629db9b94f96b59c70263f8f27f15f943030f67051c`.
+The original-to-current comparison spans 27 commits and reports no changes
+to the build script or any of those nine patch files. Therefore the recorded
+hash is explained by its historical absolute path; the source inputs
+themselves remain byte-identical at MI50 pin
+`46664ce4673380a3769e8a6312a70e5d61eeae7e`.
+
+Carbide's MI50 gitlink is advanced to that exact MI50 PR head. Do not enter
+image mode yet: the MI50 runner must first gain a tested, fail-closed way to
+validate this legacy path-sensitive manifest from the detached source
+worktree without rewriting the prefix manifest or rebuilding ROCm. The
+corrected noninteractive patch-only run must also complete on the maintainer
+host before image assembly.

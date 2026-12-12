@@ -1410,3 +1410,21 @@ Carbide PR #3 exact-head workflow [48917887057](https://github.com/HelaFaye/Carb
 The overall workflow remains failed because the offline ASan/UBSan MEM_SYNC model failed cases 14–16 (`ret=-22`); 16/19 cases passed. Source review located the mismatch between the zero-size rejection in the header validator and the later ioctl empty-range no-op. Prior RKNPU PR #8 and PR #12 history, plus an older stress-test expectation that conflicts with the extracted model, are recorded in [issue #4](https://github.com/HelaFaye/Carbide/issues/4). Do not waive this or describe the RKNPU candidate as hardware-qualified.
 
 The actual three-clone `test` gate, local Armbian patch validation, image assembly/rootfs audit and physical qualification remain pending. The mounted SSD is unavailable in the GitHub-connected execution environment, so these local checks were not run here.
+
+
+## 2026-12-11 follow-up — noninteractive kernel patch validation and prefix provenance
+
+The local patch-only stage must use Armbian's `kernel-patches-to-git`
+command, not the interactive `kernel-patch` authoring command. The MI50
+runner now verifies the patch-only completion and fails closed on patch
+errors despite Armbian's patch-to-Git exit-status behavior. The maintainer
+host has not yet passed this corrected live patch stage.
+
+The cached ROCm prefix's legacy fingerprint is now reproduced using the
+historical initialized-submodule path label
+`$VOL/Carbide/platform/mi50-arm`. The old MI50 build script and all nine
+patch inputs are unchanged at the current MI50 pin, so this is a path-label
+compatibility problem rather than evidence of stale ROCm inputs. Implement
+and test safe legacy-manifest acceptance before image mode; preserve the
+prefix and its manifest. Then complete the corrected patch-only run, recheck
+the image preflight and only then proceed to image assembly/rootfs audit.

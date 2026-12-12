@@ -91,7 +91,7 @@ The supported modes are:
 | `status` | Verify the three clones and pins; no Docker build action |
 | `preflight` | Run MI50 `patch --check-only` and `image --check-only`; verify the ROCm prefix manifest exists |
 | `test` | Run deterministic tests for the pinned sources; do not patch or assemble |
-| `patch` | Run Armbian's kernel patch-stack validation only; no kernel compile, ROCm rebuild or image assembly |
+| `patch` | Run Armbian's noninteractive `kernel-patches-to-git` patch-stack validation with fail-closed log inspection; no kernel compile, ROCm rebuild or image assembly |
 | `image` | Reuse the validated ROCm prefix, run the test gate, then assemble and audit the platform image |
 | `build` | Run the test gate, patch validation and image-only assembly; never rebuilds ROCm |
 
@@ -295,11 +295,22 @@ bash "$CARBIDE_SOURCE/scripts/build-local.sh" \
   --containerd-root "$VOL/containerd-root" patch
 ```
 
-Patch mode performs the non-building patch preflight and then Armbian's
-kernel-patch action. It does not rerun the standalone test gate, compile the
-kernel, rebuild ROCm, or assemble an image. Once patch validation passes,
-reproduce and resolve the existing ROCm prefix's path-sensitive legacy
-`PREFIX_INPUTS_SHA` before using image mode. Do not rebuild or discard the
+Patch mode performs the non-building patch preflight and then invokes
+Armbian's noninteractive `kernel-patches-to-git` command through the pinned
+MI50 runner. Do not use Armbian's `kernel-patch` command for this purpose:
+that command opens an interactive patch-authoring loop. The runner explicitly
+disables Armbian's optional remote-push settings and parses its ANSI log,
+requiring source/family and patch-only completion markers while rejecting
+reported patch failures. Armbian creates local patch commits only in its
+isolated kernel worktree. Patch mode does not rerun the standalone test gate,
+compile the kernel, rebuild ROCm, or assemble an image.
+
+The existing ROCm prefix's legacy `PREFIX_INPUTS_SHA` has now been
+reproduced with its original source-path label, and the build script plus all
+nine referenced patch files are unchanged between the original manifest
+source and the reviewed MI50 pin. The image runner still needs a tested,
+fail-closed compatibility path for that historical absolute-path hash before
+image mode can reuse the prefix. Do not rebuild, rewrite or discard the
 existing prefix to bypass that provenance check.
 
 

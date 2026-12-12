@@ -56,3 +56,9 @@ Root `AGENTS.md` applies. These rules govern Carbide-owned image composition.
   gate. Use `scripts/build-local.sh test`, then `image` or `build`; both
   build modes enforce the gate automatically after preflight and before
   patch/image writes.
+
+- Patch-only validation must use the MI50 runner's noninteractive Armbian
+  `kernel-patches-to-git` command, never the interactive `kernel-patch`
+  authoring command. Require the log verifier to confirm the pinned kernel
+  source/family and patch-only completion, and to reject all reported patch
+  failures before declaring the stack validated.
