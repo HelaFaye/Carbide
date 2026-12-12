@@ -135,15 +135,17 @@ inference engine, or OmniCortex Studio. Consequently, it is not a complete
 Carbide release.
 
 The current Carbide integration branch pins
-`platform/mi50-arm` to `1a3035d856c50733e3bc148da1ed978ff9333fb3`, an immutable exact-head
-revision of MI50 platform PR #5. Exact-head standard CI
-[47827109970](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109970)
-passed ShellCheck, the patch-mode policy tests, image preparation regression,
-ARM64 Resolute customizer and Linux v6.18 AMDGPU TTM object compile. The
-separate gfx906 compile workflow
-[47827109812](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109812)
-also passed gfx906 HSACO/bitsandbytes and x86-64/AArch64 libdrm builds. The
-physical-MI50 job was skipped.
+`platform/mi50-arm` to `cb9388613503ec90597b667fb4e911b02326813a`, the exact
+head of MI50 diagnostics PR [#9](https://github.com/HelaFaye/mi50-arm/pull/9),
+based on the reviewed Resolute image-builder branch from PR #5. Exact-head
+standard CI
+[48907420216](https://github.com/HelaFaye/mi50-arm/actions/runs/48907420216)
+passed ShellCheck, fake-sysfs rocminfo diagnostics, ROCm cross-build
+regressions, the ARM64 Resolute customizer and Linux v6.18 ARM64 AMDGPU TTM
+object compilation. The separate gfx906 compile workflow
+[48907420274](https://github.com/HelaFaye/mi50-arm/actions/runs/48907420274)
+was still running at the current handoff snapshot; its self-hosted physical
+MI50 job is skipped.
 
 The prior local image attempt stopped before Armbian kernel/rootfs compilation
 because the contextual patch failed against the exact pinned
@@ -166,7 +168,7 @@ verifies the full `PREFIX_INPUTS_SHA` before reuse. Local Armbian patch
 validation, image assembly, and physical hardware qualification remain
 unperformed until run on the maintainer's host. Physical Orange Pi boot,
 MI50 PCIe/KFD, HIP correctness, parity and inference soak remain separate
-gates. PR #5 remains open and unmerged.
+gates. MI50 image-builder PR #5 remains open and unmerged; diagnostics PR #9 is also open against the image-builder feature branch.
 
 Before image mode reuses a cached ROCm prefix, the MI50 builder validates the
 manifest's ROCm version, cross-build input hash, exact MI50 source commit and
