@@ -20,7 +20,7 @@ MODE_SET=0
 
 usage() {
   cat <<'HELP'
-Usage: scripts/build-local.sh [options] [status|preflight|patch|image|build]
+Usage: scripts/build-local.sh [options] [status|preflight|test|patch|image|build]
 
 Path options:
   --carbide-source DIR      Carbide integration clone.
@@ -33,6 +33,7 @@ Path options:
 Modes:
   status      Verify source clones and immutable gitlinks (default).
   preflight   Run patch/image --check-only and verify ROCm prefix manifest.
+  test        Run the deterministic pinned-source tests required before assembly.
   patch       Run Armbian kernel patch-stack validation only.
   image       Reuse validated ROCm prefix; assemble and audit the image.
   build       Run patch validation followed by image-only assembly.
@@ -64,7 +65,7 @@ while [ "$#" -gt 0 ]; do
       SWITCH_DOCKER=1; shift ;;
     --help|-h)
       usage; exit 0 ;;
-    status|preflight|patch|image|build)
+    status|preflight|test|patch|image|build)
       [ "$MODE_SET" -eq 0 ] || fail 'Specify only one mode.'
       MODE=$1; MODE_SET=1; shift ;;
     *)
@@ -213,6 +214,24 @@ preflight() {
   run_adapter "$mode" --check-only || fail "$mode preflight failed."
 }
 
+run_build_test_gate() {
+  local report_dir="$CARBIDE_BUILD/test-reports"
+  local report_stamp report_file
+  local -a pipeline_status
+  mkdir -p "$report_dir" || fail "Could not create test report directory: $report_dir"
+  report_stamp=$(date -u +%Y%m%dT%H%M%SZ)
+  report_file="$report_dir/next-build-$report_stamp-$.log"
+  log 'Running the required pinned-source test gate before image assembly.'
+  bash "$CARBIDE_SOURCE/scripts/test-next-build.sh" \
+    --carbide-source "$CARBIDE_SOURCE" \
+    --mi50-source "$MI50_SOURCE" \
+    --omnicortex-source "$OMNICORTEX_SOURCE" 2>&1 | tee "$report_file"
+  pipeline_status=("${PIPESTATUS[@]}")
+  [ "${pipeline_status[0]:-1}" -eq 0 ] || fail "Pre-build tests failed; see $report_file"
+  [ "${pipeline_status[1]:-1}" -eq 0 ] || fail "Could not retain the pre-build test report: $report_file"
+  printf '[carbide-local] Pre-build test report: %s\n' "$report_file"
+}
+
 verify_prefix_manifest() {
   local manifest="$BUILDER_ROOT/ArmbianOPi5P/build/cache/mi50-arm64-cross/.mi50-ci-prefix-manifest"
   local value
@@ -233,6 +252,9 @@ verify_prefix_manifest() {
 case "$MODE" in
   status)
     log 'Source-only status check passed; no Docker action or build was started.' ;;
+  test)
+    run_build_test_gate
+    log 'Required pinned-source tests passed; no patch or image build was started.' ;;
   preflight)
     preflight patch
     preflight image
@@ -245,12 +267,14 @@ case "$MODE" in
   image)
     preflight image
     verify_prefix_manifest
+    run_build_test_gate
     run_adapter image --no-publish || fail 'Image-only assembly/audit failed.'
     ;;
   build)
     preflight patch
     preflight image
     verify_prefix_manifest
+    run_build_test_gate
     run_adapter patch || fail 'Armbian patch validation failed; stopping before image assembly.'
     run_adapter image --no-publish || fail 'Image-only assembly/audit failed.'
     ;;
