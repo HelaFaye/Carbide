@@ -1197,7 +1197,8 @@ error output, probes with `HSA_USERPTR_FOR_PAGED_MEM=0`, and requires an
 actual `gfx906` GPU agent. Its fake-hardware regressions passed in MI50
 standard CI run [48907420216](https://github.com/HelaFaye/mi50-arm/actions/runs/48907420216).
 The separate gfx906 compile workflow [48907420274](https://github.com/HelaFaye/mi50-arm/actions/runs/48907420274)
-was still running at this update; its physical-MI50 job is skipped.
+completed successfully for gfx906 HSACO/bitsandbytes and x86-64/AArch64
+libdrm compile checks; its physical-MI50 job was skipped.
 
 Carbide's systemd-layout test now checks the engine's KFD/render permissions,
 closed device policy, non-coherent PCIe setting, selected-device visibility,
