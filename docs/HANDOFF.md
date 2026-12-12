@@ -2349,7 +2349,7 @@ Ordered next steps:
 ## 2026-12-11 — Current handoff: MI50 diagnostic physical-identity guard
 
 **Working Carbide branch:** `fix/rocminfo-runtime-integration`  
-**Latest MI50 pin-sync commit:** to be recorded by this update  
+**Carbide integration branch:** `fix/rocminfo-runtime-integration` (verify the live GitHub head before checkout)  
 **MI50 gitlink:** `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee`  
 **MI50 source PR:** [#9](https://github.com/HelaFaye/mi50-arm/pull/9), head `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee`  
 **OmniCortex discovery PR:** [#43](https://github.com/HelaFaye/OmniCortex/pull/43), head `1bba1c9db594d60fbe2604b5ed66e6da0827c275`
