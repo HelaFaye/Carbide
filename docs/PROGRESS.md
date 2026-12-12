@@ -11,7 +11,7 @@ so their commit histories and component-specific instructions stay authoritative
 
 | Component | Gitlink revision | Current status |
 | --- | --- | --- |
-| `platform/mi50-arm` | `cb9388613503ec90597b667fb4e911b02326813a` | PR #9 rocminfo diagnostic fix; standard CI run 48907420216 passed; gfx906 compile run 48907420274 passed (self-hosted physical-MI50 job skipped); physical KFD/HIP runtime still unverified |
+| `platform/mi50-arm` | `9f482a09924e13d764040b8a8df719044dd7f252` | PR #9 rocminfo diagnostic fix; standard CI run 48907420216 passed; gfx906 compile run 48907420274 passed (self-hosted physical-MI50 job skipped); physical KFD/HIP runtime still unverified |
 | `workbench/omnicortex` | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; CPU/x86 CI evidence only |
 
 A local recursive clone/submodule checkout has not yet been performed; the
@@ -1869,7 +1869,7 @@ A final safety review tightened `scripts/build-local.sh`: when `--switch-docker-
 ## ROCm runtime diagnostics and Carbide service contract — 2026-12-11
 
 Carbide's `platform/mi50-arm` gitlink now points to the exact source head
-`cb9388613503ec90597b667fb4e911b02326813a` from
+`9f482a09924e13d764040b8a8df719044dd7f252` from
 [mi50-arm PR #9](https://github.com/HelaFaye/mi50-arm/pull/9). That PR
 corrects `scripts/check-mi50.sh` so it retains `rocminfo` output and its
 exit status, runs the probe with `HSA_USERPTR_FOR_PAGED_MEM=0`, and rejects
