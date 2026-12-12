@@ -165,6 +165,9 @@ class LocalBuildLauncherTests(unittest.TestCase):
             docker.chmod(0o755)
             (bin_dir / "containerd").write_text("#!/usr/bin/env bash\nexit 0\n")
             (bin_dir / "containerd").chmod(0o755)
+            sudo = bin_dir / "sudo"
+            sudo.write_text("#!/usr/bin/env bash\n[ \"$1\" = -n ] && shift\nexec \"$@\"\n")
+            sudo.chmod(0o755)
             switch_marker = tmp / "docker-armbian-called"
             switcher = bin_dir / "docker-armbian"
             switcher.write_text(f"#!/usr/bin/env bash\nprintf called > '{switch_marker}'\n")
