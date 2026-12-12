@@ -147,7 +147,10 @@ python3 "$CARBIDE_SOURCE/scripts/inspect-containerd-root.py" \
 
 The command prints the selected containerd PID and canonical root. Compare
 that root with `$CONTAINERD_ROOT`; do not confuse it with the distinct path
-reported by `docker info --format '{{.DockerRootDir}}'`. The daemon-owned
+reported by `docker info --format '{{.DockerRootDir}}'`. The launcher runs
+this read-only process inspection through `sudo -n`, because root-owned
+daemon command lines may be protected by procfs/ptrace permissions; refresh
+the sudo ticket with `sudo -v` before preflight. The daemon-owned
 containerd directory may not be searchable by the ordinary build user. The
 launcher and MI50 storage helper therefore canonicalize it without changing
 into it; privileged `stat`/`df` checks perform the capacity inspection.
