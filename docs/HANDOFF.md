@@ -1,6 +1,6 @@
 # Engineering handoff
 
-Updated: 2026-12-07
+Updated: 2026-12-11
 
 ## Repository and source pins
 
@@ -19,7 +19,7 @@ git status --short
 
 Pinned source commits:
 
-- `platform/mi50-arm`: `4b977d56ee1b7a2a322f1091d062e349a4f9678a` (correct RK3588 family override and patch-only Armbian runner; exact-head standard/gfx906 CI passed; PR #5 remains open)
+- `platform/mi50-arm`: `cb9388613503ec90597b667fb4e911b02326813a` (mi50-arm PR #9 rocminfo diagnostic fix; exact-head standard CI passed; gfx906 compile CI run #48907420274 was still in progress; physical KFD/HIP remains unverified)
 - `workbench/omnicortex`: `c310dbcb5194d4208024ae04e85b53da75ee555b`
 
 Do not advance gitlinks just to follow upstream branches. Read each
@@ -2290,3 +2290,57 @@ Carbide head before this documentation refresh: `a4234a97b5c71d9c7746a281ab001dd
 The latest launcher refinement checks that the requested `--containerd-root` exists and resolves before it invokes `docker-armbian`. A regression test asserts that an invalid path fails without triggering a profile switch. Inspect the latest Actions run for the branch before treating this last test as green. The previous exact-head run confirmed the main launcher tests, but predates this additional missing-path guard.
 
 The next local procedure remains in `docs/LOCAL-BUILD.md`. Start with `status`; explicitly activate the external root with `--containerd-root "$VOL/docker-root" --switch-docker-armbian` only after verifying the source clones are clean and the pins match. Then run `preflight`, `patch`, and `image` with the same root passed on each invocation. No local command, real Docker switch, Armbian kernel patch, image assembly or physical hardware test has been performed in this session.
+
+
+## 2026-12-11 — MI50 rocminfo diagnosis handoff
+
+**Working Carbide branch:** `fix/rocminfo-runtime-integration`  
+**Carbide commit:** the current branch head; inspect its gitlink before building.  
+**MI50 pin:** `cb9388613503ec90597b667fb4e911b02326813a`  
+**MI50 source PR:** [#9](https://github.com/HelaFaye/mi50-arm/pull/9), based on
+`feat/resolute-image-local-build`.
+
+The MI50 diagnostic in `scripts/check-mi50.sh` no longer loses errors
+through a `grep | head` pipeline. It preserves the command exit status and
+complete stdout/stderr, sets the documented non-coherent-host environment for
+the diagnostic process, and requires a `gfx906` GPU agent to count as success.
+The fake-sysfs suite covers a successful MI50 agent, a KFD/HSA failure and a
+zero-exit/no-GPU false-success.
+
+Exact-head MI50 standard CI
+[48907420216](https://github.com/HelaFaye/mi50-arm/actions/runs/48907420216)
+passed. Its standard checks included ShellCheck, the new ROCm diagnostic
+fixtures, existing ROCm cross-build regression tests, the ARM64 Resolute image
+customizer and the Linux 6.18 ARM64 AMDGPU TTM object build. The separate
+gfx906 compile run
+[48907420274](https://github.com/HelaFaye/mi50-arm/actions/runs/48907420274)
+was not yet complete at the recorded snapshot; the self-hosted physical MI50
+job is skipped.
+
+Carbide's `tests/test_systemd_layout.py` now asserts that the engine unit
+retains `/etc/mi50-rocm.env`, `HSA_USERPTR_FOR_PAGED_MEM=0`, single-device
+HIP/ROCR visibility, `DevicePolicy=closed`, and both `/dev/kfd` and DRM
+render-node access. This validates the service template only; it is not
+evidence that the assembled rootfs, service sandbox or target GPU works.
+
+**Root cause is still open.** The operator's report that `lspci` sees the
+MI50 does not distinguish amdgpu binding, firmware/BAR/probe failure, absent
+KFD, missing device nodes/permissions, or a userspace loader/runtime error.
+Run the updated `sudo ./scripts/check-mi50.sh` on the target and retain its
+full output, especially driver binding, firmware/BAR status, `/dev/kfd`,
+render nodes, KFD topology, kernel messages and the actual `rocminfo` exit
+and error text.
+
+Ordered next steps:
+
+1. Complete exact-head gfx906 CI and record its conclusion; do not treat the
+   skipped self-hosted hardware job as a pass.
+2. Run the updated read-only MI50 diagnostic on the Orange Pi/MI50 system.
+3. Fix the first demonstrated failed layer only (kernel/firmware/BAR/driver,
+   KFD/node permissions, or ROCm ELF/dependency/runtime) and add a focused
+   fixture where applicable.
+4. Rebuild only the image component required by the verified change. Preserve
+   the existing ROCm prefix unless its recorded version or
+   `PREFIX_INPUTS_SHA` proves an actual input mismatch.
+5. Keep physical ROCm/HIP correctness, backend parity, inference soak and
+   performance qualification separate from CI.
