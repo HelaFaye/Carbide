@@ -268,5 +268,37 @@ class LocalBuildLauncherTests(unittest.TestCase):
             self.assertIn("test-gate", reports[0].read_text())
 
 
+    def test_build_mode_runs_test_gate_before_patch_and_image(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            carbide, mi50, omni = fixture_repos(tmp)
+            events = tmp / "events.log"
+            adapter_log = tmp / "adapter.log"
+            manifest = mi50 / "build/ArmbianOPi5P/build/cache/mi50-arm64-cross/.mi50-ci-prefix-manifest"
+            manifest.parent.mkdir(parents=True)
+            mi50_sha = git(mi50, "rev-parse", "HEAD")
+            manifest.write_text(
+                "ROCM_VER=6.3.3\n"
+                "ARMBIAN_REF=db15c9ea657a9723dfb62d0c862d17a33987d12a\n"
+                f"MI50_REPO_SHA={mi50_sha}\n"
+                f"PREFIX_INPUTS_SHA={'a' * 64}\n"
+            )
+            env = os.environ.copy()
+            env["CARBIDE_TEST_EVENTS"] = str(events)
+            env["CARBIDE_ADAPTER_LOG"] = str(adapter_log)
+            result = run([
+                "bash", str(carbide / "scripts/build-local.sh"),
+                "--carbide", str(carbide), "--mi50", str(mi50),
+                "--omnicortex", str(omni), "build",
+            ], env=env)
+            self.assertIn("Pre-build test report", result.stdout)
+            recorded = events.read_text().splitlines()
+            self.assertIn(" patch --check-only", recorded[0])
+            self.assertIn(" image --check-only", recorded[1])
+            self.assertEqual(recorded[2], "test-gate")
+            self.assertTrue(any(line.endswith(" patch") for line in recorded[3:]))
+            self.assertTrue(recorded[-1].endswith(" image --no-publish"))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

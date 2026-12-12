@@ -215,3 +215,8 @@ with `pytest`, `shellcheck`, Go, `cc`, `readelf`, and non-interactive
 running the gate. The MI50 image-policy test makes one read-only request for
 the exact Armbian source file at the pinned commit; the other fixtures use
 local sources and synthetic hardware.
+
+
+The standalone `test` mode does not inspect, start or switch Docker/containerd.
+Do not pass `--containerd-root` or `--switch-docker-armbian` to this mode;
+those options belong to the later image/patch build stages.

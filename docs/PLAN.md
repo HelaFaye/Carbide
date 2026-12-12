@@ -1362,3 +1362,12 @@ preflight before invoking the test gate. The regression had expected the
 gate's event marker to be the first event. It now asserts the intended order:
 read-only image preflight, test gate, then no image assembly when the gate
 returns a failure. This does not weaken the build stop condition.
+
+
+## Follow-up — keep standalone tests independent of Docker
+
+The standalone `test` mode now rejects Docker profile-switch options and
+does not inspect the active containerd root. Only the later build modes need
+Docker/containerd verification. Added a regression proving combined `build`
+mode performs patch/image read-only preflights, then the test gate, then the
+actual patch and image operations in that order.

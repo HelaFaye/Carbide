@@ -2535,3 +2535,12 @@ event before the image `--check-only` preflight. The implementation correctly
 performs the read-only preflight first. The corrected test requires:
 `image --check-only` → test gate → failure exit, with no
 `image --no-publish` invocation and a retained failed-test report.
+
+
+## 2026-12-11 — Standalone test and combined build ordering
+
+The `test` mode now runs without Docker/containerd inspection or profile
+switching; omit `--containerd-root` and `--switch-docker-armbian`. The
+combined `build` mode's regression checks that both non-building preflights
+complete before the gate, and that the real patch and image stages run only
+after it passes.

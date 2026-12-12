@@ -195,7 +195,11 @@ verify_containerd_root() {
   export MI50_CONTAINERD_ROOT="$expected"
 }
 
-if [ -n "$CONTAINERD_ROOT" ]; then
+if [ "$MODE" = test ]; then
+  [ "$SWITCH_DOCKER" -eq 0 ] || fail '--switch-docker-armbian is not used in test mode.'
+  [ -z "$CONTAINERD_ROOT" ] || fail '--containerd-root is not needed in test mode; omit it.'
+  log 'Test-only mode: Docker/containerd is not inspected or changed.'
+elif [ -n "$CONTAINERD_ROOT" ]; then
   verify_containerd_root
 elif [ "$SWITCH_DOCKER" -eq 1 ]; then
   fail '--switch-docker-armbian requires --containerd-root.'

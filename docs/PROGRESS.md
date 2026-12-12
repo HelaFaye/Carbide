@@ -2113,3 +2113,12 @@ marker before the initial non-building `image --check-only` call. The
 observed order was correct: image preflight first, then the failing test gate.
 The test is corrected to assert that order, that no later adapter invocation
 occurs, and that the failed gate report is retained.
+
+
+## 2026-12-11 — Standalone test mode isolated from Docker
+
+The standalone `test` mode now has no Docker/containerd side effects and
+rejects Docker profile options. The combined `build` mode also has an
+explicit regression for patch/image preflight → test gate → patch → image
+ordering. This complements the failed-gate regression that proves image
+assembly is blocked after a test failure.
