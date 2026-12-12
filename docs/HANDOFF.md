@@ -2314,8 +2314,8 @@ fixtures, existing ROCm cross-build regression tests, the ARM64 Resolute image
 customizer and the Linux 6.18 ARM64 AMDGPU TTM object build. The separate
 gfx906 compile run
 [48907420274](https://github.com/HelaFaye/mi50-arm/actions/runs/48907420274)
-was not yet complete at the recorded snapshot; the self-hosted physical MI50
-job is skipped.
+completed successfully; gfx906 HSACO/bitsandbytes and x86-64/AArch64
+libdrm compile checks passed. The self-hosted physical MI50 job was skipped.
 
 Carbide's `tests/test_systemd_layout.py` now asserts that the engine unit
 retains `/etc/mi50-rocm.env`, `HSA_USERPTR_FOR_PAGED_MEM=0`, single-device
