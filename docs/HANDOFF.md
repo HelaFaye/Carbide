@@ -2943,3 +2943,44 @@ Carbide exact-head CI complete, then run the corrected live MI50 `patch`
 mode on the maintainer host. Only after patch validation and the live legacy
 prefix check pass may image assembly proceed. The separate RKNPU sanitizer
 issue remains unrelated.
+
+
+## 2026-12-11 — legacy prefix verification implementation and final MI50 pin
+
+MI50 PR #9's final current head is
+`f568412efd74882b591b9eda670ec1e360b81943`. It introduces
+`PREFIX_INPUTS_SHA_VERSION=2` for new prefixes and a strict compatibility
+path for this one unversioned cached prefix. The old manifest is accepted only
+when its original MI50 source SHA is
+`bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`, the ROCm and Armbian pins match,
+and the current cross-build script plus referenced patch contents recreate
+the historical v1 digest using the verified
+`$CARBIDE/platform/mi50-arm` filename label. The compatibility check is
+read-only; it does not alter the cached prefix or manifest. New final image
+metadata records the digest version and digest.
+
+The validated Carbide adapter now passes
+`MI50_PREFIX_LEGACY_SOURCE_LABEL="$ROOT/platform/mi50-arm"` only after
+confirming that the selected MI50 checkout's HEAD equals the immutable gitlink.
+Adapter tests cover both the initialized submodule and an external detached
+checkout, and assert that the label remains the historical path under Carbide
+rather than the selected external source path.
+
+The final MI50 standard CI run
+[48940296587](https://github.com/HelaFaye/mi50-arm/actions/runs/48940296587)
+has passed the complete checks job, the Linux 6.18 ARM64 AMDGPU TTM object
+compile, and the native Resolute ARM64 customizer. The gfx906 run
+[48940296584](https://github.com/HelaFaye/mi50-arm/actions/runs/48940296584)
+has passed its AArch64 libdrm experiment; x86_64 libdrm and the gfx906
+container-based HIP compile were still running at this note's update. The
+self-hosted physical-MI50 build is skipped. These CI results are not physical
+MI50 qualification.
+
+The next exact MI50 pin for Carbide is
+`f568412efd74882b591b9eda670ec1e360b81943`. The corrected noninteractive
+Armbian patch-only mode still needs one live run on the maintainer host. The
+previous `kernel-patch` log was only an interrupted interactive authoring
+loop and is not accepted as validation. Keep image assembly blocked until
+the corrected `kernel-patches-to-git` stage passes the fail-closed log
+verifier on the live pinned Armbian cache and the legacy prefix verifier
+accepts the existing prefix.

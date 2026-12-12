@@ -117,8 +117,13 @@ bash "$CARBIDE_SOURCE/scripts/build-local.sh" \
 The `build` mode combines those last two operations. The lower-level MI50
 builder validates the complete `PREFIX_INPUTS_SHA`, ROCm version, and Armbian
 revision before reusing the prefix; the launcher performs an early manifest
-shape/version check but does not replace that authoritative validation. If
-prefix provenance does not match, stop and inspect the exact mismatch. Do not
+shape/version check but does not replace that authoritative validation. New
+prefixes use path-independent v2 input digests. The one existing unversioned
+prefix is accepted only through the validated Carbide adapter, with the exact
+original MI50 source commit, pinned ROCm/Armbian versions, historical
+`$CARBIDE_SOURCE/platform/mi50-arm` label, and a freshly recomputed matching
+v1 digest. The verifier reads the manifest and source inputs without modifying
+the cache. If any check fails, stop and inspect the exact mismatch. Do not
 silently rebuild ROCm to get around a cache error.
 
 A deliberate full ROCm-plus-image rebuild is a separate, explicit operation:
