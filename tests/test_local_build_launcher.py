@@ -155,6 +155,8 @@ class LocalBuildLauncherTests(unittest.TestCase):
             containerd_root = tmp / "docker-root"
             docker_root = tmp / "docker-data"
             containerd_root.mkdir()
+            # The daemon-owned root may not be searchable by the build user.
+            containerd_root.chmod(0)
             docker_root.mkdir()
             bin_dir = tmp / "bin"
             bin_dir.mkdir()
@@ -170,13 +172,16 @@ class LocalBuildLauncherTests(unittest.TestCase):
             env = os.environ.copy()
             env["PATH"] = f"{bin_dir}:{env['PATH']}"
             env["TEST_CONTAINERD_ROOT"] = str(containerd_root.resolve())
-            result = run([
-                "bash", str(carbide / "scripts/build-local.sh"),
-                "--carbide", str(carbide), "--mi50", str(mi50),
-                "--omnicortex", str(omni),
-                "--containerd-root", str(containerd_root),
-                "--switch-docker-armbian", "status",
-            ], env=env)
+            try:
+                result = run([
+                    "bash", str(carbide / "scripts/build-local.sh"),
+                    "--carbide", str(carbide), "--mi50", str(mi50),
+                    "--omnicortex", str(omni),
+                    "--containerd-root", str(containerd_root),
+                    "--switch-docker-armbian", "status",
+                ], env=env)
+            finally:
+                containerd_root.chmod(0o700)
             self.assertIn("verified active", result.stdout)
             self.assertTrue(switch_marker.exists())
 
