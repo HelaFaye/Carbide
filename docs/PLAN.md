@@ -1,6 +1,6 @@
 # Integration plan
 
-Updated: 2026-12-06
+Updated: 2026-12-11
 
 This plan is the single ordering for the Carbide monorepo. Detailed source-
 component plans remain in their submodules and are not copied here.
@@ -216,18 +216,16 @@ row-level isolation.
 
 ## Phase 5 — CI, release manifests, and qualification
 
-**Status: planned.**
+**Status: in progress — deterministic source tests and exact-head CI are integrated; local image assembly and physical qualification remain pending.**
 
-- Integrate fast host tests into Carbide's existing workflow.
-- Run ARM64 build and dependency audits on an appropriate runner.
-- Keep complete image builds manual/explicit if they require large disk or
-  dedicated builders.
-- Produce a manifest with exact source pins, toolchain/package versions,
-  kernel/U-Boot/ROCm/engine versions, patch SHA-256 values, and image digest.
-- Require physical board cold boots before promoting an image beyond an
-  unqualified alpha candidate.
-- Require MI50 PCIe/driver/KFD checks, HIP smoke/parity tests, inference soak,
-  memory headroom, thermal checks, and security review before release.
+- The pinned-source pre-assembly test gate is implemented in `scripts/test-next-build.sh` and enforced by the canonical `scripts/build-local.sh` `image`/`build` modes.
+- Gateway, source-policy, service/device-policy, NPU discovery/telemetry, Proxmox planning, launcher regressions and ARM64 cross-build pass on the current exact head.
+- MI50 exact-head standard and gfx906 compile CI pass; the self-hosted MI50 job is skipped.
+- Keep full image assembly explicit on the maintainer's local high-capacity host. Retain the current ROCm prefix only when the builder validates its exact manifest inputs.
+- Produce a manifest with exact source pins, toolchain/package versions, kernel/U-Boot/ROCm/engine versions, patch SHA-256 values, and final image digest.
+- Require physical Orange Pi boots, MI50 PCIe/driver/KFD checks, HIP smoke/parity tests, inference soak, memory headroom, thermal checks, and security review before release.
+
+The independent RKNPU candidate's Linux 6.18 module build now passes MODPOST with zero warnings, but its offline MEM_SYNC regression still fails cases 14–16. Track that separately in [Carbide issue #4](https://github.com/HelaFaye/Carbide/issues/4); the RKNPU candidate is not in the current MI50 core-image payload.
 
 ## Update — 2026-12-04
 
@@ -1403,3 +1401,12 @@ image README, image AGENTS, local-build runbook and handoff now agree that
 `scripts/build-local.sh` is the supported local entry point. The standalone
 `test` command has no Docker side effects; `image`/ `build` rerun the gate
 after read-only preflight and before patch/image writes.
+
+
+## 2026-12-11 — Exact-head test gate and RKNPU result update
+
+Carbide PR #3 exact-head workflow [48917887057](https://github.com/HelaFaye/Carbide/actions/runs/48917887057) on `46fcb143107c946b68fa946ceb7a410e5e781b18` completed. Gateway/race/static analysis, linked-host credentials, service and GPU-device policy, source pins, NPU discovery/telemetry, Proxmox planning, adapter/launcher regressions and the ARM64 cross-build passed. The independent Linux v6.18 RKNPU module build also passed: `vmlinux` built, the external AArch64 `rknpu.ko` passed MODPOST with zero warnings, and module SHA-256 was `df38db497c2cabb3250e93fa0b7154a8d2e6a77a8c34a08ea9ed7abc58db6db1`. The 7-file report is retained as [artifact 16591588555](https://github.com/HelaFaye/Carbide/actions/runs/48917887057/artifacts/16591588555).
+
+The overall workflow remains failed because the offline ASan/UBSan MEM_SYNC model failed cases 14–16 (`ret=-22`); 16/19 cases passed. Source review located the mismatch between the zero-size rejection in the header validator and the later ioctl empty-range no-op. Prior RKNPU PR #8 and PR #12 history, plus an older stress-test expectation that conflicts with the extracted model, are recorded in [issue #4](https://github.com/HelaFaye/Carbide/issues/4). Do not waive this or describe the RKNPU candidate as hardware-qualified.
+
+The actual three-clone `test` gate, local Armbian patch validation, image assembly/rootfs audit and physical qualification remain pending. The mounted SSD is unavailable in the GitHub-connected execution environment, so these local checks were not run here.

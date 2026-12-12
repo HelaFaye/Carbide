@@ -1746,7 +1746,7 @@ and require Carbide's gitlink and the separate MI50 checkout to match
 `MI50_BUILDER_ROOT="$VOL/mi50-arm/build"`. Since the former builder root and
 its ROCm prefix were deleted, use `all --check-only` followed by
 `all --no-publish`; do not use image-only mode. The active Docker data root
-must be read from `docker info`; the retained `$VOL/docker-root` is not
+must be read from `docker info`; the retained `$VOL/containerd-root` is not
 assumed to be active storage.
 
 No local rebuild or image assembly has been run yet under this directory
@@ -2157,3 +2157,14 @@ uses the supported `scripts/build-local.sh test` then `image` or `build`
 sequence, identifies the focused test suite and CI prerequisites, and keeps
 hardware qualification separate. Root README and image AGENTS point to the
 same tested entry point.
+
+
+## 2026-12-11 — Exact-head Carbide CI and RKNPU diagnosis
+
+Carbide exact-head workflow [48917887057](https://github.com/HelaFaye/Carbide/actions/runs/48917887057) completed on `46fcb143107c946b68fa946ceb7a410e5e781b18`. The Gateway/ARM64 job passed: Go race/unit tests, `go vet`, linked-host credentials, systemd/service identity and GPU-device policy, source-pin policy, RK3588 NPU discovery/telemetry, Proxmox source planning, image-adapter and separate-clone launcher tests, fail-closed report-retention regressions, and the ARM64 cross-build. The Linux v6.18 RKNPU MODPOST job passed too: full `vmlinux` build, external AArch64 module link/MODPOST, zero MODPOST warnings. The module SHA-256 is `df38db497c2cabb3250e93fa0b7154a8d2e6a77a8c34a08ea9ed7abc58db6db1`; report artifact [16591588555](https://github.com/HelaFaye/Carbide/actions/runs/48917887057/artifacts/16591588555), uploaded ZIP SHA-256 `60db908e0cb125438e1c8443d7c4be628bd7dcfe3cc7cfd6e0bf834a603e2680`.
+
+The overall workflow is failed only by the independent offline RKNPU ASan/UBSan MEM_SYNC regression. Cases 14, 15 and 16 return `-EINVAL` (`ret=-22`); the other 16 extracted cases pass. The current `rknpu_gem_sync_is_valid()` inline helper in the pinned external candidate rejects every zero-size range, but `rknpu_gem_sync_ioctl()` contains a no-op path specifically for validated empty ranges. This looks like a regression from the strict-range PR that also removed the earlier zero-size allowance; the earlier stress test and the newer extracted model disagree about the end-of-object zero-size case. Track source/API reconciliation and a mechanically source-tied regression in [Carbide issue #4](https://github.com/HelaFaye/Carbide/issues/4). Do not include this RKNPU candidate in the MI50 core image or call it hardware-qualified.
+
+The test-gate implementation and launcher enforcement are CI-validated, but the standalone test gate has not been run on the maintainer's actual three clones. The SSD mount is absent in the GitHub-connected environment. Local patch validation, image assembly, rootfs audit, Orange Pi boot, MI50 KFD/HIP/parity and inference soak remain pending.
+
+The recorded external containerd path is `$VOL/containerd-root`, not `$VOL/docker-root`. The runbook now requires independent verification with `scripts/inspect-containerd-root.py`; this tool checks the daemon selected by `dockerd`, while `docker info` reports the separate Docker data-root.

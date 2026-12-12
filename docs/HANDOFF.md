@@ -1952,7 +1952,7 @@ or a second MI50 checkout. The maintainer's retained paths are:
 - Carbide: `$VOL/Carbide`
 - MI50 platform: `$VOL/mi50-arm`
 - OmniCortex: `$VOL/OmniCortex`
-- external Docker/containerd root: `$VOL/docker-root`
+- external Docker/containerd root: `$VOL/containerd-root`
 
 Each source project gets its own ignored `build/` subdirectory. The MI50
 runner already ignores the repository-root `/build/` path, so the runner's
@@ -2040,7 +2040,7 @@ free -h
 sudo -v
 ```
 
-Do not assume `$VOL/docker-root` is the active Docker data root; `docker info`
+Do not assume `$VOL/containerd-root` is the active Docker data root; `docker info`
 is authoritative. The builder filesystem needs at least 120 GiB free, a
 separate Docker filesystem at least 50 GiB free, and the host at least 24 GiB
 RAM. Do not prune Docker/containerd data.
@@ -2265,7 +2265,7 @@ Read `docs/LOCAL-BUILD.md` before using the local launcher. Canonical source pat
 
 The new `scripts/build-local.sh` accepts `--carbide-source`, `--mi50-source`, `--omnicortex-source`, `--builder-root` and optional `--containerd-root`. It compares independent clone HEADs with the two Carbide gitlinks, refuses dirty source checkouts, creates each separate `build/` directory and never fetches/clones/updates/reset/stashes any source repository. It does not build OmniCortex during the MI50 platform-base stage.
 
-For the external store, run the launcher with `--containerd-root "$VOL/docker-root" --switch-docker-armbian` only when switching profiles. It waits for Docker and inspects the containerd daemon selected by `dockerd`, requiring its effective `--root` to equal the requested directory. Without the switch option, the same argument only verifies the already-active profile. MI50 receives the verified root as `MI50_CONTAINERD_ROOT`; storage preflight checks the external containerd image/snapshot filesystem separately from the Docker data-root metadata/volume filesystem. No daemon configuration rewrite, fstab edit, boot dependency or storage prune occurs. Use `docker-normal` explicitly to switch back after building.
+For the external store, run the launcher with `--containerd-root "$VOL/containerd-root" --switch-docker-armbian` only when switching profiles. It waits for Docker and inspects the containerd daemon selected by `dockerd`, requiring its effective `--root` to equal the requested directory. Without the switch option, the same argument only verifies the already-active profile. MI50 receives the verified root as `MI50_CONTAINERD_ROOT`; storage preflight checks the external containerd image/snapshot filesystem separately from the Docker data-root metadata/volume filesystem. No daemon configuration rewrite, fstab edit, boot dependency or storage prune occurs. Use `docker-normal` explicitly to switch back after building.
 
 Recommended continuation: `sudo -v`, then run `scripts/build-local.sh preflight`, followed by `patch`, followed by `image`. The `build` mode combines patch and image-only assembly. The launcher never rebuilds ROCm: if the existing prefix manifest is missing or mismatched, stop and inspect it; a full MI50 `all` build is a separate deliberate operation. The local Armbian patch run and image assembly remain unperformed until executed on the maintainer's host. No host Docker/containerd root or free-space claim has been independently observed in this session.
 
@@ -2280,7 +2280,7 @@ Carbide PR CI [47828839715](https://github.com/HelaFaye/Carbide/actions/runs/478
 
 MI50 exact-head standard CI [47827109970](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109970) and gfx906 CI [47827109812](https://github.com/HelaFaye/mi50-arm/actions/runs/47827109812) passed. The physical-MI50 check was skipped.
 
-On the maintainer's host, the next safe action is to update the existing clones by fast-forward only after inspecting their status, then run `sudo -v` and `scripts/build-local.sh status`. Only after pin equality is confirmed should the external Docker profile be activated with `--containerd-root "$VOL/docker-root" --switch-docker-armbian`, followed by `preflight`, `patch`, and `image`. The launcher never rebuilds ROCm. The actual host storage root, free-space and mount state, Armbian patch application, image output and physical hardware state remain unverified here.
+On the maintainer's host, the next safe action is to update the existing clones by fast-forward only after inspecting their status, then run `sudo -v` and `scripts/build-local.sh status`. Only after pin equality is confirmed should the external Docker profile be activated with `--containerd-root "$VOL/containerd-root" --switch-docker-armbian`, followed by `preflight`, `patch`, and `image`. The launcher never rebuilds ROCm. The actual host storage root, free-space and mount state, Armbian patch application, image output and physical hardware state remain unverified here.
 
 
 ## 2026-12-07 — Final guard before Docker profile switch
@@ -2289,7 +2289,7 @@ Carbide head before this documentation refresh: `a4234a97b5c71d9c7746a281ab001dd
 
 The latest launcher refinement checks that the requested `--containerd-root` exists and resolves before it invokes `docker-armbian`. A regression test asserts that an invalid path fails without triggering a profile switch. Inspect the latest Actions run for the branch before treating this last test as green. The previous exact-head run confirmed the main launcher tests, but predates this additional missing-path guard.
 
-The next local procedure remains in `docs/LOCAL-BUILD.md`. Start with `status`; explicitly activate the external root with `--containerd-root "$VOL/docker-root" --switch-docker-armbian` only after verifying the source clones are clean and the pins match. Then run `preflight`, `patch`, and `image` with the same root passed on each invocation. No local command, real Docker switch, Armbian kernel patch, image assembly or physical hardware test has been performed in this session.
+The next local procedure remains in `docs/LOCAL-BUILD.md`. Start with `status`; explicitly activate the external root with `--containerd-root "$VOL/containerd-root" --switch-docker-armbian` only after verifying the source clones are clean and the pins match. Then run `preflight`, `patch`, and `image` with the same root passed on each invocation. No local command, real Docker switch, Armbian kernel patch, image assembly or physical hardware test has been performed in this session.
 
 
 ## 2026-12-11 — MI50 rocminfo diagnosis handoff
@@ -2578,3 +2578,52 @@ prefix or `build` to validate the Armbian patch stack plus image. Both
 assembly modes enforce the gate again. Test reports stay in
 `Carbide/build/test-reports/`; the MI50 builder retains the final image
 manifest and integrity report.
+
+
+## 2026-12-11 — Exact-head CI result and current operator handoff
+
+**Carbide PR:** [#3](https://github.com/HelaFaye/Carbide/pull/3)  
+**Exact head tested:** ``46fcb143107c946b68fa946ceb7a410e5e781b18``  
+**Workflow:** [48917887057](https://github.com/HelaFaye/Carbide/actions/runs/48917887057)  
+**Result:** overall failure from the independent RKNPU offline sanitizer job; Gateway/ARM64 and Linux v6.18 RKNPU MODPOST jobs passed.
+
+### CI detail
+
+Gateway/ARM64 passed Go unit/race tests, ``go vet``, linked-host credential tests, service/systemd and GPU-device policy, immutable source-pin tests, NPU discovery/telemetry, Proxmox planning, adapter/local-launcher tests, failed-gate report retention and ARM64 cross-build.
+
+The RKNPU Linux v6.18 module build passed. The pinned source is Linux `7d0a66e4bb9081d75c82ec4957c50034cb0ea449`, Armbian config `db15c9ea657a9723dfb62d0c862d17a33987d12a`, and driver `a6bcdb120b8a21255c6520f0504a13a5d37b9045`. AArch64 `rknpu.ko` passed MODPOST against built-in `vmlinux` exports with **zero warnings**. Module SHA-256: `df38db497c2cabb3250e93fa0b7154a8d2e6a77a8c34a08ea9ed7abc58db6db1`. Retained report: [artifact 16591588555](https://github.com/HelaFaye/Carbide/actions/runs/48917887057/artifacts/16591588555); artifact ZIP digest: `60db908e0cb125438e1c8443d7c4be628bd7dcfe3cc7cfd6e0bf834a603e2680`. This is build/link evidence only, not module installation or hardware qualification.
+
+The offline sanitizer suite passed 16/19 cases and failed MEM_SYNC cases 14–16 with `ret=-22`. Source review found that `rknpu_gem_sync_is_valid()` rejects size zero, even though the ioctl contains a validated-empty-range no-op. Earlier PR #8 documented empty syncs as no-op, while the later strict-range PR #12 appears to have removed that allowance together with over-range tolerance. The old stress test's expected result for `offset == object_size, size == 0` conflicts with the new extracted test. See [Carbide issue #4](https://github.com/HelaFaye/Carbide/issues/4). Keep this separate from the MI50 core image and resolve the intended UAPI contract before changing the candidate.
+
+### Local next-build gate — still pending
+
+The mounted SSD is not visible from the GitHub-connected environment. The exact three-clone test gate has **not** been run here. On the Arch host, preserve existing source clones and run:
+
+```bash
+VOL=/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7
+CARBIDE_SOURCE="$VOL/Carbide"
+MI50_SOURCE="$VOL/mi50-arm"
+OMNICORTEX_SOURCE="$VOL/OmniCortex"
+
+sudo -v
+bash "$CARBIDE_SOURCE/scripts/build-local.sh" \
+  --carbide-source "$CARBIDE_SOURCE" \
+  --mi50-source "$MI50_SOURCE" \
+  --omnicortex-source "$OMNICORTEX_SOURCE" \
+  --builder-root "$MI50_SOURCE/build" test
+```
+
+This must prove exact gitlink matches, clean clones, tool prerequisites and passing deterministic tests; retain the full report under `Carbide/build/test-reports/`. If it fails, stop and diagnose; do not patch, assemble or rebuild ROCm.
+
+After the gate passes, inspect the existing prefix provenance and the active containerd root. The expected external root recorded for the current host is `$VOL/containerd-root`, but verify it from the live Docker-selected containerd process:
+
+```bash
+CONTAINERD_ROOT="$VOL/containerd-root"
+python3 "$CARBIDE_SOURCE/scripts/inspect-containerd-root.py" \
+  --proc-root /proc \
+  --containerd-bin "$(command -v containerd)"
+```
+
+Only continue if the reported root matches `$CONTAINERD_ROOT`. Then run the wrapper's `image` mode with `--containerd-root "$CONTAINERD_ROOT"`. It repeats the test gate, checks the existing ROCm prefix manifest and performs image-only assembly/audits; it does not rebuild ROCm. Do not use the lower-level image adapter directly.
+
+**Still pending:** actual local test gate; local Armbian patch validation; checksummed image assembly and rootfs audit; Orange Pi boot; MI50 PCIe/KFD/HIP/parity; inference soak. Keep PR #3 open until CI is understood and local acceptance begins.

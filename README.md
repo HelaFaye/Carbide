@@ -153,7 +153,7 @@ The canonical local build procedure is [docs/LOCAL-BUILD.md](docs/LOCAL-BUILD.md
   [47003800221](https://github.com/HelaFaye/OmniCortex/actions/runs/47003800221).
   That is software/CPU integration evidence, not MI50/HIP qualification.
 - MI50 image-builder [PR #5](https://github.com/HelaFaye/mi50-arm/pull/5) remains open. The current platform gitlink is `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee`, the exact head of diagnostic PR [#9](https://github.com/HelaFaye/mi50-arm/pull/9). Exact-head standard CI [48911787053](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787053) and gfx906 compile CI [48911787039](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787039) passed; physical MI50 testing was skipped.
-- Carbide exact-head CI [48917050842](https://github.com/HelaFaye/Carbide/actions/runs/48917050842) passed Gateway/race/static analysis, source-pin and service/device-policy tests, NPU discovery/telemetry, Proxmox planning, local-build launcher tests and the ARM64 cross-build. The separate offline RKNPU sanitizer suite failed MEM_SYNC cases 14–16 (`ret=-22`); the RKNPU MODPOST lane was still running at the last check.
+- Carbide exact-head CI [48917887057](https://github.com/HelaFaye/Carbide/actions/runs/48917887057) passed the Gateway/race/static-analysis, service/device policy, source-pin, NPU discovery/telemetry, Proxmox planning, adapter/launcher and ARM64 cross-build jobs. The Linux v6.18 RKNPU AArch64 module also passed MODPOST with zero warnings (module SHA-256 `df38db497c2cabb3250e93fa0b7154a8d2e6a77a8c34a08ea9ed7abc58db6db1`; [report artifact](https://github.com/HelaFaye/Carbide/actions/runs/48917887057/artifacts/16591588555)). The separate offline RKNPU ASan/UBSan suite still fails MEM_SYNC cases 14–16 (`ret=-22`), tracked in [Carbide issue #4](https://github.com/HelaFaye/Carbide/issues/4); this is not MI50/ROCm and the candidate is not in the core image. The overall workflow is therefore failed.
 - The next image build is guarded by `scripts/test-next-build.sh`. Run `scripts/build-local.sh test` for the standalone pinned-source test gate; both `image` and `build` modes run it automatically after read-only preflight/prefix checks and before writes. Full details and prerequisites are in [docs/LOCAL-BUILD.md](docs/LOCAL-BUILD.md); reports are retained under `Carbide/build/test-reports/`.
 - `carbide-engine.service` is an integration template for a Unix-socket,
   API-key-protected MX llama-server. The MX fork is a reviewed candidate, not
@@ -185,15 +185,15 @@ bash "$VOL/Carbide/scripts/build-local.sh" \
   --carbide-source "$VOL/Carbide" \
   --mi50-source "$VOL/mi50-arm" \
   --omnicortex-source "$VOL/OmniCortex" \
-  --builder-root "$VOL/mi50-arm/build" \
-  --containerd-root "$VOL/docker-root" \
-  --switch-docker-armbian preflight
+  --builder-root "$VOL/mi50-arm/build" test
 ```
 
-The explicit `--switch-docker-armbian` option runs the host's profile switcher
-and verifies that the containerd daemon selected by `dockerd` is using the
-requested root. Omit that switch option on later invocations; keep
-`--containerd-root` to verify that the external profile is still active.
+The standalone `test` command above does not inspect or switch Docker/containerd.
+After it passes, activate or verify the external profile using the recorded
+`$VOL/containerd-root` path and `--containerd-root`. The launcher resolves the
+containerd daemon selected by `dockerd`; independently inspect that live root
+with `scripts/inspect-containerd-root.py`. Do not confuse the containerd image
+store with the separate Docker data-root reported by `docker info`.
 Use the host's `docker-normal` command after the build to return to the normal
 store. Neither the launcher nor the MI50 builder adds boot-time mount
 dependencies, changes mount flags or prunes either store.

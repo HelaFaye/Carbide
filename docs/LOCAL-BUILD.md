@@ -15,7 +15,7 @@ The maintained source roots are:
 | Carbide integration | `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/Carbide` | `Carbide/build/` |
 | MI50 platform | `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/mi50-arm` | `mi50-arm/build/` (Armbian worktrees, ROCm prefix, image and reports) |
 | OmniCortex workbench | `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/OmniCortex` | `OmniCortex/build/` |
-| External Docker/containerd store | `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/docker-root` | Managed by the host's `docker-armbian` / `docker-normal` profile switchers |
+| External Docker/containerd store | `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/containerd-root` | Managed by the host's `docker-armbian` / `docker-normal` profile switchers |
 
 MI50 and OmniCortex already ignore their repository-root `/build/` directories.
 Carbide's root build directory is excluded through that clone's
@@ -41,7 +41,7 @@ VOL=/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7
 CARBIDE_SOURCE="$VOL/Carbide"
 MI50_SOURCE="$VOL/mi50-arm"
 OMNICORTEX_SOURCE="$VOL/OmniCortex"
-CONTAINERD_ROOT="$VOL/docker-root"
+CONTAINERD_ROOT="$VOL/containerd-root"
 
 bash "$CARBIDE_SOURCE/scripts/build-local.sh" \
   --carbide-source "$CARBIDE_SOURCE" \
@@ -57,7 +57,7 @@ checkouts are clean, and that the MI50 and OmniCortex `HEAD` commits equal the
 Carbide gitlinks. It prepares the ignored `build/` layout. With the containerd
 options shown above, it also runs `docker-armbian`, waits for Docker to become
 available, and verifies the active containerd daemon selected by `dockerd` is
-using exactly `$VOL/docker-root`. A different active root causes a hard failure.
+using exactly `$VOL/containerd-root`. A different active root causes a hard failure.
 
 Use '--switch-docker-armbian' only when the external profile should be activated
 now. Supplying `--containerd-root` without that switch verifies the profile
@@ -127,11 +127,24 @@ and uses image-mode capacity requirements.
 ## External containerd storage profile
 
 The host supports an on-demand Docker/containerd storage switch. Use
-`--containerd-root "$VOL/docker-root" --switch-docker-armbian` to invoke the
+`--containerd-root "$VOL/containerd-root" --switch-docker-armbian` to invoke the
 installed `docker-armbian` profile switcher. The launcher then resolves the
 containerd process serving `dockerd`, reads its `--root` argument or effective
 containerd configuration, and requires the active root to match the requested
-path before forwarding `MI50_CONTAINERD_ROOT` to the MI50 runner.
+path before forwarding `MI50_CONTAINERD_ROOT` to the MI50 runner. The
+expected external store in the current host layout is `$VOL/containerd-root`;
+a directory name alone is not proof that Docker selected it. After profile
+activation, independently inspect the live daemon:
+
+```bash
+python3 "$CARBIDE_SOURCE/scripts/inspect-containerd-root.py" \
+  --proc-root /proc \
+  --containerd-bin "$(command -v containerd)"
+```
+
+The command prints the selected containerd PID and canonical root. Compare
+that root with `$CONTAINERD_ROOT`; do not confuse it with the distinct path
+reported by `docker info --format '{{.DockerRootDir}}'`.
 
 With Docker's containerd image store, image layers and snapshots can live under
 the containerd root while Docker's data-root still holds daemon metadata and
@@ -171,6 +184,10 @@ hash tied together in the generated manifests and logs.
 
 
 ## Test gate for the next build
+
+The next operator action is the standalone test gate; it deliberately omits
+Docker/containerd options. Run it before changing the Docker profile or
+reserving image-build storage.
 
 Before running the image mode, the launcher now executes
 `scripts/test-next-build.sh` against the three exact source clones. The
