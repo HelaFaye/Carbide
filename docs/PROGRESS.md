@@ -2218,3 +2218,46 @@ rerun the local test gate and verify all three checkouts remain clean; verify
 the active containerd root; run read-only patch/image preflights and the
 authoritative full prefix-input-hash check. Do not rebuild ROCm unless that
 check proves the cached prefix inputs differ.
+
+
+## 2026-12-11 — Bytecode-safe gate verified on maintainer host
+
+After pulling Carbide head `a928c7f7c1b097acaa454cb93afbac81fdeb5fde`,
+the maintainer removed only the three inspected `__pycache__` directories
+(their contents were exclusively `.pyc` files) and reran the full pinned
+source gate. Result: **29 groups passed, zero failed**. The second transcript
+is `Carbide/build/test-reports/next-build-20261212T050242Z-430430.log`.
+The post-run `git status --short --untracked-files=all` output showed no
+Python bytecode or other untracked test output. Carbide still reports
+`M platform/mi50-arm` for its initialized submodule checkout; the separate
+external MI50 and OmniCortex pinned worktrees were clean and matched their
+gitlinks. The local test-only invocation made no Docker/containerd changes,
+patch validation, ROCm rebuild or image assembly.
+
+The existing ROCm prefix is present at
+`$VOL/mi50-arm/build/ArmbianOPi5P/build/cache/mi50-arm64-cross`. Its
+manifest records ROCm 6.3.3, Armbian ref
+`db15c9ea657a9723dfb62d0c862d17a33987d12a`, original source
+`bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`, and legacy input fingerprint
+`1618131bceac213eb64fc629db9b94f96b59c70263f8f27f15f943030f67051c`.
+Both `hipcc` and `rocminfo` exist and are AArch64 ELF executables.
+
+Remote comparison of MI50 `bb2bcf5` to the Carbide pin `49580a3` shows
+22 intervening commits and no change to
+`scripts/build-rocm-arm64-cross.sh` (same blob SHA
+`3406007f7d48ad4fbc6a96825ea6c94e24a7e24d`). The
+`prefix_inputs_sha()` implementation in
+`scripts/ci-build-mi50-resolute-image.sh` is also identical at both refs,
+and the compare file list contains no referenced patch files. The remaining
+compatibility problem is that the legacy hash includes absolute file paths;
+the detached pin worktree path differs from the original source-root path.
+Do not rebuild or discard the prefix. Reconstruct the legacy hash from the
+two Git refs using the original path label (candidate roots include
+`$VOL/mi50-arm` and the earlier MI50 image worktree names), compare it to
+the manifest, and then implement/review a path-independent compatibility
+fix in the MI50 image runner before preflight.
+
+Current Carbide exact-head CI on `a928c7f7...`, run
+[48933668380](https://github.com/HelaFaye/Carbide/actions/runs/48933668380):
+Gateway/ARM64 passed; offline RKNPU sanitizer remains failed only on cases
+14–16; Linux 6.18 MODPOST was still in progress at the latest inspection.
