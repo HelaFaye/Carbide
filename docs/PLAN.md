@@ -1352,3 +1352,13 @@ remain local/synthetic.
 A new launcher regression injects a failing test-gate result and asserts that
 image assembly is not called and the failure transcript is retained. Exact
 head CI is the acceptance check for this fail-closed path.
+
+
+## Follow-up — image preflight ordering assertion corrected
+
+The first fail-closed regression run exposed an incorrect test expectation:
+the launcher correctly runs the non-writing `image --check-only` adapter
+preflight before invoking the test gate. The regression had expected the
+gate's event marker to be the first event. It now asserts the intended order:
+read-only image preflight, test gate, then no image assembly when the gate
+returns a failure. This does not weaken the build stop condition.

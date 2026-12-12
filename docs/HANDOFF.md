@@ -2526,3 +2526,12 @@ Exact-head workflow
 [48916133978](https://github.com/HelaFaye/Carbide/actions/runs/48916133978)
 is the acceptance gate for this commit. No local image build or physical
 hardware qualification has been performed.
+
+
+## 2026-12-11 — Fail-closed test assertion correction
+
+The initial regression run failed because the test expected the test-gate
+event before the image `--check-only` preflight. The implementation correctly
+performs the read-only preflight first. The corrected test requires:
+`image --check-only` → test gate → failure exit, with no
+`image --no-publish` invocation and a retained failed-test report.

@@ -2102,3 +2102,14 @@ The new fail-closed test and prerequisite checks are on head
 `f3de6ecdd49594b15d4fad96769ee4abe3311f58`; exact-head CI
 [48916133978](https://github.com/HelaFaye/Carbide/actions/runs/48916133978)
 was queued at the last check.
+
+
+## 2026-12-11 — Fail-closed gate test assertion correction
+
+Exact-head Carbide run
+[48916133978](https://github.com/HelaFaye/Carbide/actions/runs/48916133978)
+failed the new failure-path test because the assertion expected the test
+marker before the initial non-building `image --check-only` call. The
+observed order was correct: image preflight first, then the failing test gate.
+The test is corrected to assert that order, that no later adapter invocation
+occurs, and that the failed gate report is retained.
