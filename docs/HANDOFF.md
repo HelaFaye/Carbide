@@ -2713,3 +2713,66 @@ contents are unchanged.
 The RKNPU MEM_SYNC cases 14–16 remain an independent open issue and are not
 in the MI50 core-image payload. Physical Orange Pi boot, MI50 PCIe/KFD/HIP,
 GPU parity and inference soak are still unverified.
+
+
+## 2026-12-11 — Bytecode fix verified; ROCm prefix fingerprint handoff
+
+### Maintainer-host gate
+
+The maintainer pulled Carbide PR #3 to
+`a928c7f7c1b097acaa454cb93afbac81fdeb5fde`. The initial
+`__pycache__` pollution was inspected; all files were Python `.pyc` files,
+and only those three generated directories were removed. The updated gate
+exports `PYTHONDONTWRITEBYTECODE=1`.
+
+The repeated exact-source gate passed **29 groups, zero failures**. Report:
+`$VOL/Carbide/build/test-reports/next-build-20261212T050242Z-430430.log`.
+Afterward Carbide had no untracked test output; its only short-status entry
+was `M platform/mi50-arm` (initialized submodule checkout state). The
+external detached MI50 and OmniCortex pin worktrees were clean at
+`49580a30c2e8a1b023e280c080cb1d21ee3ab7ee` and
+`c310dbcb5194d4208024ae04e85b53da75ee555b` respectively.
+
+### Prefix evidence and next diagnostic
+
+Existing prefix:
+`$VOL/mi50-arm/build/ArmbianOPi5P/build/cache/mi50-arm64-cross`.
+
+Manifest:
+- ROCm: `6.3.3`
+- Armbian ref: `db15c9ea657a9723dfb62d0c862d17a33987d12a`
+- Original MI50 source: `bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`
+- Legacy `PREFIX_INPUTS_SHA`:
+  `1618131bceac213eb64fc629db9b94f96b59c70263f8f27f15f943030f67051c`
+
+The cached `target-rocm/bin/hipcc` and `rocminfo` both exist and
+`file` identifies them as AArch64 ELF executables. Their hashes were
+recorded in the maintainer's terminal output.
+
+Remote MI50 comparison `bb2bcf5...49580a3` is 22 commits ahead.
+`scripts/build-rocm-arm64-cross.sh` is byte-identical at both commits
+(blob SHA `3406007f7d48ad4fbc6a96825ea6c94e24a7e24d`); the
+`prefix_inputs_sha()` function at the old and new refs is also identical.
+The compare lists image preparation/runner/docs changes but no referenced
+ROCm patch paths. The legacy algorithm hashes absolute filenames in
+addition to contents, so a different worktree root can produce a different
+fingerprint even with identical build inputs. The first manual hash command
+also used an over-escaped patch regex and must not be used.
+
+**Next:** reconstruct the old manifest digest from Git blobs at
+`bb2bcf53f050b7adf52b3c5dbab5717b949ca95b`, using the source-root path
+label that was used when the prefix was built. Check candidate roots
+`$VOL/mi50-arm`, `$VOL/mi50-arm-image-build`, and
+`$VOL/mi50-arm-image-build-e3c1d2a`. Compute the same digest for pin
+`49580a30c2e8a1b023e280c080cb1d21ee3ab7ee` with the same path label.
+Proceed only if the reconstructed old hash equals the manifest and the
+pinned hash is identical. Then fix the path-sensitive legacy fingerprint
+handling in the MI50 runner in a reviewed MI50 PR, update Carbide's gitlink
+to that reviewed commit, and verify the migrated/reused prefix before image
+assembly. Do not rebuild or rewrite the prefix manifest speculatively.
+
+Latest Carbide run on head `a928c7f7...` is
+[48933668380](https://github.com/HelaFaye/Carbide/actions/runs/48933668380):
+Gateway/ARM64 passed, offline RKNPU MEM_SYNC cases 14–16 failed, and
+Linux 6.18 MODPOST was still running at the latest inspection. Keep that
+independent RKNPU issue out of the MI50 core-only image qualification.
