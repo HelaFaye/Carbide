@@ -1924,3 +1924,24 @@ independent of the ROCm/service integration.
 No target-host diagnostic output has yet been collected. The root cause of
 the reported KFD/rocminfo failure remains open; no physical MI50 runtime or
 local image build is claimed.
+
+
+## 2026-12-11 — Exact integration-head status refresh
+
+Carbide pin-sync commit `a4bc3bef879c78974389790ed3718521a3542882`
+updates the MI50 gitlink to `2515ec2c3ea9798711b679f977875a433a32165a`.
+Exact-head run
+[48910006770](https://github.com/HelaFaye/Carbide/actions/runs/48910006770)
+passed Gateway unit/race tests, static analysis, service/device policy,
+source pin and ARM64 cross-build checks. The independent offline RKNPU suite
+failed MEM_SYNC cases 14–16 (`ret=-22`); Linux 6.18 RKNPU MODPOST remains
+in progress. Do not report the whole workflow as green.
+
+OmniCortex PR #43's current head is
+`af16c5bb938af5bf0dc5591854fb3bc2f69d0e1d`. Its exact-head run
+[48910594664](https://github.com/HelaFaye/OmniCortex/actions/runs/48910594664)
+is queued. The resolver, regression tests, `AGENTS.md` and `docs/STATUS.md`
+now share the environment-isolated PATH contract.
+
+No target-host `check-mi50.sh` output, local Armbian patch run, image assembly,
+Orange Pi boot, physical KFD/HIP/parity test or inference soak is established.

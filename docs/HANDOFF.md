@@ -2349,9 +2349,10 @@ Ordered next steps:
 ## 2026-12-11 — Current handoff: exact MI50 pin and CI recheck
 
 **Working Carbide branch:** `fix/rocminfo-runtime-integration`  
+**Carbide pin-sync commit:** `a4bc3bef879c78974389790ed3718521a3542882`  
 **MI50 gitlink:** `2515ec2c3ea9798711b679f977875a433a32165a`  
 **MI50 source PR:** [#9](https://github.com/HelaFaye/mi50-arm/pull/9)  
-**OmniCortex discovery PR:** [#43](https://github.com/HelaFaye/OmniCortex/pull/43)
+**OmniCortex discovery PR:** [#43](https://github.com/HelaFaye/OmniCortex/pull/43), current head `af16c5bb938af5bf0dc5591854fb3bc2f69d0e1d`
 
 The MI50 gitlink was advanced from
 `9f482a09924e13d764040b8a8df719044dd7f252` to the current PR #9 head
@@ -2364,12 +2365,20 @@ and gfx906 compile CI
 [48909005891](https://github.com/HelaFaye/mi50-arm/actions/runs/48909005891)
 passed. The self-hosted physical-MI50 job was skipped.
 
-Carbide CI
-[48908907941](https://github.com/HelaFaye/Carbide/actions/runs/48908907941)
-passed Gateway tests and ARM64 cross-build. Its separate offline RKNPU
-MEM_SYNC tests failed cases 14–16 (`ret=-22`); the Linux 6.18 MODPOST
-job was still in progress when inspected. Keep this unrelated RKNPU issue
-separate from the ROCm diagnosis.
+Carbide exact-head CI
+[48910006770](https://github.com/HelaFaye/Carbide/actions/runs/48910006770)
+on pin-sync commit `a4bc3bef879c78974389790ed3718521a3542882` passed
+Gateway unit/race tests, static analysis, service identity and GPU device
+policy checks, source-pin tests, and the ARM64 cross-build. The separate
+offline RKNPU MEM_SYNC suite failed cases 14–16 (`ret=-22`). The Linux
+6.18 RKNPU MODPOST build remains in progress at the latest inspection.
+This RKNPU issue is independent of the MI50 ROCm/service integration.
+
+OmniCortex PR #43 now includes explicit child-environment PATH isolation and
+the matching AGENTS/STATUS updates. Its current exact-head workflow
+[48910594664](https://github.com/HelaFaye/OmniCortex/actions/runs/48910594664)
+is queued on `af16c5bb938af5bf0dc5591854fb3bc2f69d0e1d`; no final-head pass
+is claimed yet.
 
 ### Ordered next steps
 
