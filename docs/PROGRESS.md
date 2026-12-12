@@ -11,7 +11,7 @@ so their commit histories and component-specific instructions stay authoritative
 
 | Component | Gitlink revision | Current status |
 | --- | --- | --- |
-| `platform/mi50-arm` | `cb9388613503ec90597b667fb4e911b02326813a` | PR #9 rocminfo diagnostic fix; standard CI run 48907420216 passed; gfx906 compile run 48907420274 in progress; physical KFD/HIP runtime still unverified |
+| `platform/mi50-arm` | `cb9388613503ec90597b667fb4e911b02326813a` | PR #9 rocminfo diagnostic fix; standard CI run 48907420216 passed; gfx906 compile run 48907420274 passed (self-hosted physical-MI50 job skipped); physical KFD/HIP runtime still unverified |
 | `workbench/omnicortex` | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; CPU/x86 CI evidence only |
 
 A local recursive clone/submodule checkout has not yet been performed; the
@@ -1881,8 +1881,8 @@ passed the fake-sysfs diagnostic tests, ShellCheck, ROCm cross-build
 regressions, the native ARM64 Resolute image customizer, and the Linux 6.18
 ARM64 AMDGPU TTM object compile. Separate gfx906 compile CI
 [48907420274](https://github.com/HelaFaye/mi50-arm/actions/runs/48907420274)
-was in progress at this handoff; its full self-hosted MI50 hardware job is
-skipped.
+passed gfx906 HSACO/bitsandbytes and x86-64/AArch64 libdrm compilation;
+the full self-hosted MI50 hardware job was skipped.
 
 Carbide's systemd-layout regression now asserts that the engine unit retains
 the MI50 ROCm environment file, the non-coherent-host setting, explicit
