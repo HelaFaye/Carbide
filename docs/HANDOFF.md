@@ -2507,3 +2507,22 @@ against the exact image SHA-256. Known RKNPU MEM_SYNC sanitizer cases 14–16
 **Not yet verified:** the new test gate has not yet been run on the maintainer's
 actual source clones; current exact-head CI must validate the launcher tests
 and shell syntax first.
+
+
+## 2026-12-11 — Fail-closed build test gate follow-up
+
+The pre-assembly test runner now checks for Git, Bash, Python/pytest,
+ShellCheck, Go, `cc`, `readelf` and non-interactive sudo before invoking
+the source test suites. The systemd policy test also depends on
+`systemd-sysusers` and `systemd-tmpfiles`. The single upstream network read
+is the exact Armbian `mountpoints.sh` at the immutable pinned ref, used to
+prove the temporary-directory patch still applies and reverses exactly.
+
+The retained test transcript uses a per-process suffix. The new fail-closed
+test injects exit status 17 and verifies the image adapter is never invoked
+past `image --check-only`, with the failed gate log retained.
+
+Exact-head workflow
+[48916133978](https://github.com/HelaFaye/Carbide/actions/runs/48916133978)
+is the acceptance gate for this commit. No local image build or physical
+hardware qualification has been performed.

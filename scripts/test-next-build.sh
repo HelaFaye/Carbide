@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deterministic pre-assembly test gate for the pinned Carbide/MI50 build inputs.
+# Reproducible pre-assembly test gate for the pinned Carbide/MI50 build inputs.
 set -u
 set -o pipefail
 

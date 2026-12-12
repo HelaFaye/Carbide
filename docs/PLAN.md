@@ -1338,3 +1338,17 @@ the exact raw image SHA-256: 3/3 cold boots, 5/5 MI50 KFD cold starts,
 10/10 HIP smoke runs, full GPU parity and a 30-minute inference soak. The
 known RKNPU offline sanitizer MEM_SYNC failures 14–16 (`ret=-22`) keep
 RKNPU disabled for the next core-only build and block later NPU inclusion.
+
+
+## Follow-up — test gate fail-closed coverage
+
+The pre-build gate now checks its host prerequisites before starting tests:
+Git, Bash, Python/pytest, ShellCheck, Go, C compiler, readelf and non-interactive
+sudo. The output report uses a per-process suffix so parallel or same-second
+runs cannot overwrite one another. The MI50 image-policy test fetches only
+the source file at the immutable Armbian commit under test; the other fixtures
+remain local/synthetic.
+
+A new launcher regression injects a failing test-gate result and asserts that
+image assembly is not called and the failure transcript is retained. Exact
+head CI is the acceptance check for this fail-closed path.

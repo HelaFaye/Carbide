@@ -220,7 +220,7 @@ run_build_test_gate() {
   local -a pipeline_status
   mkdir -p "$report_dir" || fail "Could not create test report directory: $report_dir"
   report_stamp=$(date -u +%Y%m%dT%H%M%SZ)
-  report_file="$report_dir/next-build-$report_stamp-$.log"
+  report_file="$report_dir/next-build-$report_stamp-$BASHPID.log"
   log 'Running the required pinned-source test gate before image assembly.'
   bash "$CARBIDE_SOURCE/scripts/test-next-build.sh" \
     --carbide-source "$CARBIDE_SOURCE" \

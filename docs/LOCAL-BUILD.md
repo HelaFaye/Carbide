@@ -204,3 +204,14 @@ PCIe/driver/KFD cold starts, 10/10 HIP smoke passes, GPU parity and a
 30-minute inference soak. The existing offline RKNPU MEM_SYNC failures in
 cases 14–16 (`ret=-22`) block any future NPU-enabled product image; RKNPU is
 not included in this MI50 core-only artifact.
+
+
+### Build-gate host prerequisites
+
+The test gate fails early unless the host has `git`, `bash`, `python3`
+with `pytest`, `shellcheck`, Go, `cc`, `readelf`, and non-interactive
+`sudo`. The service-layout test also requires `systemd-sysusers` and
+`systemd-tmpfiles`. Refresh sudo authentication with `sudo -v` before
+running the gate. The MI50 image-policy test makes one read-only request for
+the exact Armbian source file at the pinned commit; the other fixtures use
+local sources and synthetic hardware.

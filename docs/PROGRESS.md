@@ -2083,3 +2083,22 @@ CI checks. Physical Orange Pi boot, MI50 PCIe/KFD/HIP, parity and inference
 soak remain hardware-only gates. RKNPU sanitizer MEM_SYNC cases 14–16
 (`ret=-22`) remain a blocker to any future NPU-enabled image, not this
 core-only MI50 artifact.
+
+
+## 2026-12-11 — Build gate fail-closed regression added
+
+The gate now verifies prerequisites (Git, Bash, Python/pytest, ShellCheck,
+Go, C compiler, readelf and non-interactive sudo) before running. Report
+filenames include the launcher process ID. A new local-launcher test makes
+the test gate return a nonzero exit and checks that the only MI50 adapter call
+is the non-building image preflight; image assembly is blocked, and the failure
+report is preserved.
+
+The first implementation's exact-head Carbide CI on
+[48915839204](https://github.com/HelaFaye/Carbide/actions/runs/48915839204)
+passed Gateway/race/static-analysis/source adapter/device policy and the
+local launcher test step, including the source pin and image-order regressions.
+The new fail-closed test and prerequisite checks are on head
+`f3de6ecdd49594b15d4fad96769ee4abe3311f58`; exact-head CI
+[48916133978](https://github.com/HelaFaye/Carbide/actions/runs/48916133978)
+was queued at the last check.
