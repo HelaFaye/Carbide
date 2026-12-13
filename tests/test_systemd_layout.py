@@ -51,6 +51,20 @@ def main() -> None:
         raise SystemExit("engine socket directory must be private and removed on stop")
     if "SupplementaryGroups=render video carbide-models" not in engine:
         raise SystemExit("engine must receive explicit GPU and model-read groups")
+    engine_runtime_requirements = (
+        "EnvironmentFile=-/etc/mi50-rocm.env",
+        "Environment=HSA_USERPTR_FOR_PAGED_MEM=0",
+        "Environment=HIP_VISIBLE_DEVICES=0",
+        "Environment=ROCR_VISIBLE_DEVICES=0",
+        "DevicePolicy=closed",
+        "DeviceAllow=/dev/kfd rw",
+        "DeviceAllow=/dev/dri/renderD* rw",
+    )
+    for requirement in engine_runtime_requirements:
+        if requirement not in engine:
+            raise SystemExit(f"engine is missing its MI50 runtime contract: {requirement}")
+    if "PrivateDevices=yes" in engine:
+        raise SystemExit("engine must not hide the host KFD/DRM device nodes")
     if "Group=carbide-api" not in gateway or "PrivateDevices=yes" not in gateway:
         raise SystemExit("gateway must use the API socket group and private device namespace")
     if "StateDirectoryMode=0700" not in studio or "PrivateDevices=yes" not in studio:
