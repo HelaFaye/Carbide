@@ -3103,3 +3103,86 @@ The current MI50 PR #9 head and Carbide gitlink are both
 sudo refresh/retry and safe tmpfs cleanup behavior plus the corrected static
 regression assertion. Exact-head MI50 standard and gfx906 CI have started;
 do not begin the image build until those checks pass.
+
+
+## 2026-12-13 — Current handoff after MI50 platform merge
+
+### Current immutable source pins
+
+- Carbide branch: `fix/rocminfo-runtime-integration` (PR #3 remains open
+  against `feat/arm64-platform-image-build`; not merged to Carbide `main`).
+- MI50 `main` and Carbide `platform/mi50-arm` gitlink:
+  `6810a56500001575faf5e8deee8e5e76aedd1774`.
+- MI50 merge commit parents:
+  `7d5a2dd5d764bcd16cf96e10a40df37e3ac77455` (PR #8) and
+  `c29b836813607673af683333d540754d360ad1f3` (reconciled PR #9).
+- OmniCortex remains pinned at
+  `c310dbcb5194d4208024ae04e85b53da75ee555b`.
+
+The MI50 repository's explicit `main` branch now contains the compatible
+merged source history, but GitHub's default-branch setting is still
+`claude/wonderful-mendel-d4h4r7`; do not assume the default has changed.
+
+### Source and CI evidence
+
+PR #8 fixed the Linux 6.18.67 RK3588 HDMI connector compile break with the
+ordered `rk3588-1302-mi50-...` follow-up patch. It also integrated a
+disk-backed sparse ext4 `.tmp` workspace, pre-created the Docker-visible
+loop device, sudo keepalive, and kernel-package-specific build-log retention.
+
+PR #9 adds fail-closed noninteractive Armbian patch-only verification,
+ANSI-stripped log checks, strict path-independent ROCm prefix provenance,
+daemon-owned containerd path handling, and more reliable rocminfo/KFD
+diagnostics. Shared image-builder changes were manually reconciled so cleanup
+never reverses the Armbian `.tmp` compatibility patch while its mount is
+live and cached kernels must be accompanied by the log that built the exact
+installed package.
+
+Exact merged-tree/candidate CI results:
+- complete standard `checks` suite: passed;
+- Linux 6.18 ARM64 AMDGPU TTM object: passed;
+- native Resolute ARM64 image customizer: passed;
+- x86-64 and AArch64 libdrm builds: passed;
+- gfx906 HSACO plus bitsandbytes HIP backend: passed on the reconciled PR #9
+  head and on the merge-candidate run;
+- physical-MI50 job: skipped.
+
+The main-push workflow re-ran the same checks and the standard suite, TTM
+object, customizer, and both libdrm targets passed. Its gfx906 container
+startup was still in progress at the last status check; the identical source
+workflow already passed on the exact reconciled source head and candidate
+tree. No physical hardware execution is implied.
+
+### Ordered maintainer-host actions
+
+1. Update only the existing dedicated MI50 pin worktree
+   `$VOL/mi50-arm-carbide-pin` to `6810a56500001575faf5e8deee8e5e76aedd1774`
+   after checking that it is clean and the update is a fast-forward. Preserve
+   the ordinary MI50 developer checkout; do not reclone or force-checkout.
+2. Confirm the Carbide branch's gitlink, the dedicated MI50 worktree, and the
+   unchanged OmniCortex worktree are clean and match their exact pins.
+3. Re-run `scripts/build-local.sh test` from the existing Carbide checkout;
+   the expanded pre-assembly gate must pass before image writes.
+4. Run the formal Armbian patch-log verifier against the retained
+   `cdff9771-d0a7-45e2-97a1-4f1f10e6cf2d` log using the exact RK3588 family
+   config, Linux 6.18.67 SHA, and empty CAN override name. Do not repeat the
+   live patch-stack run unless this verification fails and diagnosis requires
+   it.
+5. Preserve the existing ROCm 6.3.3 prefix. Use image-only mode through the
+   Carbide adapter after the exact v1 legacy or v2 provenance check passes.
+   Do not run `all` or `rocm` and do not rewrite the prefix manifest.
+   Publication stays disabled.
+6. Inspect the final image audit, raw and compressed SHA-256, manifest,
+   exact kernel build log, rootfs ELF/dependency closure, and zstd integrity
+   before considering any flash. Keep an explicit recovery/backup path.
+
+Before launching another image command, inspect the existing terminal/process
+state: the prior local image invocation had reached a sudo prompt. Do not start
+a duplicate while that invocation may still be active.
+
+The resulting artifact is only the MI50/Resolute platform base image. Carbide
+gateway, inference engine, and OmniCortex Studio composition are still
+unfinished. No local image assembly, final audit, Orange Pi boot, MI50
+PCIe/BAR/driver/KFD, HIP correctness/parity, inference soak, thermal, or
+physical qualification has been completed in this handoff. Do not flash or
+describe hardware as qualified.

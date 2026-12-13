@@ -1549,3 +1549,35 @@ rerun that gate against the new MI50 pin, nor run the corrected live
 the updated pinned-source gate and live patch-log verifier pass, followed by
 read-only legacy prefix acceptance. The original cache manifest/prefix remain
 untouched.
+
+
+## 2026-12-13 — MI50 platform branch reconciliation
+
+MI50 platform PR #8 (Linux 6.18.67 RK3588 HDMI correction and disk-backed
+Armbian `.tmp`) and PR #9 (runtime diagnostics, noninteractive patch-log
+verification, and ROCm prefix provenance) have been integrated into MI50
+`main`. The integration branch pins the immutable two-parent merge commit
+`6810a56500001575faf5e8deee8e5e76aedd1774`, whose parents are the prior
+MI50 `main` commit `7d5a2dd5d764bcd16cf96e10a40df37e3ac77455` and the
+reconciled PR #9 head `c29b836813607673af683333d540754d360ad1f3`.
+
+Exact-tree CI passed the standard regression suite, ARM64 Linux 6.18 AMDGPU
+TTM object compile, Resolute ARM64 customizer, and x86-64/AArch64 libdrm
+compiles. The candidate gfx906 HSACO/bitsandbytes job also passed; a separate
+duplicate run on the main-push event remained in container initialization.
+The self-hosted physical-MI50 job was skipped. These results do not qualify an
+Orange Pi boot, PCIe/BAR/coherency, KFD, HIP execution, or inference.
+
+The source pin is deliberately moved to the merged platform commit rather
+than floating to a branch name. OmniCortex remains pinned to
+`c310dbcb5194d4208024ae04e85b53da75ee555b`. Carbide PR #3 remains an open
+integration change based on `feat/arm64-platform-image-build`; it is not
+merged into Carbide `main` because the complete Carbide image/product
+integration is still incomplete. The MI50 repository's GitHub default-branch
+setting also remains unchanged; its explicit `main` branch now contains the
+merged history.
+
+The existing ROCm 6.3.3 prefix must be reused only after the current adapter
+and MI50 image builder accept its read-only provenance. Do not rebuild ROCm
+or treat compile CI as a physical hardware result. The local Armbian image
+assembly and final image audit remain the next maintainer-host gates.

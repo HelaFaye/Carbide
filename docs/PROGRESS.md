@@ -2599,3 +2599,51 @@ is now this exact revision. The correction changes only the test assertion.
 MI50 standard and gfx906 checks have restarted on this head. Carbide's MI50
 gitlink is updated to this corrected exact SHA; hold the local image build
 until both source CI runs have finished successfully.
+
+
+## 2026-12-13 — MI50 PRs reconciled and merged to platform main
+
+MI50 branch analysis found that the previous GitHub default branch was
+`claude/wonderful-mendel-d4h4r7`, not `main`. A new explicit `main` branch
+was created from that already-integrated base. The default-branch setting was
+not changed.
+
+The compatible image-build and runtime-diagnostics work was integrated in
+two steps:
+
+- MI50 PR #8 merged as `7d5a2dd5d764bcd16cf96e10a40df37e3ac77455`. It adds
+  the 6.18.67 HDMI follow-up patch
+  `rk3588-1302-mi50-drm-rockchip-dw-hdmi-qp-attach-hdmi-connector.patch`,
+  which changes the stale connector argument to `hdmi->connector` while
+  preserving the 6.18.67 `drm_connector_attach_encoder()` call. It also
+  retains the sparse ext4 disk-backed Armbian `.tmp` default, early loop
+  device creation, long-build sudo keepalive, and exact kernel-package build
+  log provenance.
+- MI50 PR #9 was reconciled with PR #8 and merged as the two-parent commit
+  `6810a56500001575faf5e8deee8e5e76aedd1774`. Its parents are the PR #8
+  merge `7d5a2dd5d764bcd16cf96e10a40df37e3ac77455` and reconciled PR #9 head
+  `c29b836813607673af683333d540754d360ad1f3`. The reconciliation preserves
+  the disk-backed workspace and kernel evidence checks, fail-closed
+  `kernel-patches-to-git` verifier, ANSI-stripped log checks, privileged
+  daemon-owned containerd path resolution, path-independent prefix
+  provenance, rocminfo/KFD diagnostics, and sudo cleanup protections.
+
+On the exact reconciled source head, hosted standard CI passed the complete
+checks suite; the ARM64 AMDGPU TTM object, native Resolute ARM64 customizer,
+and x86-64/AArch64 libdrm builds passed. The gfx906 HSACO and bitsandbytes
+HIP backend compile passed on the reconciled PR head and on the candidate
+merge tree; a duplicate main-push instance was still in container
+initialization at the last check. Physical-MI50 CI was skipped.
+
+Carbide's `platform/mi50-arm` gitlink is now synchronized to
+`6810a56500001575faf5e8deee8e5e76aedd1774`. OmniCortex remains at
+`c310dbcb5194d4208024ae04e85b53da75ee555b`. Carbide PR #3 remains open
+against `feat/arm64-platform-image-build`; its integration work is not
+promoted to Carbide `main` because the full standalone image/product
+composition is not complete.
+
+No local image build, image checksum/audit, Orange Pi boot, MI50 PCIe/KFD
+probe, HIP workload, parity run, or inference soak is claimed by these
+source/CI merges. Preserve the existing ROCm 6.3.3 prefix and validate its
+provenance read-only before image-only assembly; do not rebuild ROCm merely
+because the image-builder commit changed.
