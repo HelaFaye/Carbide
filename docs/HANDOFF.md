@@ -105,11 +105,16 @@ helper does not print or persist its bearer token outside its private generated
 runtime configuration.
 
 The MI50 source pin remains
-`6810a56500001575faf5e8deee8e5e76aedd1774`. The OmniCortex pin candidate is
-`adf932704803756dd7126d66b8dcafc95187be29`; upstream exact-main workflow
-[49092917875](https://github.com/HelaFaye/OmniCortex/actions/runs/49092917875)
-passed. Carbide PR #4 performs the focused gitlink update and must pass the
-Carbide exact-head workflow before adoption.
+`6810a56500001575faf5e8deee8e5e76aedd1774`. The OmniCortex pin
+`adf932704803756dd7126d66b8dcafc95187be29` was adopted in Carbide PR #5,
+merged at [`da52af1`](https://github.com/HelaFaye/Carbide/commit/da52af1f6e1e1ef0b9be9d84c9884d73de3bc843).
+Upstream exact-main workflow
+[49092917875](https://github.com/HelaFaye/OmniCortex/actions/runs/49092917875),
+Carbide PR-head workflow
+[49114792678](https://github.com/HelaFaye/Carbide/actions/runs/49114792678),
+and Carbide post-merge workflow
+[49114979828](https://github.com/HelaFaye/Carbide/actions/runs/49114979828)
+all passed.
 
 ## Ordered next steps
 
@@ -3238,19 +3243,30 @@ parity or inference-soak evidence is claimed.
 
 ## 2026-12-13 golden-branch consolidation
 
-Carbide `main` is the integration destination. The consolidated candidate retains the full `fix/rocminfo-runtime-integration` implementation and the newer `main`-only OpenAI-compatible linked-host helper/tests. Its source gitlinks are MI50 `6810a56500001575faf5e8deee8e5e76aedd1774` and OmniCortex `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829`. No submodule checkout was changed to produce this tree.
+Carbide PR #3 merged the platform/runtime integration into `main` at
+`6bb4408451ce7e2dd9e94fc317c5160000b04361`. It retained the newer
+OpenAI-compatible linked-host helper/tests and fixed the MI50 gitlink at
+`6810a56500001575faf5e8deee8e5e76aedd1774`. The OmniCortex gitlink was
+subsequently advanced from `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829`
+to `adf932704803756dd7126d66b8dcafc95187be29` in PR #5. No local submodule
+checkout was changed to produce the remote integration tree.
 
 The exact-head Carbide CI run `49087882821` passed Gateway tests/ARM64 cross-build and the pinned Linux 6.18 RKNPU MODPOST build, but the separate offline RKNPU sanitizer job failed MEM_SYNC cases 14–16 (`ret=-22`). The known zero-length/empty-range contract mismatch remains tracked in issue #4 and is not evidence of an MI50 failure. Do not describe the overall workflow as green. No physical Orange Pi boot or MI50/KFD/HIP qualification is claimed.
 
-## OmniCortex source pin update — 2026-12-13
+## OmniCortex source pin update — merged 2026-12-13
 
-The candidate advances `workbench/omnicortex` from `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829` to
-`adf932704803756dd7126d66b8dcafc95187be29` (88 commits, zero commits behind the old pin). The new head
+Carbide PR #5 advanced `workbench/omnicortex` from
+`dfdd97cfd1757ac85f1c73b04240a4d08fe9c829` to
+`adf932704803756dd7126d66b8dcafc95187be29` (88 commits, zero behind) and
+merged at `da52af1f6e1e1ef0b9be9d84c9884d73de3bc843`. The new head
 includes the reviewed emotion registry/mapping, LittleBit Q6_K import,
 operator-controlled MCP trust, deferred tool discovery, and tool-call
-benchmark integrations. Its exact-main full software CI
-[49092917875](https://github.com/HelaFaye/OmniCortex/actions/runs/49092917875)
-passed. PR #4 carries only the gitlink and synchronized current-state docs;
-it does not vendor OmniCortex into Carbide. Carbide's CI and local pre-assembly
-gate continue to check the linked-host contract plus the pinned workbench
-accelerator/installer probes. No MI50/ARM64 hardware qualification is inferred.
+benchmark integrations. OmniCortex exact-main workflow
+[49092917875](https://github.com/HelaFaye/OmniCortex/actions/runs/49092917875),
+Carbide PR-head workflow
+[49114792678](https://github.com/HelaFaye/Carbide/actions/runs/49114792678),
+and Carbide post-merge workflow
+[49114979828](https://github.com/HelaFaye/Carbide/actions/runs/49114979828)
+all passed. The update changes only the gitlink and synchronized current-state
+docs; it does not vendor OmniCortex into Carbide. No MI50/ARM64 hardware
+qualification is inferred.
