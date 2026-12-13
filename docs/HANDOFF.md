@@ -20,7 +20,7 @@ git status --short
 Pinned source commits:
 
 - `platform/mi50-arm`: `6810a56500001575faf5e8deee8e5e76aedd1774` (MI50 `main`; PRs #8/#9 merged; standard and gfx906 CI passed; physical MI50 job skipped)
-- `workbench/omnicortex`: `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829` (reviewed OmniCortex `main` integration pin, including OpenAI-compatible endpoint links)
+- `workbench/omnicortex`: `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829` (immutable Carbide integration pin; OmniCortex upstream `main` is now `adf932704803756dd7126d66b8dcafc95187be29`, and requires a focused pin-update compatibility gate before advancing this gitlink)
 
 Do not advance gitlinks just to follow upstream branches. Read each
 submodule's `AGENTS.md` and its plan/progress/handoff before editing.
@@ -82,22 +82,38 @@ service stops.
 
 ## Verification status
 
-Main CI run
-[47023158723](https://github.com/HelaFaye/Carbide/actions/runs/47023158723)
-passed on commit `0b619eb80e3d75f49455b55387a021552d93bbfb`: Go race tests,
-`go vet`, OmniCortex linked-host credential tests, systemd sysusers/tmpfiles
-provisioning tests, and ARM64 gateway cross-build. The provisioning regression
-executes the real systemd parsers against an isolated temporary root.
+Carbide PR [#3](https://github.com/HelaFaye/Carbide/pull/3) was merged into
+`main` at [`6bb4408`](https://github.com/HelaFaye/Carbide/commit/6bb4408451ce7e2dd9e94fc317c5160000b04361).
+Its exact PR-head workflow
+[49092252644](https://github.com/HelaFaye/Carbide/actions/runs/49092252644)
+passed the Gateway/ARM64 integration checks. The former draft PR #1 is
+superseded by this aggregate integration.
+
+The optional external RK3588 RKNPU candidate was moved to the manual-only
+`.github/workflows/rknpu-candidate.yml` workflow. Its pinned Linux 6.18 module
+build passed MODPOST, but its offline MEM_SYNC sanitizer still fails cases
+14–16 (`ret=-22`) and remains tracked in
+[issue #4](https://github.com/HelaFaye/Carbide/issues/4). This failure is not
+represented as a core Carbide or MI50 failure, and the candidate is not approved
+or hardware-qualified.
 
 The Studio linked-host helper is
-`server/tools/configure-omnicortex-links.py`; its tests are in
-`server/tools/test_configure_omnicortex_links.py`. It writes only a minimal
-linked-host configuration under a private runtime directory and does not
-print or persist its bearer token outside that generated file.
+`server/tools/configure-omnicortex-links.py`; it emits an OpenAI-compatible
+inference endpoint (`kind: "openai"`) pointing at the Carbide gateway. Its
+exact-key and credential tests are part of the core integration gate. The
+helper does not print or persist its bearer token outside its private generated
+runtime configuration.
+
+The immutable Carbide source pins remain MI50
+`6810a56500001575faf5e8deee8e5e76aedd1774` and OmniCortex
+`dfdd97cfd1757ac85f1c73b04240a4d08fe9c829`. OmniCortex upstream `main` has
+advanced to `adf932704803756dd7126d66b8dcafc95187be29`; do not advance the
+Carbide gitlink until a dedicated pin-update PR passes the workbench
+accelerator/installer tests and Carbide integration gate.
 
 ## Ordered next steps
 
-1. Verify the latest exact-head Carbide CI run and inspect any failed step/log; keep the unrelated offline RKNPU MEM_SYNC regression tracked in Carbide issue #4.
+1. Keep the merged Carbide `main` as the integration base. Preserve the optional RKNPU MEM_SYNC failure record in issue #4 and use the manual-only candidate workflow when changing that external driver.
 2. Complete the 217-commit MX fork-only review in `docs/ENGINE-REVIEW.md`.
    Choose a fixed MX commit or a reviewed upstream-plus-gfx906-patch strategy;
    do not float `master`.

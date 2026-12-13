@@ -4,9 +4,9 @@ Updated: 2026-12-13
 
 ## Golden integration branch — 2026-12-13
 
-Carbide `main` is the sole integration destination. The candidate combines the platform-image, diagnostics, service, launcher and Proxmox integration work from the aggregate PR #3 stack with the current `main` linked-host adapter and exact-key tests. Retain the immutable source pins: MI50 `6810a56500001575faf5e8deee8e5e76aedd1774`; OmniCortex `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829`.
+Carbide `main` is the sole integration destination, and the aggregate platform-image, diagnostics, service, launcher and Proxmox integration stack was merged in PR #3 at `6bb4408451ce7e2dd9e94fc317c5160000b04361`. The exact PR-head core workflow passed. Retain the immutable source pins: MI50 `6810a56500001575faf5e8deee8e5e76aedd1774`; OmniCortex `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829`. OmniCortex upstream `main` is now `adf932704803756dd7126d66b8dcafc95187be29`; update the gitlink only through a focused pin-update candidate with component and Carbide integration tests.
 
-The only known failing Carbide workflow component is the independent offline RKNPU MEM_SYNC sanitizer: cases 14–16 return `-EINVAL` (`ret=-22`) for the unresolved empty-range contract. The Linux 6.18 RKNPU MODPOST job and Gateway/ARM64 cross-build pass. Keep issue #4 open and separate this candidate-driver defect from MI50 qualification. Image assembly, Orange Pi boot, and physical MI50/KFD/HIP qualification remain outstanding.
+The external RKNPU MEM_SYNC sanitizer remains a separate known failure: cases 14–16 return `-EINVAL` (`ret=-22`) for the unresolved empty-range contract. Its validation is now manual-only and issue #4 remains open. The core Carbide workflow passed after this isolation. Image assembly, Orange Pi boot, and physical MI50/KFD/HIP qualification remain outstanding.
 
 This plan is the single ordering for the Carbide monorepo. Detailed source-
 component plans remain in their submodules and are not copied here.
