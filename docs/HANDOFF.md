@@ -3186,3 +3186,36 @@ unfinished. No local image assembly, final audit, Orange Pi boot, MI50
 PCIe/BAR/driver/KFD, HIP correctness/parity, inference soak, thermal, or
 physical qualification has been completed in this handoff. Do not flash or
 describe hardware as qualified.
+
+
+## 2026-12-13 — final source pin and CI handoff
+
+Current Carbide branch head:
+`f1fc9f48f3b35e1de245a9fdcdd7316592ece8c6`. Its MI50 gitlink points to
+`6810a56500001575faf5e8deee8e5e76aedd1774`, the two-parent MI50 main merge
+of PRs #8 and #9. OmniCortex remains unchanged at
+`c310dbcb5194d4208024ae04e85b53da75ee555b`.
+
+The merged MI50 main-push CI is green for the standard checks, ARM64 TTM
+object, Resolute ARM64 customizer, x86-64/AArch64 libdrm and gfx906 HSACO/
+bitsandbytes backend compile. The physical-MI50 job was skipped.
+
+Carbide PR #3 Gateway/ARM64 CI passed on this updated pin. The separate RKNPU
+offline regression still fails MEM_SYNC cases 14–16 (`ret=-22`), and its
+Linux 6.18 MODPOST build was still running at the last check. This is not an
+MI50 image-build regression. PR #3 remains open and based on
+`feat/arm64-platform-image-build`; do not merge the incomplete Carbide
+product-image integration to Carbide `main` solely to complete the MI50
+source-pin synchronization.
+
+Next on the maintainer workstation: update the clean dedicated MI50 detached
+pin worktree to `6810a56500001575faf5e8deee8e5e76aedd1774`, confirm it matches
+the Carbide submodule, and run the existing 31-group local pre-assembly gate.
+Then verify the retained Armbian patch log and the cached ROCm 6.3.3 prefix
+provenance read-only before image-only assembly. Inspect whether the earlier
+image command is still active before starting another invocation. Keep
+publication disabled and do not flash without a complete image audit and a
+recoverable backup/boot path.
+
+No local image, Orange Pi boot, physical MI50 driver/KFD/HIP execution,
+parity or inference-soak evidence is claimed.

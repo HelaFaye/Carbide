@@ -2647,3 +2647,26 @@ probe, HIP workload, parity run, or inference soak is claimed by these
 source/CI merges. Preserve the existing ROCm 6.3.3 prefix and validate its
 provenance read-only before image-only assembly; do not rebuild ROCm merely
 because the image-builder commit changed.
+
+
+## 2026-12-13 — final merged MI50 CI and Carbide integration status
+
+The MI50 two-parent merge `6810a56500001575faf5e8deee8e5e76aedd1774`
+is now on the explicit `main` branch. Its main-push CI completed successfully:
+the standard regression suite, Linux 6.18 ARM64 AMDGPU TTM object, Resolute
+ARM64 image customizer, x86-64 and AArch64 libdrm compiles, and gfx906 HSACO
+plus bitsandbytes HIP backend compile all passed. The self-hosted physical
+MI50 workflow was skipped.
+
+Carbide PR #3 has been updated at
+`f1fc9f48f3b35e1de245a9fdcdd7316592ece8c6`, with the MI50 gitlink set to the
+merged platform commit and OmniCortex unchanged. Its Gateway/ARM64 cross-build
+job passed. The independent offline RKNPU regression job still fails only
+MEM_SYNC cases 14–16 (`ret=-22`); the pinned Linux 6.18 RKNPU MODPOST job
+was still running at this final check. Keep that driver issue separate from
+the MI50 image fix; PR #3 remains open against its feature base branch and is
+not merged into Carbide `main`.
+
+No local image assembly, final rootfs audit, Orange Pi boot, or physical MI50
+PCIe/KFD/HIP qualification has been performed by these GitHub source/CI
+updates.
