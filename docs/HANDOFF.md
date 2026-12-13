@@ -20,7 +20,7 @@ git status --short
 Pinned source commits:
 
 - `platform/mi50-arm`: `6810a56500001575faf5e8deee8e5e76aedd1774` (MI50 `main`; PRs #8/#9 merged; standard and gfx906 CI passed; physical MI50 job skipped)
-- `workbench/omnicortex`: `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829` (immutable Carbide integration pin; OmniCortex upstream `main` is now `adf932704803756dd7126d66b8dcafc95187be29`, and requires a focused pin-update compatibility gate before advancing this gitlink)
+- `workbench/omnicortex`: `adf932704803756dd7126d66b8dcafc95187be29` (pin-update candidate from OmniCortex `main`; exact upstream full test workflow passed; Carbide PR #4 carries the gitlink update and must pass its own exact-head CI before merge)
 
 Do not advance gitlinks just to follow upstream branches. Read each
 submodule's `AGENTS.md` and its plan/progress/handoff before editing.
@@ -104,12 +104,12 @@ exact-key and credential tests are part of the core integration gate. The
 helper does not print or persist its bearer token outside its private generated
 runtime configuration.
 
-The immutable Carbide source pins remain MI50
-`6810a56500001575faf5e8deee8e5e76aedd1774` and OmniCortex
-`dfdd97cfd1757ac85f1c73b04240a4d08fe9c829`. OmniCortex upstream `main` has
-advanced to `adf932704803756dd7126d66b8dcafc95187be29`; do not advance the
-Carbide gitlink until a dedicated pin-update PR passes the workbench
-accelerator/installer tests and Carbide integration gate.
+The MI50 source pin remains
+`6810a56500001575faf5e8deee8e5e76aedd1774`. The OmniCortex pin candidate is
+`adf932704803756dd7126d66b8dcafc95187be29`; upstream exact-main workflow
+[49092917875](https://github.com/HelaFaye/OmniCortex/actions/runs/49092917875)
+passed. Carbide PR #4 performs the focused gitlink update and must pass the
+Carbide exact-head workflow before adoption.
 
 ## Ordered next steps
 
@@ -3241,3 +3241,16 @@ parity or inference-soak evidence is claimed.
 Carbide `main` is the integration destination. The consolidated candidate retains the full `fix/rocminfo-runtime-integration` implementation and the newer `main`-only OpenAI-compatible linked-host helper/tests. Its source gitlinks are MI50 `6810a56500001575faf5e8deee8e5e76aedd1774` and OmniCortex `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829`. No submodule checkout was changed to produce this tree.
 
 The exact-head Carbide CI run `49087882821` passed Gateway tests/ARM64 cross-build and the pinned Linux 6.18 RKNPU MODPOST build, but the separate offline RKNPU sanitizer job failed MEM_SYNC cases 14–16 (`ret=-22`). The known zero-length/empty-range contract mismatch remains tracked in issue #4 and is not evidence of an MI50 failure. Do not describe the overall workflow as green. No physical Orange Pi boot or MI50/KFD/HIP qualification is claimed.
+
+## OmniCortex source pin update — 2026-12-13
+
+The candidate advances `workbench/omnicortex` from `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829` to
+`adf932704803756dd7126d66b8dcafc95187be29` (88 commits, zero commits behind the old pin). The new head
+includes the reviewed emotion registry/mapping, LittleBit Q6_K import,
+operator-controlled MCP trust, deferred tool discovery, and tool-call
+benchmark integrations. Its exact-main full software CI
+[49092917875](https://github.com/HelaFaye/OmniCortex/actions/runs/49092917875)
+passed. PR #4 carries only the gitlink and synchronized current-state docs;
+it does not vendor OmniCortex into Carbide. Carbide's CI and local pre-assembly
+gate continue to check the linked-host contract plus the pinned workbench
+accelerator/installer probes. No MI50/ARM64 hardware qualification is inferred.

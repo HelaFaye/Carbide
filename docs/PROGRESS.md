@@ -12,7 +12,7 @@ so their commit histories and component-specific instructions stay authoritative
 | Component | Gitlink revision | Current status |
 | --- | --- | --- |
 | `platform/mi50-arm` | `6810a56500001575faf5e8deee8e5e76aedd1774` | MI50 `main`; PRs #8/#9 merged; standard and gfx906 compile CI passed; physical MI50 job skipped |
-| `workbench/omnicortex` | `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829` | Reviewed OmniCortex `main` integration pin with OpenAI-compatible endpoint links; CPU/x86 evidence only |
+| `workbench/omnicortex` | `adf932704803756dd7126d66b8dcafc95187be29` | Focused pin-update candidate from OmniCortex `main`; upstream full CI passed; Carbide PR #4 validates the integration contract |
 
 ## Golden branch consolidation — 2026-12-13
 
@@ -2721,3 +2721,12 @@ Exact-head run `49087882821`: Gateway/ARM64 cross-build passed; Linux 6.18 RKNPU
 ## RKNPU candidate CI isolation — 2026-12-13
 
 The pinned external RK3588 RKNPU driver candidate is not part of the MI50 core image. Its Linux 6.18 AArch64 module/MODPOST build and extracted offline sanitizer tests now run through the manual-only `.github/workflows/rknpu-candidate.yml` workflow rather than the core Carbide CI gate. This keeps the validation runnable and its failures visible without making an unrelated external driver block the Carbide product integration. The offline MEM_SYNC model still fails cases 14–16 (`ret=-22`) on pinned source `a6bcdb120b8a21255c6520f0504a13a5d37b9045`; issue [#4](https://github.com/HelaFaye/Carbide/issues/4) remains open. Do not describe this candidate as approved or hardware-qualified.
+
+## OmniCortex pin-update candidate — 2026-12-13
+
+A focused Carbide PR #4 advances `workbench/omnicortex` from `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829`
+to `adf932704803756dd7126d66b8dcafc95187be29` (88 commits ahead, zero behind). The exact-main upstream
+workflow [49092917875](https://github.com/HelaFaye/OmniCortex/actions/runs/49092917875)
+passed. The change preserves the submodule boundary and leaves the MI50
+gitlink untouched. Await Carbide PR exact-head CI before merging; no physical
+accelerator or complete image qualification is claimed.
