@@ -19,11 +19,16 @@ Root `AGENTS.md` applies. These additional rules govern `server/`.
   completions, tokens, or authorization headers.
 - Any new API route or method expands the attack surface. Add a specific test,
   validate the matching engine API contract, and update the security review.
-- Keep gateway, engine and Studio as separate unprivileged identities. The gateway
-  receives only `carbide-api` socket access; only the engine belongs to
-  `carbide-models` and receives DRM/KFD device access; Studio receives neither.
-  Use sysusers.d/tmpfiles.d provisioning and systemd credentials for secrets,
+- Keep gateway, engine and Studio as separate unprivileged identities in the
+  default standalone profile. The gateway receives only `carbide-api` socket
+  access; only the engine belongs to `carbide-models` and receives device
+  access for its selected backend; Studio receives neither. The optional
+  Proxmox worker profile omits Studio and the full workbench. Use
+  sysusers.d/tmpfiles.d provisioning and systemd credentials for secrets,
   not argv or environment-variable values.
+- Keep AMD KFD/DRM, Mali DRM/compute and Rockchip NPU device interfaces
+  separate. Resolve the actual device node and driver relationship on the host;
+  do not give the gateway devices or treat a generic render node as the NPU.
 - Run `go test -race ./...`, `go vet ./...`, and an ARM64 Linux cross-build
   before changing the gateway. Physical runtime, systemd sandbox, TLS exposure,
-  and MI50 hardware tests remain separate evidence levels.
+  and per-accelerator tests remain separate evidence levels.
