@@ -2676,3 +2676,8 @@ updates.
 The candidate tree combines the full Carbide diagnostics/platform-image integration stack with the OpenAI-compatible linked-host helper and exact-key tests from current `main`. Source gitlinks are MI50 `6810a56500001575faf5e8deee8e5e76aedd1774` and OmniCortex `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829`. The candidate does not claim a physical image build, Orange Pi boot, or MI50/KFD/HIP runtime qualification.
 
 Exact-head run `49087882821`: Gateway/ARM64 cross-build passed; Linux 6.18 RKNPU candidate MODPOST passed; the separate ASan/UBSan offline RKNPU regression failed cases 14–16 (`ret=-22`) as tracked in issue #4. The failure is an unresolved empty-range MEM_SYNC contract mismatch, not an MI50 regression. Preserve the failed evidence and do not mark the overall workflow green.
+
+
+## RKNPU candidate CI isolation — 2026-12-13
+
+The pinned external RK3588 RKNPU driver candidate is not part of the MI50 core image. Its Linux 6.18 AArch64 module/MODPOST build and extracted offline sanitizer tests now run through the manual-only `.github/workflows/rknpu-candidate.yml` workflow rather than the core Carbide CI gate. This keeps the validation runnable and its failures visible without making an unrelated external driver block the Carbide product integration. The offline MEM_SYNC model still fails cases 14–16 (`ret=-22`) on pinned source `a6bcdb120b8a21255c6520f0504a13a5d37b9045`; issue [#4](https://github.com/HelaFaye/Carbide/issues/4) remains open. Do not describe this candidate as approved or hardware-qualified.
