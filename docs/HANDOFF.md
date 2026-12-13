@@ -20,7 +20,7 @@ git status --short
 Pinned source commits:
 
 - `platform/mi50-arm`: `6810a56500001575faf5e8deee8e5e76aedd1774` (MI50 `main`; PRs #8/#9 merged; standard and gfx906 CI passed; physical MI50 job skipped)
-- `workbench/omnicortex`: `adf932704803756dd7126d66b8dcafc95187be29` (pin-update candidate from OmniCortex `main`; exact upstream full test workflow passed; Carbide PR #4 carries the gitlink update and must pass its own exact-head CI before merge)
+- `workbench/omnicortex`: `adf932704803756dd7126d66b8dcafc95187be29` (updated in Carbide PR #5, merged at `da52af1f6e1e1ef0b9be9d84c9884d73de3bc843`; OmniCortex exact-main, Carbide PR-head and Carbide post-merge CI passed)
 
 Do not advance gitlinks just to follow upstream branches. Read each
 submodule's `AGENTS.md` and its plan/progress/handoff before editing.
