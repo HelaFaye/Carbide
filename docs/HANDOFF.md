@@ -3032,3 +3032,65 @@ rerun that gate against the new MI50 pin, nor run the corrected live
 the updated pinned-source gate and live patch-log verifier pass, followed by
 read-only legacy prefix acceptance. The original cache manifest/prefix remain
 untouched.
+
+
+## 2026-12-12 — live patch-only success; image build handoff
+
+### Verified maintainer-host evidence
+
+Armbian framework: `db15c9ea657a9723dfb62d0c862d17a33987d12a`.
+Linux source: `commit:18432203ad73e7a43af5a25973d8c8f0746a8121`.
+Run UUID: `cdff9771-d0a7-45e2-97a1-4f1f10e6cf2d`.
+
+Retained ANSI log:
+`$VOL/mi50-arm/build/ArmbianOPi5P/build-mi50-clean/output/logs/log-kernel-patches-to-git-cdff9771-d0a7-45e2-97a1-4f1f10e6cf2d.log.ans`.
+
+Maintainer inspection found 273/273 patches applied; the expected
+`userpatches/config/sources/families/rockchip-rk3588.conf` override and
+kernel SHA were selected; the empty CAN override was skipped; CAN patches
+4–6 were retained; both patch-only completion markers were present; and
+there were no individual failed-application indicators. Eleven patches were
+tagged `needs_rebase` for offset/fuzz, while `not_mbox` and
+`archeology_failed` on the MI50 GTT patch are formatting/description
+metadata warnings. The tmpfs mount was removed with an ordinary sudo
+unmount after refreshing authorization. The source compatibility patch was
+reversed. No kernel compilation or image assembly occurred in this run.
+
+The formal `verify-armbian-kernel-patch-log.py` command has not yet been
+recorded as run against this log; run it before image assembly and retain its
+exit status.
+
+### Current source pins
+
+- Carbide PR #3 candidate: this handoff commit, with
+  `platform/mi50-arm` pinned to
+  `bb0945d771e8903025744ffed429bd932cf70f3d`.
+- MI50 PR #9 candidate: same exact SHA; cleanup retry/sudo refresh hardening
+  is included. Exact-head standard CI is pending.
+- OmniCortex remains at
+  `c310dbcb5194d4208024ae04e85b53da75ee555b`.
+
+### Ordered next actions on the maintainer host
+
+1. Fetch the current Carbide PR branch and MI50 PR branch. Preserve all
+   existing developer worktrees; update only the dedicated pinned MI50
+   worktree to the exact Carbide gitlink if it is clean and fast-forwardable.
+2. Confirm the three source checkouts are clean and match Carbide's gitlinks.
+3. Rerun `scripts/build-local.sh test`; the expanded gate contains 31 groups
+   and must pass before image writes.
+4. Run `scripts/verify-armbian-kernel-patch-log.py` against the retained
+   `cdff9771-...` log with the RK3588 family path, kernel SHA and exact empty
+   CAN override filename.
+5. Run `scripts/build-local.sh image`, not `build`: the live patch-only
+   stage has already run. Image mode performs read-only preflight and strict
+   cached-prefix provenance validation, runs the 31-group gate, then builds,
+   audits, compresses and stages the MI50 Resolute platform-base image without
+   rebuilding ROCm. Keep publication disabled.
+6. Review the exact image SHA-256, source/patch manifest, kernel build log,
+   `amdgpu_ttm.o` compile evidence, rootfs ELF/dependency audit and all image
+   integrity checks before considering a flash.
+
+The result is a core-only MI50 Resolute platform-base image, not yet the
+complete Carbide standalone product. Successful image assembly is not proof
+of an Orange Pi boot or MI50 PCIe/KFD/HIP operation. Reflash only after the
+full read-only image audit passes and a recoverable backup/boot path is ready.

@@ -2551,3 +2551,40 @@ rerun that gate against the new MI50 pin, nor run the corrected live
 the updated pinned-source gate and live patch-log verifier pass, followed by
 read-only legacy prefix acceptance. The original cache manifest/prefix remain
 untouched.
+
+
+## 2026-12-12 — live Armbian patch-only result and cleanup hardening
+
+The maintainer-host Armbian run completed with the noninteractive
+`kernel-patches-to-git` command against framework commit
+`db15c9ea657a9723dfb62d0c862d17a33987d12a`. Its retained log is
+`output/logs/log-kernel-patches-to-git-cdff9771-d0a7-45e2-97a1-4f1f10e6cf2d.log.ans`
+under the dedicated clean Armbian workspace. The user-provided inspection
+shows 273/273 patches applied, the exact Linux 6.18.67 source commit
+`18432203ad73e7a43af5a25973d8c8f0746a8121`, the expected RK3588 family
+override, the empty CAN override skipped, and the
+`PATCH_ONLY is set, stopping.` / `Done patching kernel` completion markers.
+No individual patch-application failure indicators were found.
+
+Armbian reports 11 `needs_rebase` entries (offset/fuzz warnings), plus
+`not_mbox` and `archeology_failed` metadata warnings on the MI50 GTT
+patch. These are not failed applications. The full patch-log verifier still
+needs to be run against this retained host log using the updated MI50
+checkout before image assembly. The temporary `.tmp` tmpfs was subsequently
+unmounted successfully after refreshing sudo; the Armbian compatibility
+source patch had already been reversed.
+
+MI50 PR #9 now includes cleanup hardening at
+`bb0945d771e8903025744ffed429bd932cf70f3d`: interactive image builds refresh
+sudo before starting, cleanup can refresh an expired ticket and retry the
+unmount when a terminal is available, and the Armbian source compatibility
+patch is not reversed while its tmpfs remains mounted. Exact-head MI50 CI is
+queued; do not use this new pin for image assembly until that CI passes.
+
+The Carbide MI50 gitlink is advanced to this exact MI50 revision. The existing
+ROCm 6.3.3 prefix remains unchanged and must pass the strict read-only legacy
+provenance verifier. The next host sequence is: update the local pinned
+worktree, rerun the expanded 31-group cross-repository gate, verify the
+retained Armbian log, run image-mode preflight and prefix verification, then
+assemble and audit the image. Do not rebuild ROCm or start another patch
+stack run merely to validate the wrapper changes.
