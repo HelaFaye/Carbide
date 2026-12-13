@@ -4,7 +4,7 @@ Updated: 2026-12-13
 
 ## Golden integration branch — 2026-12-13
 
-Carbide `main` is the sole integration destination, and the aggregate platform-image, diagnostics, service, launcher and Proxmox integration stack was merged in PR #3 at `6bb4408451ce7e2dd9e94fc317c5160000b04361`. The exact PR-head core workflow passed. Retain the immutable source pins: MI50 `6810a56500001575faf5e8deee8e5e76aedd1774`; OmniCortex `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829`. OmniCortex upstream `main` is now `adf932704803756dd7126d66b8dcafc95187be29`; update the gitlink only through a focused pin-update candidate with component and Carbide integration tests.
+Carbide `main` is the sole integration destination, and the aggregate platform-image, diagnostics, service, launcher and Proxmox integration stack was merged in PR #3 at `6bb4408451ce7e2dd9e94fc317c5160000b04361`. The exact PR-head core workflow passed. Retain the MI50 source pin `6810a56500001575faf5e8deee8e5e76aedd1774`. OmniCortex pin update to `adf932704803756dd7126d66b8dcafc95187be29` is proposed in focused PR #4. The 88-commit upstream range has passed OmniCortex's full exact-main workflow; require the Carbide exact-head source-pin, linked-host, accelerator/installer, and integration checks before merge.
 
 The external RKNPU MEM_SYNC sanitizer remains a separate known failure: cases 14–16 return `-EINVAL` (`ret=-22`) for the unresolved empty-range contract. Its validation is now manual-only and issue #4 remains open. The core Carbide workflow passed after this isolation. Image assembly, Orange Pi boot, and physical MI50/KFD/HIP qualification remain outstanding.
 
@@ -1587,3 +1587,13 @@ The existing ROCm 6.3.3 prefix must be reused only after the current adapter
 and MI50 image builder accept its read-only provenance. Do not rebuild ROCm
 or treat compile CI as a physical hardware result. The local Armbian image
 assembly and final image audit remain the next maintainer-host gates.
+
+## OmniCortex pin-update gate — 2026-12-13
+
+The focused candidate updates only the `workbench/omnicortex` gitlink and
+current-state documentation from `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829` to `adf932704803756dd7126d66b8dcafc95187be29`. The upstream
+`main` exact-head full software suite passed in workflow
+[49092917875](https://github.com/HelaFaye/OmniCortex/actions/runs/49092917875).
+Carbide PR #4 must pass exact-head CI, including the immutable source-pin
+policy and linked-host/helper tests, before merge. The MI50 gitlink and all
+other submodule state remain unchanged. No hardware qualification is implied.
