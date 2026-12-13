@@ -3094,3 +3094,12 @@ The result is a core-only MI50 Resolute platform-base image, not yet the
 complete Carbide standalone product. Successful image assembly is not proof
 of an Orange Pi boot or MI50 PCIe/KFD/HIP operation. Reflash only after the
 full read-only image audit passes and a recoverable backup/boot path is ready.
+
+
+### Current MI50 cleanup-hardened candidate pin
+
+The current MI50 PR #9 head and Carbide gitlink are both
+`1b9d132ca02089ed0f4c887a32fdbbf750e3eaa2`. This includes the interactive
+sudo refresh/retry and safe tmpfs cleanup behavior plus the corrected static
+regression assertion. Exact-head MI50 standard and gfx906 CI have started;
+do not begin the image build until those checks pass.

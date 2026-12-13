@@ -2588,3 +2588,14 @@ worktree, rerun the expanded 31-group cross-repository gate, verify the
 retained Armbian log, run image-mode preflight and prefix verification, then
 assemble and audit the image. Do not rebuild ROCm or start another patch
 stack run merely to validate the wrapper changes.
+
+
+### Cleanup regression correction — current MI50 pin
+
+The first cleanup-hardening commit exposed an incorrect variable name in
+its new static regression assertion. That assertion has been corrected in
+MI50 commit `1b9d132ca02089ed0f4c887a32fdbbf750e3eaa2`; the MI50 PR head
+is now this exact revision. The correction changes only the test assertion.
+MI50 standard and gfx906 checks have restarted on this head. Carbide's MI50
+gitlink is updated to this corrected exact SHA; hold the local image build
+until both source CI runs have finished successfully.
