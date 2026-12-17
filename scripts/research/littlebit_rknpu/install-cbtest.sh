@@ -21,6 +21,12 @@ REPO="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel 2>/dev/null)" || {
   echo "install-cbtest: run this from a complete Carbide checkout" >&2
   exit 2
 }
+# GitHub's contents API stores new files as non-executable. Make the checked-out
+# launcher executable before linking it into PATH.
+chmod 755 "$SCRIPT_DIR/cbtest" || {
+  echo "install-cbtest: cannot mark launcher executable" >&2
+  exit 2
+}
 BIN_DIR="${HOME}/.local/bin"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/carbide"
 TARGET="$BIN_DIR/cbtest"
