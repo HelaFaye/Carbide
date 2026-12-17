@@ -38,7 +38,7 @@ jobs:
             scripts/research/littlebit_rknpu/test_littlebit_linear.py \
             scripts/research/littlebit_rknpu/test_matmul_adapter.py \
             scripts/research/littlebit_rknpu/run_hardware_qualification.py \
-            scripts/research/littlebit_rknpu/test_hardware_qualification.py \\
+            scripts/research/littlebit_rknpu/test_hardware_qualification.py \
             scripts/research/littlebit_rknpu/test_cbtest_installer.py
       - name: Test packed binary decode and factorized arithmetic
         run: |
