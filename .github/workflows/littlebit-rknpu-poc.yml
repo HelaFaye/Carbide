@@ -44,5 +44,8 @@ jobs:
           python -m unittest discover \
             -s scripts/research/littlebit_rknpu \
             -p 'test_*.py' -v
-      - name: Check extractor command surface
-        run: python scripts/research/littlebit_rknpu/extract_layer.py --help
+      - name: Check extractor and hardware command surfaces
+        run: |
+          python scripts/research/littlebit_rknpu/extract_layer.py --help
+          bash -n scripts/research/littlebit_rknpu/cbtest
+          bash -n scripts/research/littlebit_rknpu/install-cbtest.sh
