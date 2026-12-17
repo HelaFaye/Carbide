@@ -1599,3 +1599,13 @@ Carbide PR-head CI
 and post-merge CI
 [49114979828](https://github.com/HelaFaye/Carbide/actions/runs/49114979828)
 passed. The MI50 gitlink remains unchanged. No hardware qualification is implied.
+
+
+## Phase 7 — licensing and source-provenance clearance
+
+**Status: inventory started; no root license has been adopted.**
+
+- Proposed Apache-2.0 scope is limited to clearly identified Carbide-owned integration code; MI50 and OmniCortex gitlinks retain separate licensing posture.
+- Source pins, candidate GPL RKNPU patch, LittleBit research branch, Rockchip SDK boundary, and optional Proxmox source build are recorded in `docs/LICENSING.md` and `docs/THIRD_PARTY_INVENTORY.md`.
+- Before adding SPDX/REUSE metadata or a root `LICENSE`, clear author/contributor rights and validate every affected source path.
+- Before image release, produce an artifact-derived SBOM and notices for firmware, OS packages, ROCm, engine, dependencies, model assets and optional Proxmox packages.
