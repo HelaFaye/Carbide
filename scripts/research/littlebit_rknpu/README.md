@@ -418,7 +418,7 @@ bash scripts/research/littlebit_rknpu/install-cbtest.sh /path/to/rknn_matmul_api
 ```
 
 The installer verifies the demo executable and `lib/`, creates a per-user
-configuration file, and installs `cbtest` under `~/.local/bin`. It refuses
+configuration file, and installs a standalone `cbtest` copy under `~/.local/bin`. It refuses
 to overwrite an unrelated existing command. If prompted, add
 `$HOME/.local/bin` to `PATH` in the shell startup file and open a new
 terminal.
