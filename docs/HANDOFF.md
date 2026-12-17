@@ -3520,3 +3520,38 @@ process-specific device descriptor evidence; those overrides cannot yield
 overall PASS. It does not alter device settings and does not test
 simultaneous accelerator contention, unified memory, full LLM inference,
 power or thermal stability.
+
+
+## 2026-12-16 — hardware runner validated by host CI
+
+PR #7's combined hardware runner and its helper tests are in
+`scripts/research/littlebit_rknpu/`. Implementation source head:
+`0a021e388769ab0a91d915105ccf669a82fe57d4`.
+
+Exact-head results:
+- Focused POC [49998108003](https://github.com/HelaFaye/Carbide/actions/runs/49998108003):
+  success, 9 unit tests, Python compilation and CLI check.
+- Carbide Core [49998107934](https://github.com/HelaFaye/Carbide/actions/runs/49998107934):
+  success, including ARM64 Linux cross-build.
+
+These workflows do not compile the HIP kernel for gfx906 or run on the
+Orange Pi/MI50. They validate the Python runner and existing software-only
+adapter harness. The physical test remains unrun.
+
+First run (no Carbide adapter required):
+```sh
+python3 scripts/research/littlebit_rknpu/run_hardware_qualification.py \
+  --rknn-demo-dir /userdata/rknn_matmul_api_demo_Linux \
+  --output-dir "$HOME/carbide-hwqual-$(date -u +%Y%m%dT%H%M%SZ)"
+```
+
+This must pass board identity, bound NPU inventory, vendor demo/process
+device evidence, MI50 HIP build/execution, exact CPU parity and the
+LittleBit-shaped 3.5% relative-RMS gate to produce a bring-up
+`PARTIAL` (adapter not yet supplied). Full `PASS` additionally requires
+the authorized external adapter via `--rknn-adapter`, adapter conformance
+and its process-specific NPU fd evidence.
+
+AMD's current official ROCm matrix lists MI50/gfx906 unsupported; the local
+custom ARM64 gfx906 stack remains experimental. Do not claim general ROCm
+support or production LLM readiness from this microtest.
