@@ -18,13 +18,13 @@ class CbtestInstallerIntegrationTest(unittest.TestCase):
             target.chmod(0o755)
         runner = scripts / "run_hardware_qualification.py"
         runner.write_text(
-            "import sys\\nprint('runner-called', *sys.argv[1:])\\nsys.exit(17)\\n",
+            "import sys\nprint('runner-called', *sys.argv[1:])\nsys.exit(17)\n",
             encoding="utf-8",
         )
         demo = root / "Rockchip demo with spaces"
         (demo / "lib").mkdir(parents=True)
         executable = demo / "rknn_matmul_api_demo"
-        executable.write_text("#!/bin/sh\\nexit 0\\n", encoding="utf-8")
+        executable.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
         executable.chmod(0o755)
         return checkout, demo
 
@@ -60,7 +60,7 @@ class CbtestInstallerIntegrationTest(unittest.TestCase):
             home = root / "home"
             target = home / ".local/bin/cbtest"
             target.parent.mkdir(parents=True)
-            target.write_text("#!/bin/sh\\necho unrelated\\n", encoding="utf-8")
+            target.write_text("#!/bin/sh\necho unrelated\n", encoding="utf-8")
             env = os.environ.copy()
             env.update({"HOME": str(home), "XDG_CONFIG_HOME": str(root / "config")})
             installer = checkout / "scripts/research/littlebit_rknpu/install-cbtest.sh"
