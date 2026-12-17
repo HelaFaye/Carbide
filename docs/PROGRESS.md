@@ -2952,3 +2952,21 @@ The first hardware run can omit `--rknn-adapter`; if the vendor demo and
 MI50 HIP checks pass it reports `PARTIAL`, explicitly leaving the Carbide
 LittleBit adapter unqualified. Full `PASS` requires an authorized external
 adapter and process-specific NPU descriptor evidence.
+
+
+## 2026-12-16 — six-character hardware test command
+
+Added `cbtest` and `install-cbtest.sh` under
+`scripts/research/littlebit_rknpu/`. One-time setup on the Orange Pi:
+
+```sh
+bash scripts/research/littlebit_rknpu/install-cbtest.sh /path/to/rknn_matmul_api_demo_Linux
+```
+
+Thereafter invoke `cbtest` (6 characters) from any terminal/current
+directory. The installer records the demo path in the user's config,
+installs the command under `~/.local/bin`, and reports if PATH setup is
+needed. The launcher accepts normal runner flags, including
+`--rknn-adapter`. It does not rebuild Carbide or the vendor demo; it
+compiles only the small HIP qualification kernel and, optionally, the
+adapter harness. GitHub Actions syntax-checks both shell scripts.
