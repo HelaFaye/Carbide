@@ -3428,3 +3428,52 @@ Next:
 No SDK-backed test, model checkpoint extraction, actual NPU execution,
 correctness on the board, full LLM serving, performance or thermal evidence
 has been produced.
+
+
+## 2026-12-16 — current PR #7 head and next physical RK3588 gate
+
+Current research branch state:
+- PR: https://github.com/HelaFaye/Carbide/pull/7 (open, draft).
+- Branch: `research/littlebit-rknpu-poc`.
+- Head: `c62f73a2d79b2fd085ca06e6ff64ac6f989e1b1f`.
+- Base: `main` at `9043749dd13d5e804a6d5bbeadf9f54cee7fb039`.
+- Focused POC CI [49989716433](https://github.com/HelaFaye/Carbide/actions/runs/49989716433):
+  success.
+- Carbide Core CI [49989716429](https://github.com/HelaFaye/Carbide/actions/runs/49989716429):
+  success, including the existing ARM64 Linux cross-build.
+
+The new operator recipe is in
+`scripts/research/littlebit_rknpu/README.md`. It follows the upstream
+airockchip/rknn-toolkit2 v2.5.0 MatMul demo instructions at immutable commit
+`2c723177a94fac65cbc036d722907ddbc91980cf`:
+- AArch64 cross-build:
+  `./build-linux.sh -t rk3588 -a aarch64 -b Release`.
+- Board smoke:
+  `./rknn_matmul_api_demo 2 4 64 32` with `LD_LIBRARY_PATH=./lib`.
+- Capture demo exit/log, board/kernel, bound driver, exact runtime version,
+  binary and library hashes, plus a concurrent NPU telemetry sample.
+
+Do not run the SDK build or demo until the exact SDK use is authorized. The
+public v2.5.0 MatMul header has an express-written-permission confidentiality
+notice. Do not commit SDK headers, libraries, generated SDK build output or
+the LittleBit checkpoint to Carbide. Keep all SDK work in an operator-owned
+external directory.
+
+Ordered next actions:
+1. Operator verifies applicable SDK agreement and obtains the required
+   authorization for the exact header/API/runtime.
+2. Operator builds and runs the official demo on the Orange Pi 5 Plus; this
+   environment cannot access that physical board.
+3. Review the complete log and provenance before proceeding. A successful
+   vendor demo is only the vendor runtime/device baseline, not proof of the
+   Carbide adapter or LittleBit factorized operator.
+4. Build the external authorized adapter and run the existing conformance
+   executable with `--require-rknn`.
+5. Require CPU/raw-accumulator parity, LittleBit two-stage error threshold,
+   and independent evidence of NPU use by the test process.
+6. Only then extract one authorized local checkpoint layer and move toward
+   model-level tests. Keep per-channel/per-group B quantization excluded while
+   issue #550 remains unresolved.
+
+The host C++ mock and all current CI remain non-hardware evidence. PR #7 is
+still draft/unmerged; PR #6 and main are unchanged.
