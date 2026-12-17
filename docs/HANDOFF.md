@@ -3572,3 +3572,13 @@ launcher passes through flags such as `--rknn-adapter` and writes a fresh
 timestamped evidence report. It does not rebuild Carbide or the Rockchip
 demo. The only per-run compilation is the small gfx906 HIP test kernel and,
 when requested, the adapter conformance executable.
+
+
+## 2026-12-16 — hardware qualification runner hardening handoff
+
+PR #7 adds content-addressed MI50 HIP build caching, a 10-second default NPU
+telemetry sample that overlaps accelerator work, strict three-core `rknpu`
+ownership, a 14 GiB visible RAM floor for the 16 GB board variant, and expanded
+report provenance. A cache-reuse unit test was added. Await exact-head CI
+before calling this revision validated. The physical board, MI50 and
+authorized real adapter remain operator-run gates.
