@@ -1,7 +1,7 @@
 # Licensing policy and implementation status
 
 **Review date:** 2026-12-17  
-**Reviewed default-branch baseline:** `main@3f93bb8324844a07e52ca53d98831fc3820e14c2`  
+**Reviewed default-branch baseline:** `main@c487c599084f5d6ea5a1798397ac8a10a0a435d7`  
 **Status:** recommendation and provenance inventory only; no root project license is in force.
 
 ## Recommendation
@@ -12,7 +12,7 @@ Do not apply Apache-2.0 to the repository indiscriminately. Carbide deliberately
 
 | Path | Exact pinned source | Treatment |
 |---|---|---|
-| `platform/mi50-arm` | `HelaFaye/mi50-arm@0ca0c2bcd4054783ab8e07be4af704ac2198861f` | Independent project; follow that repository's license decision and per-component notices. |
+| `platform/mi50-arm` | `HelaFaye/mi50-arm@b4a122a29fa3470851bae490e8fb3762e5550896` | Independent project; follow that repository's license decision and per-component notices. |
 | `workbench/omnicortex` | `HelaFaye/OmniCortex@adf932704803756dd7126d66b8dcafc95187be29` | Independent project; its interim rights-reserved status and BSL proposal remain separate. |
 
 The exact gitlink entries are mode `160000`; these are not copied source directories. Do not relicense them through Carbide's root.
@@ -58,7 +58,7 @@ This is a path-classification map, **not yet a REUSE-compliant or SPDX-complete 
 ## Open licensing-sensitive PRs
 
 - **PR #13**, head `676b53d015f5b2cc862f181d145b5ed95a5c5fee`: patch against `lurenJBD/rk3588-rknn-core@a6bcdb120b8a21255c6520f0504a13a5d37b9045`. The upstream driver is GPL-2.0. The patch must preserve that license/provenance. The offline regression test already has a GPL SPDX line.
-- **PR #12**, head `feec17ad8bc54290108eeb610e48c4268986123e`: separate LittleBit operator research POC. The public LittleBit repository is CC BY-NC 4.0. The current NumPy implementation does not import the upstream runtime and no verbatim source copy has been established in this review; keep the POC's authorship/provenance question open and keep the checkpoint separate.
+- **PR #12**, head `feec17ad8bc54290108eeb610e48c4268986123e`: separate LittleBit operator research POC. The public LittleBit repository is CC BY-NC 4.0. The current NumPy implementation does not import the upstream runtime and no verbatim source copy has been established in this review; the maintainer identifies the original local POC implementation as authored by Alisha Faye; retain separate attribution for upstream method/format and keep the checkpoint separate.
 
 Neither PR is merged into the reviewed `main` baseline above. Recheck their exact heads before merging or including their files in any distribution.
 
