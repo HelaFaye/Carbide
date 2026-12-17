@@ -82,7 +82,7 @@ def run_monitored(
                     process.kill()
                     process.wait()
                 raise TimeoutError(f"timed out after {timeout}s: {' '.join(command)}")
-            time.sleep(0.005)
+            time.sleep(0.001)
         rc = process.returncode
         for target in fd_targets(process.pid):
             if expected_fd(target):
@@ -216,6 +216,15 @@ def main() -> int:
             "reason": "ARM64, RK3588 board identity and at least 12 GiB visible RAM checked",
         }
 
+    if report["gates"]["board_identity"]["status"] == "fail":
+        report["overall"] = "FAIL"
+        report["finished_utc"] = datetime.now(timezone.utc).isoformat()
+        write_json(out / "qualification-report.json", report)
+        print(json.dumps({"overall": "FAIL", "evidence_dir": str(out),
+                          "gates": report["gates"],
+                          "report": str(out / "qualification-report.json")}, indent=2))
+        return 1
+
     probe_cmd = [sys.executable, str(npu_probe), "--require-bound",
                  "--runtime-search-dir", str(demo_lib)]
     probe_rc = run_capture(probe_cmd, env, out / "rknpu-probe.json")
@@ -269,7 +278,7 @@ def main() -> int:
         adapter_rc, npu_fds = harness_rc, []
     npu_fd_ok = bool(npu_fds)
     report["gates"]["rknn_carbide_adapter"] = {
-        "status": "pass" if adapter_rc == 0 and (npu_fd_ok or args.allow_missing_device_fd) else "fail",
+        "status": "pass" if adapter_rc == 0 and npu_fd_ok else ("diagnostic-only" if adapter_rc == 0 and args.allow_missing_device_fd else "fail"),
         "exit_code": adapter_rc,
         "process_opened_npu_device_nodes": npu_fds,
         "process_specific_device_evidence": npu_fd_ok,
@@ -312,7 +321,7 @@ def main() -> int:
         hip_rc, gpu_fds = hip_build_rc, []
     gpu_fd_ok = "/dev/kfd" in gpu_fds and any(x.startswith("/dev/dri/renderD") for x in gpu_fds)
     report["gates"]["mi50_hip_execution"] = {
-        "status": "pass" if hip_rc == 0 and (gpu_fd_ok or args.allow_missing_device_fd) else "fail",
+        "status": "pass" if hip_rc == 0 and gpu_fd_ok else ("diagnostic-only" if hip_rc == 0 and args.allow_missing_device_fd else "fail"),
         "exit_code": hip_rc,
         "process_opened_gpu_device_nodes": gpu_fds,
         "process_specific_device_evidence": gpu_fd_ok,
