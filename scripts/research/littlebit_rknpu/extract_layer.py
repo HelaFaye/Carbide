@@ -11,7 +11,8 @@ import json
 from pathlib import Path
 from typing import Any
 import numpy as np
-from littlebit_linear import fold_littlebit_layer, unpack_binary_matrix
+from littlebit_linear import (factorized_forward, folded_forward, fold_littlebit_layer,
+                              unpack_binary_matrix)
 
 
 def sha256_file(path: Path) -> str:
@@ -109,6 +110,19 @@ def extract(args: argparse.Namespace) -> int:
         bias = _numpy_tensor(reader.get_tensor(bias_key)) if bias_key in keys else None
 
     w_in, w_out, bias_vector = fold_littlebit_layer(main, residual, bias)
+    paths = [main] + ([residual] if residual is not None else [])
+    probe = np.random.default_rng(0x4C4254).standard_normal(
+        (2, main["V"].shape[1])).astype(np.float32)
+    reference = factorized_forward(probe, paths, bias)
+    folded = folded_forward(probe, w_in, w_out, bias_vector)
+    np.testing.assert_allclose(folded, reference, rtol=5e-5, atol=5e-5)
+    max_abs_error = float(np.max(np.abs(folded - reference)))
+    binary_factor_elements = sum(path["U"].size + path["V"].size for path in paths)
+    packed_binary_factor_bytes = sum(
+        (path["U"].shape[0] * ((path["U"].shape[1] + 31) // 32) +
+         path["V"].shape[0] * ((path["V"].shape[1] + 31) // 32)) * 4
+        for path in paths
+    )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     np.savez(args.output, W_in=w_in, W_out=w_out, bias=bias_vector)
     report = {
@@ -124,6 +138,12 @@ def extract(args: argparse.Namespace) -> int:
         "folded_W_in_shape": list(w_in.shape),
         "folded_W_out_shape": list(w_out.shape),
         "folded_dtype": "float32",
+        "probe_max_abs_error": max_abs_error,
+        "probe_atol": 5e-5,
+        "probe_rtol": 5e-5,
+        "packed_binary_factor_bytes": int(packed_binary_factor_bytes),
+        "unpacked_binary_factor_elements": int(binary_factor_elements),
+        "folded_float32_bytes": int(w_in.nbytes + w_out.nbytes + bias_vector.nbytes),
         "weight_file": weights_path.name,
         "weight_file_sha256": None if args.skip_model_sha256 else sha256_file(weights_path),
         "weight_file_sha256_skipped": bool(args.skip_model_sha256),

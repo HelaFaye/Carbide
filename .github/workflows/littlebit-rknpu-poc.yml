@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: littlebit-rknpu-poc
+  group: littlebit-rknpu-poc-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
