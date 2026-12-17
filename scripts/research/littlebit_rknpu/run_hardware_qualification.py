@@ -1,0 +1,348 @@
+#!/usr/bin/env python3
+"""Physical Orange Pi 5 Plus + AMD MI50 + RK3588 RKNPU qualification runner.
+
+Read-only inventory and bounded compute tests only. It does not change drivers,
+device permissions, governors, firmware, PCIe settings, or system services.
+"""
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from typing import Any
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def read_text(path: Path) -> str:
+    try:
+        return path.read_text(errors="replace").replace("\x00", " ").strip()
+    except OSError:
+        return ""
+
+
+def is_orange_pi_5_plus(model: str, compatible: list[str]) -> bool:
+    text = (model + " " + " ".join(compatible)).lower().replace("_", "-")
+    return "orange pi 5 plus" in text or "orangepi-5-plus" in text or "orangepi,5-plus" in text
+
+
+def fd_targets(pid: int) -> set[str]:
+    targets: set[str] = set()
+    root = Path(f"/proc/{pid}/fd")
+    try:
+        entries = list(root.iterdir())
+    except OSError:
+        return targets
+    for entry in entries:
+        try:
+            targets.add(os.readlink(entry))
+        except OSError:
+            continue
+    return targets
+
+
+def run_monitored(
+    command: list[str],
+    env: dict[str, str],
+    log_path: Path,
+    expected_fd: Any,
+    timeout: int,
+) -> tuple[int, list[str]]:
+    seen: set[str] = set()
+    with log_path.open("w", encoding="utf-8") as log:
+        process = subprocess.Popen(
+            command, stdout=log, stderr=subprocess.STDOUT, env=env,
+            text=True, start_new_session=True
+        )
+        started = time.monotonic()
+        while process.poll() is None:
+            for target in fd_targets(process.pid):
+                if expected_fd(target):
+                    seen.add(target)
+            if time.monotonic() - started > timeout:
+                process.terminate()
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+                raise TimeoutError(f"timed out after {timeout}s: {' '.join(command)}")
+            time.sleep(0.005)
+        rc = process.returncode
+        for target in fd_targets(process.pid):
+            if expected_fd(target):
+                seen.add(target)
+    return int(rc), sorted(seen)
+
+
+def run_capture(command: list[str], env: dict[str, str], log_path: Path, timeout: int = 30) -> int:
+    with log_path.open("w", encoding="utf-8") as log:
+        try:
+            result = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT,
+                                    env=env, timeout=timeout, check=False)
+            return result.returncode
+        except subprocess.TimeoutExpired:
+            log.write(f"\nTIMEOUT after {timeout}s\n")
+            return 124
+
+
+def write_json(path: Path, value: Any) -> None:
+    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rknn-demo-dir", type=Path, required=True,
+                        help="authorized Rockchip demo output directory containing rknn_matmul_api_demo and lib/")
+    parser.add_argument("--rknn-adapter", type=Path, required=True,
+                        help="operator-built, authorized adapter shared library implementing Carbide's ABI")
+    parser.add_argument("--hipcc", default="hipcc", help="HIP compiler (default: hipcc)")
+    parser.add_argument("--cxx", default="g++", help="C++ compiler for Carbide's adapter harness")
+    parser.add_argument("--output-dir", type=Path, help="evidence directory (default: /tmp/carbide-hwqual-UTC)")
+    parser.add_argument("--sampler-seconds", type=int, default=90)
+    parser.add_argument("--command-timeout", type=int, default=180)
+    parser.add_argument("--allow-non-orange-pi", action="store_true",
+                        help="diagnostic-only override for another RK3588; result will not qualify the requested board")
+    parser.add_argument("--allow-missing-device-fd", action="store_true",
+                        help="diagnostic-only override; process-specific accelerator fd evidence is then not a pass")
+    args = parser.parse_args()
+
+    repo = Path(__file__).resolve().parents[3]
+    npu_probe = repo / "scripts/probe-rk3588-npu.py"
+    npu_sampler = repo / "scripts/sample-rk3588-npu.py"
+    hip_source = Path(__file__).with_name("mi50_hip_qualification.cpp")
+    adapter_source = Path(__file__).with_name("cpp/src/matmul_conformance.cpp")
+    adapter_include = Path(__file__).with_name("cpp/include")
+
+    demo_dir = args.rknn_demo_dir.resolve()
+    demo = demo_dir / "rknn_matmul_api_demo"
+    demo_lib = demo_dir / "lib"
+    adapter = args.rknn_adapter.resolve()
+    if not demo.is_file() or not os.access(demo, os.X_OK):
+        parser.error(f"not an executable official demo: {demo}")
+    if not demo_lib.is_dir():
+        parser.error(f"demo runtime directory missing: {demo_lib}")
+    if not adapter.is_file():
+        parser.error(f"adapter library missing: {adapter}")
+    if not npu_probe.is_file() or not npu_sampler.is_file() or not hip_source.is_file():
+        parser.error("run this script from a complete Carbide checkout")
+
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    out = args.output_dir or Path("/tmp") / f"carbide-hwqual-{stamp}"
+    out.mkdir(parents=True, exist_ok=False)
+    env = os.environ.copy()
+    env["LD_LIBRARY_PATH"] = str(demo_lib) + (
+        ":" + env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else ""
+    )
+    env["HSA_USERPTR_FOR_PAGED_MEM"] = "0"
+    if env.get("HSA_FORCE_FINE_GRAIN_PCIE", "").strip().lower() in {"1", "true", "yes"}:
+        parser.error("HSA_FORCE_FINE_GRAIN_PCIE=1 is prohibited for this non-coherent PCIe target")
+
+    report: dict[str, Any] = {
+        "schema_version": 1,
+        "started_utc": datetime.now(timezone.utc).isoformat(),
+        "repository_head": None,
+        "host": {},
+        "inputs": {},
+        "gates": {},
+        "limitations": [
+            "A successful NPU vendor demo does not prove the Carbide adapter; the separate adapter gate is mandatory.",
+            "The host-side adapter flags are metadata, not proof; this runner additionally samples process file descriptors for the NPU device node.",
+            "HIP exact parity proves this bounded gfx906 kernel path, not ROCm support for all libraries or LLM inference.",
+            "The test does not benchmark model throughput, power, thermal stability, or simultaneous NPU/GPU contention.",
+            "The two accelerators have separate memory spaces; this test does not claim unified memory or transparent work sharing.",
+        ],
+    }
+
+    model = read_text(Path("/proc/device-tree/model")) or read_text(Path("/sys/firmware/devicetree/base/model"))
+    compatible_raw = read_text(Path("/proc/device-tree/compatible")) or read_text(Path("/sys/firmware/devicetree/base/compatible"))
+    compatible = [x for x in compatible_raw.split() if x]
+    meminfo = read_text(Path("/proc/meminfo"))
+    mem_total_kib = 0
+    for line in meminfo.splitlines():
+        if line.startswith("MemTotal:"):
+            try:
+                mem_total_kib = int(line.split()[1])
+            except (IndexError, ValueError):
+                pass
+    board_ok = is_orange_pi_5_plus(model, compatible)
+    report["host"] = {
+        "model": model,
+        "compatible": compatible,
+        "architecture": platform.machine(),
+        "kernel": platform.release(),
+        "memory_total_kib": mem_total_kib,
+        "orange_pi_5_plus_match": board_ok,
+        "uname": subprocess.run(["uname", "-a"], capture_output=True, text=True, check=False).stdout.strip(),
+    }
+    report["inputs"] = {
+        "rknn_demo": str(demo),
+        "rknn_demo_sha256": sha256(demo),
+        "rknn_runtime_libraries": [
+            {"path": str(p), "sha256": sha256(p)}
+            for p in sorted(demo_lib.glob("*.so*")) if p.is_file()
+        ],
+        "adapter": str(adapter),
+        "adapter_sha256": sha256(adapter),
+        "hip_source_sha256": sha256(hip_source),
+        "hsa_userptr_for_paged_mem": env["HSA_USERPTR_FOR_PAGED_MEM"],
+    }
+    write_json(out / "initial-inventory.json", report["host"])
+
+    if platform.machine() not in {"aarch64", "arm64"}:
+        report["gates"]["board_identity"] = {"status": "fail", "reason": "host is not ARM64"}
+    elif mem_total_kib < 12 * 1024 * 1024:
+        report["gates"]["board_identity"] = {"status": "fail", "reason": "less than 12 GiB RAM visible"}
+    elif not board_ok and not args.allow_non_orange_pi:
+        report["gates"]["board_identity"] = {"status": "fail", "reason": "device tree does not identify Orange Pi 5 Plus"}
+    else:
+        report["gates"]["board_identity"] = {
+            "status": "pass" if board_ok else "diagnostic-only",
+            "reason": "ARM64, RK3588 board identity and at least 12 GiB visible RAM checked",
+        }
+
+    probe_cmd = [sys.executable, str(npu_probe), "--require-bound",
+                 "--runtime-search-dir", str(demo_lib)]
+    probe_rc = run_capture(probe_cmd, env, out / "rknpu-probe.json")
+    try:
+        probe = json.loads((out / "rknpu-probe.json").read_text())
+    except (OSError, json.JSONDecodeError):
+        probe = {}
+    npu_nodes: set[str] = set()
+    for device in probe.get("npu", {}).get("devices", []):
+        for interface in device.get("interfaces", []):
+            node = interface.get("node", {})
+            if node.get("exists") and node.get("character_device"):
+                npu_nodes.add(node.get("path", ""))
+    report["gates"]["rknpu_inventory"] = {
+        "status": "pass" if probe_rc == 0 and probe.get("npu", {}).get("driver_bound") else "fail",
+        "probe_exit": probe_rc,
+        "bound_devices": probe.get("npu", {}).get("devices", []),
+        "candidate_npu_character_nodes": sorted(x for x in npu_nodes if x),
+    }
+
+    sampler_log = (out / "npu-telemetry.json").open("w", encoding="utf-8")
+    sampler = subprocess.Popen(
+        [sys.executable, str(npu_sampler), "--duration", str(args.sampler_seconds), "--interval", "1"],
+        stdout=sampler_log, stderr=subprocess.STDOUT, env=env, text=True
+    )
+    demo_rc = run_capture([str(demo), "2", "4", "64", "32"], env,
+                          out / "rknn-official-matmul.log", args.command_timeout)
+    report["gates"]["rknn_official_demo"] = {
+        "status": "pass" if demo_rc == 0 else "fail",
+        "exit_code": demo_rc,
+        "shape": {"m": 4, "k": 64, "n": 32, "type": "INT8xINT8->INT32"},
+    }
+
+    harness = out / "matmul-conformance"
+    cxx = shutil.which(args.cxx)
+    if not cxx:
+        harness_rc = 127
+        (out / "matmul-conformance-build.log").write_text(f"compiler not found: {args.cxx}\n")
+    else:
+        harness_rc = run_capture([
+            cxx, "-std=c++17", "-O2", "-Wall", "-Wextra", "-Werror", "-pedantic",
+            "-I", str(adapter_include), str(adapter_source), "-ldl", "-o", str(harness)
+        ], env, out / "matmul-conformance-build.log", args.command_timeout)
+    if harness_rc == 0:
+        npu_fd_match = lambda target: any(target == node or target.startswith(node + " (deleted)") for node in npu_nodes if node)
+        adapter_rc, npu_fds = run_monitored(
+            [str(harness), "--adapter", str(adapter), "--require-rknn"],
+            env, out / "rknn-carbide-conformance.log", npu_fd_match, args.command_timeout
+        )
+    else:
+        adapter_rc, npu_fds = harness_rc, []
+    npu_fd_ok = bool(npu_fds)
+    report["gates"]["rknn_carbide_adapter"] = {
+        "status": "pass" if adapter_rc == 0 and (npu_fd_ok or args.allow_missing_device_fd) else "fail",
+        "exit_code": adapter_rc,
+        "process_opened_npu_device_nodes": npu_fds,
+        "process_specific_device_evidence": npu_fd_ok,
+        "diagnostic_override_used": args.allow_missing_device_fd,
+    }
+
+    sampler_rc = sampler.wait(timeout=args.sampler_seconds + 30)
+    sampler_log.close()
+    report["gates"]["npu_telemetry"] = {
+        "status": "pass" if sampler_rc == 0 else "warning",
+        "exit_code": sampler_rc,
+        "note": "Telemetry is corroborating evidence, not process attribution.",
+    }
+
+    hipcc = shutil.which(args.hipcc)
+    hip_binary = out / "mi50-hip-qualification"
+    if not hipcc:
+        hip_build_rc = 127
+        (out / "mi50-hip-build.log").write_text(f"HIP compiler not found: {args.hipcc}\n")
+    else:
+        hip_build_rc = run_capture([
+            hipcc, "-std=c++17", "-O2", "--offload-arch=gfx906",
+            str(hip_source), "-o", str(hip_binary)
+        ], env, out / "mi50-hip-build.log", args.command_timeout)
+    report["gates"]["mi50_hip_build"] = {
+        "status": "pass" if hip_build_rc == 0 else "fail",
+        "exit_code": hip_build_rc,
+        "compiler": hipcc,
+        "target": "gfx906",
+    }
+    if hip_build_rc == 0:
+        gpu_fd_match = lambda target: target == "/dev/kfd" or (
+            target.startswith("/dev/dri/renderD") and " (deleted)" not in target
+        )
+        hip_rc, gpu_fds = run_monitored(
+            [str(hip_binary)], env, out / "mi50-hip-qualification.log",
+            gpu_fd_match, args.command_timeout
+        )
+    else:
+        hip_rc, gpu_fds = hip_build_rc, []
+    gpu_fd_ok = "/dev/kfd" in gpu_fds and any(x.startswith("/dev/dri/renderD") for x in gpu_fds)
+    report["gates"]["mi50_hip_execution"] = {
+        "status": "pass" if hip_rc == 0 and (gpu_fd_ok or args.allow_missing_device_fd) else "fail",
+        "exit_code": hip_rc,
+        "process_opened_gpu_device_nodes": gpu_fds,
+        "process_specific_device_evidence": gpu_fd_ok,
+        "diagnostic_override_used": args.allow_missing_device_fd,
+    }
+
+    optional = {}
+    for command, filename in ((["rocminfo"], "rocminfo.txt"),
+                              (["rocm-smi"], "rocm-smi.txt"),
+                              (["lspci", "-nnk"], "lspci-nnk.txt")):
+        executable = shutil.which(command[0])
+        if executable:
+            rc = run_capture([executable, *command[1:]], env, out / filename, 60)
+            optional[filename] = {"exit_code": rc}
+    report["optional_diagnostics"] = optional
+    report["finished_utc"] = datetime.now(timezone.utc).isoformat()
+
+    mandatory = ["board_identity", "rknpu_inventory", "rknn_official_demo",
+                 "rknn_carbide_adapter", "mi50_hip_build", "mi50_hip_execution"]
+    passed = all(report["gates"].get(name, {}).get("status") == "pass" for name in mandatory)
+    report["overall"] = "PASS" if passed else "FAIL"
+    write_json(out / "qualification-report.json", report)
+    print(json.dumps({
+        "overall": report["overall"],
+        "evidence_dir": str(out),
+        "gates": report["gates"],
+        "report": str(out / "qualification-report.json"),
+    }, indent=2))
+    return 0 if passed else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
