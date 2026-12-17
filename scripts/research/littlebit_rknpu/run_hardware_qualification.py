@@ -150,13 +150,15 @@ def main() -> int:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     out = args.output_dir or Path("/tmp") / f"carbide-hwqual-{stamp}"
     out.mkdir(parents=True, exist_ok=False)
-    env = os.environ.copy()
+    base_env = os.environ.copy()
+    base_env["HSA_USERPTR_FOR_PAGED_MEM"] = "0"
+    if base_env.get("HSA_FORCE_FINE_GRAIN_PCIE", "").strip().lower() in {"1", "true", "yes"}:
+        parser.error("HSA_FORCE_FINE_GRAIN_PCIE=1 is prohibited for this non-coherent PCIe target")
+    env = base_env.copy()
     env["LD_LIBRARY_PATH"] = str(demo_lib) + (
         ":" + env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else ""
     )
-    env["HSA_USERPTR_FOR_PAGED_MEM"] = "0"
-    if env.get("HSA_FORCE_FINE_GRAIN_PCIE", "").strip().lower() in {"1", "true", "yes"}:
-        parser.error("HSA_FORCE_FINE_GRAIN_PCIE=1 is prohibited for this non-coherent PCIe target")
+    hip_env = base_env.copy()
 
     git_head = subprocess.run(
         ["git", "-C", str(repo), "rev-parse", "HEAD"],
@@ -341,7 +343,7 @@ def main() -> int:
         hip_build_rc = run_capture([
             hipcc, "-std=c++17", "-O2", "--offload-arch=gfx906",
             str(hip_source), "-o", str(hip_binary)
-        ], env, out / "mi50-hip-build.log", args.command_timeout)
+        ], hip_env, out / "mi50-hip-build.log", args.command_timeout)
     report["gates"]["mi50_hip_build"] = {
         "status": "pass" if hip_build_rc == 0 else "fail",
         "exit_code": hip_build_rc,
@@ -353,7 +355,7 @@ def main() -> int:
             target.startswith("/dev/dri/renderD") and " (deleted)" not in target
         )
         hip_rc, gpu_fds = run_monitored(
-            [str(hip_binary)], env, out / "mi50-hip-qualification.log",
+            [str(hip_binary)], hip_env, out / "mi50-hip-qualification.log",
             gpu_fd_match, args.command_timeout
         )
     else:
@@ -375,7 +377,8 @@ def main() -> int:
                               (["lspci", "-nnk"], "lspci-nnk.txt")):
         executable = shutil.which(command[0])
         if executable:
-            rc = run_capture([executable, *command[1:]], env, out / filename, 60)
+            diagnostic_env = hip_env if command[0] != "lspci" else base_env
+            rc = run_capture([executable, *command[1:]], diagnostic_env, out / filename, 60)
             optional[filename] = {"exit_code": rc}
     report["optional_diagnostics"] = optional
     report["finished_utc"] = datetime.now(timezone.utc).isoformat()
