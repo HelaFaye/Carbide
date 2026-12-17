@@ -375,14 +375,14 @@ The runner performs, in order:
    plus the existing 3.5% maximum relative-RMS output error gate. During this
    process it samples \`/proc/<pid>/fd\` and requires an open descriptor to an
    NPU character device reported by the inventory probe.
-5. **MI50 HIP:** the runner compiles the supplied HIP source for
+6. **MI50 HIP:** the runner compiles the supplied HIP source for
    \`--offload-arch=gfx906\`, selects a device whose HIP properties identify
    MI50/gfx906 and at least 30 GiB VRAM, runs real device kernels, and checks
    exact CPU parity for standalone INT8 MatMul and both LittleBit-shaped
    stages. It also checks the two-stage dequantized output against the FP32
    reference (relative RMS <= 3.5%). The process must open both \`/dev/kfd\`
    and a \`/dev/dri/renderD*\` node.
-6. **Evidence:** it saves inventory, telemetry, command logs, compiler logs,
+7. **Evidence:** it saves inventory, telemetry, command logs, compiler logs,
    binary/runtime hashes, optional \`rocminfo\`, \`rocm-smi\`, \`lspci -nnk\`
    output, and a machine-readable \`qualification-report.json\`.
 
