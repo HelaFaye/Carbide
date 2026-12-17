@@ -24,8 +24,8 @@ guidance:
 
 | Component | Pinned source | Revision | State |
 | --- | --- | --- | --- |
-| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `6810a56500001575faf5e8deee8e5e76aedd1774` | MI50 `main`; PRs #8/#9 merged; standard and gfx906 compile CI passed; physical MI50 job skipped |
-| OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `adf932704803756dd7126d66b8dcafc95187be29` | Reviewed OmniCortex `main`; full software suite passed; hardware qualification remains external |
+| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `1a3035d856c50733e3bc148da1ed978ff9333fb3` | Exact-head standard/gfx906 CI passed; external containerd storage preflight and patch-only runner are available; use docs/LOCAL-BUILD.md for the separate-clone workflow |
+| OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `c310dbcb5194d4208024ae04e85b53da75ee555b` | Tested PR #12 integration pin; PR merged 2026-12-04; pin unchanged pending a stable release or integration need |
 
 Clone with submodules:
 
@@ -144,20 +144,29 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 [docs/SECURITY-BASELINE.md](docs/SECURITY-BASELINE.md), and
 [docs/PLAN.md](docs/PLAN.md).
 
-The Studio linked-host adapter is implemented in `server/tools/configure-omnicortex-links.py` and writes `kind: "openai"`, so Carbide's gateway is treated as an inference endpoint rather than another Studio administration link. Its exact-key and credential tests remain part of the integration gate.
-
 ## Current status
 
-The canonical local build procedure is [docs/LOCAL-BUILD.md](docs/LOCAL-BUILD.md). It uses the three maintained source clones and verifies their exact revisions against Carbide's immutable source gitlinks before the MI50 image builder is invoked.
+The canonical local build procedure is [docs/LOCAL-BUILD.md](docs/LOCAL-BUILD.md). It uses separate source clones and verifies the source commit gitlinks before the MI50 image builder is invoked.
 
-- **Golden integration branch:** Carbide PR #3 was merged into `main` at [`6bb4408`](https://github.com/HelaFaye/Carbide/commit/6bb4408451ce7e2dd9e94fc317c5160000b04361). Its exact PR-head core workflow and post-merge CI passed.
-- **MI50 production pin:** `platform/mi50-arm` remains at `6810a56500001575faf5e8deee8e5e76aedd1774`. The selective HSA ABI/TheRock work was merged into MI50 `main` at [`c45306f`](https://github.com/HelaFaye/mi50-arm/commit/c45306f63cab68b2b09ef789f3333641fde55dc7), and the exact-head standard CI, gfx906 compile/HSACO/bitsandbytes, and TheRock source audit passed. The native TheRock build remains unperformed; ROCm 6.3.3 remains production. The separate rocBLAS/Tensile/hipBLAS experiment remains deferred pending actual stage builds and ELF/ABI validation.
-- **OmniCortex pin:** Carbide PR #5 merged the 88-commit gitlink update at [`da52af1`](https://github.com/HelaFaye/Carbide/commit/da52af1f6e1e1ef0b9be9d84c9884d73de3bc843), advancing `workbench/omnicortex` from `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829` to `adf932704803756dd7126d66b8dcafc95187be29`. OmniCortex exact-main tests [49092917875](https://github.com/HelaFaye/OmniCortex/actions/runs/49092917875), Carbide PR-head CI [49114792678](https://github.com/HelaFaye/Carbide/actions/runs/49114792678), and Carbide post-merge CI [49114979828](https://github.com/HelaFaye/Carbide/actions/runs/49114979828) passed. The MI50 gitlink remains unchanged.
-- **External RK3588 RKNPU candidate:** it is not in the MI50 core payload or blocking the core Carbide workflow. Its Linux 6.18 module/MODPOST and offline sanitizer checks remain available through the manual-only `.github/workflows/rknpu-candidate.yml` workflow. The offline MEM_SYNC model still fails cases 14–16 (`ret=-22`), tracked in [Carbide issue #4](https://github.com/HelaFaye/Carbide/issues/4); do not call the candidate approved or hardware-qualified.
-- The next image build is guarded by `scripts/test-next-build.sh`. Run `scripts/build-local.sh test` for the standalone pinned-source test gate; `image` and `build` modes run it automatically after read-only preflight/prefix checks and before writes. Full details and prerequisites are in [docs/LOCAL-BUILD.md](docs/LOCAL-BUILD.md); reports are retained under `Carbide/build/test-reports/`.
-- `carbide-engine.service` remains an integration template for a Unix-socket, API-key-protected MX llama-server. The MX fork is a reviewed candidate, not yet an accepted release dependency; see [ENGINE-REVIEW.md](docs/ENGINE-REVIEW.md).
-- The locked ARM64 engine binary/model, complete image composition, OmniCortex target dependencies, and Studio service are not yet built. No physical RK3588/MI50 boot, PCIe/KFD, ROCm/HIP inference, soak, or security-penetration result is claimed.
-- The supplied RK3588 SPL refresh patch remains blocked by register-map mismatches against the Rockchip RK3588 TRM. See [docs/HARDENING-REVIEW.md](docs/HARDENING-REVIEW.md).
+- The repository began as an integration skeleton. The MI50 platform pin now includes the reviewed local Resolute image-builder path; the OmniCortex pin remains unchanged because neither source project has published a stable GitHub Release.
+- The OmniCortex PR #12 head passed its exact-head CI run
+  [47003800221](https://github.com/HelaFaye/OmniCortex/actions/runs/47003800221).
+  That is software/CPU integration evidence, not MI50/HIP qualification.
+- MI50 image-builder [PR #5](https://github.com/HelaFaye/mi50-arm/pull/5) remains open; the feature branch is pinned here at immutable commit `4b977d56ee1b7a2a322f1091d062e349a4f9678a`. Exact-head standard CI [47791817058](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817058) and gfx906 CI [47791817066](https://github.com/HelaFaye/mi50-arm/actions/runs/47791817066) both passed. Standard CI covered ShellCheck, patch-mode policy tests, image-preparation regression, ARM64 Resolute customizer and Linux 6.18 ARM64 AMDGPU TTM compilation. Gfx906 CI covered HSACO/bitsandbytes and x86-64/AArch64 libdrm builds; the physical-MI50 job was skipped. The builder now has a `patch` mode for local Armbian patch-stack validation using the checked `.tmp` tmpfs workaround. The local Armbian patch stack and image assembly have not yet been run. Preserve the existing ROCm prefix and use image-only mode only after its manifest matches ROCm version, `PREFIX_INPUTS_SHA` and Armbian ref.
+- Carbide CI run [47023158723](https://github.com/HelaFaye/Carbide/actions/runs/47023158723)
+  passed Go race tests, `go vet`, Studio linked-host credential tests, systemd
+  provisioning tests, and the static ARM64 Linux gateway cross-build. This is
+  software/compile evidence, not an engine or GPU runtime test.
+- `carbide-engine.service` is an integration template for a Unix-socket,
+  API-key-protected MX llama-server. The MX fork is a reviewed candidate, not
+  yet an accepted release dependency; see [ENGINE-REVIEW.md](docs/ENGINE-REVIEW.md).
+- The locked ARM64 engine binary/model, image composition, OmniCortex target
+  dependencies, and Studio service are not yet built.
+- The supplied RK3588 SPL refresh patch is blocked by register-map mismatches
+  against the Rockchip RK3588 TRM. See
+  [docs/HARDENING-REVIEW.md](docs/HARDENING-REVIEW.md).
+- No physical RK3588/MI50 boot, PCIe/KFD, ROCm/HIP inference, soak, or security
+  penetration result is claimed.
 
 The ordered engineering plan and handoff are maintained in `docs/`.
 
@@ -178,15 +187,15 @@ bash "$VOL/Carbide/scripts/build-local.sh" \
   --carbide-source "$VOL/Carbide" \
   --mi50-source "$VOL/mi50-arm" \
   --omnicortex-source "$VOL/OmniCortex" \
-  --builder-root "$VOL/mi50-arm/build" test
+  --builder-root "$VOL/mi50-arm/build" \
+  --containerd-root "$VOL/docker-root" \
+  --switch-docker-armbian preflight
 ```
 
-The standalone `test` command above does not inspect or switch Docker/containerd.
-After it passes, activate or verify the external profile using the recorded
-`$VOL/containerd-root` path and `--containerd-root`. The launcher resolves the
-containerd daemon selected by `dockerd`; independently inspect that live root
-with `scripts/inspect-containerd-root.py`. Do not confuse the containerd image
-store with the separate Docker data-root reported by `docker info`.
+The explicit `--switch-docker-armbian` option runs the host's profile switcher
+and verifies that the containerd daemon selected by `dockerd` is using the
+requested root. Omit that switch option on later invocations; keep
+`--containerd-root` to verify that the external profile is still active.
 Use the host's `docker-normal` command after the build to return to the normal
 store. Neither the launcher nor the MI50 builder adds boot-time mount
 dependencies, changes mount flags or prunes either store.
@@ -216,8 +225,3 @@ management guest on the same PVE machine or from another machine. It inventories
 PVE version, nodes, QEMU/LXC guests and storage over verified HTTPS using a
 dedicated protected API token. It cannot mutate guests or execute commands.
 See docs/PROXMOX-CONTROL-PLANE.md.
-
-
-## Licensing and source provenance
-
-Carbide's Apache-2.0 recommendation is limited to cleared Carbide-owned integration code; it does not cover the independent MI50 and OmniCortex submodules, kernel-derived patches, firmware, models or other upstream components. See [docs/LICENSING.md](docs/LICENSING.md) and [docs/THIRD_PARTY_INVENTORY.md](docs/THIRD_PARTY_INVENTORY.md). No root license has been adopted yet.

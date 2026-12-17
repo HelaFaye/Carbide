@@ -236,13 +236,3 @@ file or systemd credential directory. The command refuses to run as root,
 emits a JSON inventory, and exits with status 2 if any node inventory is
 partial. It performs no guest or storage mutations. The command can run in a
 management guest on the same physical PVE machine or on a separate machine.
-
-
-## OmniCortex linked-host endpoint type
-
-The generated Studio linked-host configuration sets `kind: "openai"` for the
-Carbide gateway. This is an inference endpoint, not another OmniCortex Studio
-administration link. Keep the exact endpoint keys and credential isolation
-covered by `tools/test_configure_omnicortex_links.py`; the helper reads the
-client token from a systemd credential and writes only to the private
-`/run/carbide-studio` runtime directory.
