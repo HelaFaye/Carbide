@@ -1651,3 +1651,24 @@ Reference URLs:
 - https://github.com/airockchip/rknn-toolkit2/blob/master/rknpu2/runtime/Android/librknn_api/include/rknn_matmul_api.h
 - https://github.com/airockchip/rknn-toolkit2/issues/550
 - https://github.com/airockchip/rknn-toolkit2/releases
+
+
+## First RKNN MatMul conformance gate
+
+The first direct-MatMul gate is encoded in the C++ harness under
+scripts/research/littlebit_rknpu/cpp/. It uses a Carbide-owned ABI to load an
+operator-built local adapter; no Rockchip headers or SDK binaries are vendored.
+
+Test mode: INT8xINT8->INT32, normal row-major layout, symmetric per-layer
+quantization, zero points 0. Shapes are M=4/K=128/N=128 and the LittleBit
+two-stage M=4/input=128/rank=64/output=128. The harness compares both raw
+accumulator matrices exactly with CPU references and requires at most 3.5%
+relative RMS output error against the FP32 factorized LittleBit reference.
+
+CI builds and tests a software-only mock and asserts that --require-rknn
+rejects it. This validates the harness only. After express written SDK use
+permission is verified, the hardware sequence is: build/run the official
+v2.5.0 AArch64 Linux MatMul demo on RK3588, build the external adapter, run
+the conformance harness, then collect independent process-specific NPU
+execution evidence. Avoid per-channel/per-group quantization until issue
+#550 is retested on the selected runtime.

@@ -159,3 +159,65 @@ combination, input/output buffer binding, and scalar/per-layer quantization
 against a CPU reference; only then test INT4 or mixed FP16/INT8 and scale
 placement. No RKNPU MatMul call, runtime load, or physical-board test is
 included in this PR yet.
+
+
+## SDK-external RKNN MatMul conformance harness
+
+The C++ harness is under cpp/. It tests the MatMul contract needed by the
+LittleBit factorized layer without carrying Rockchip SDK source, headers or
+libraries in Carbide.
+
+The narrow first gate is:
+
+- Signed INT8 x INT8 -> INT32 accumulator.
+- Normal row-major A/B/C layout.
+- Symmetric per-layer quantization, with zero points 0.
+- Standalone M=4, K=128, N=128.
+- A two-stage LittleBit-shaped path: M=4, input=128, rank=64, output=128.
+- Exact raw INT32 accumulator comparison with independent CPU dot products.
+- Quantized two-stage output compared with the FP32 LittleBit reference;
+  relative RMS error must be no more than 3.5% for the fixed deterministic
+  fixture.
+
+The adapter ABI is defined in
+cpp/include/carbide_rknpu_matmul_adapter.h. A local bridge must be compiled
+against an RKNN SDK/runtime that the operator is expressly authorized to use.
+It is responsible for context creation, per-layer quant parameter setup,
+input/output buffer allocation and binding, execution synchronization and
+release. The bridge must return ordinary row-major INT32 output. The actual
+vendor implementation is deliberately not included here.
+
+Run the SDK-independent host tests:
+
+    python3 -m unittest scripts.research.littlebit_rknpu.test_matmul_adapter -v
+
+The host test compiles a software-only mock adapter. It verifies the harness
+and asserts that --require-rknn rejects mock metadata. This is not an NPU test.
+
+After local SDK authorization and bridge build, run:
+
+    export CARBIDE_RKNN_ADAPTER=/path/to/libcarbide-rknn-adapter.so
+    ./matmul-conformance --adapter "$CARBIDE_RKNN_ADAPTER" --require-rknn
+
+The adapter must identify the RKNN runtime, MatMul API, RK3588 target and
+RKNPU backend. This metadata guard is not independent proof of NPU execution;
+process-specific device-use evidence must be collected separately.
+
+### Upstream version and Linux demo
+
+The official public repository currently identifies v2.5.0 as its latest
+release. It resolves to airockchip/rknn-toolkit2 commit
+2c723177a94fac65cbc036d722907ddbc91980cf. The Linux AArch64 MatMul demo
+documents an RK3588 build target and INT8xINT8->INT32 operation. Its
+Linux header is at
+rknpu2/runtime/Linux/librknn_api/include/rknn_matmul_api.h, Git blob
+7a321b32cf652582f52be51c533b7fbae7db953b.
+
+That header explicitly labels its contents confidential/proprietary and
+prohibits use without express written permission. Do not copy or redistribute
+it. Verify the exact local SDK/runtime license and authorization first.
+
+The header documents symmetric per-layer A/C quantization and per-layer B
+quantization. Per-channel/per-group B modes are excluded because issue #550
+remains open and reports incorrect/zero output on RK3588 runtime 2.3.2 and
+2.4.2a2. The v2.5.0 release notes do not say this issue has been fixed.

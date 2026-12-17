@@ -2772,3 +2772,49 @@ and per-group INT8 quantized outputs on RK3588 runtime 2.3.2/2.4.2a2. Do not
 depend on those modes yet. The current vendor header is explicitly marked
 confidential/proprietary; it must not be vendored or bundled without explicit
 permission. No direct MatMul runtime or board execution has occurred.
+
+
+## SDK-external RKNN MatMul conformance harness (2026-12-16)
+
+The first runtime operator gate is now represented by a Carbide-owned C ABI
+under scripts/research/littlebit_rknpu/cpp/. It loads a locally built adapter
+shared object. The repository does not include Rockchip declarations, headers
+or runtime libraries. The local bridge must only be built by an operator who
+has verified express written permission for the exact SDK material.
+
+The tested contract is signed INT8 x INT8 -> INT32, normal row-major layout,
+symmetric per-layer quantization and zero points 0. It covers standalone
+M=4/K=128/N=128 and a LittleBit-shaped two-stage path
+M=4/input=128/rank=64/output=128. Each raw INT32 accumulator is checked
+exactly against CPU dot products. The resulting quantized path is checked
+against the FP32 LittleBit reference with a 3.5% relative RMS threshold.
+
+The host CI adapter is a software mock only. It reports the HOST_MOCK flag,
+prints that it is not NPU evidence, and is rejected by the executable's
+--require-rknn guard. A real adapter must report exact runtime/target
+metadata and handle vendor context, scalar qparams, I/O buffer binding,
+synchronization and cleanup. Even real-adapter metadata is not independent
+proof of process-specific hardware execution.
+
+Upstream source was rechecked on 2026-12-16. The official airockchip/rknn-toolkit2
+v2.5.0 tag resolves to 2c723177a94fac65cbc036d722907ddbc91980cf. Its Linux
+ARM64 MatMul demo documents the RK3588 build target and INT8xINT8->INT32 mode.
+The matching Linux header path is
+rknpu2/runtime/Linux/librknn_api/include/rknn_matmul_api.h; Git blob
+7a321b32cf652582f52be51c533b7fbae7db953b. That header explicitly describes
+its contents as confidential/proprietary and prohibits use without express
+written permission. Do not copy it into Carbide or bundle the runtime.
+
+The first conformance mode uses symmetric per-layer quantization only. The
+header says A/C quantization is per-layer only and supports per-layer B
+quantization. Public issue #550 remains open, with zero comments, and reports
+broken per-channel/per-group B quantization on RK3588 runtime 2.3.2/2.4.2a2.
+The v2.5.0 release notes do not say that issue is fixed. We exclude these
+quantization modes from the first gate.
+
+No authorized bridge, runtime call or physical-board execution is included.
+The mock only validates ABI/harness logic.
+
+
+Host CI for the harness is pending at this commit. The mock adapter is
+software-only; no SDK or physical NPU evidence is inferred.
