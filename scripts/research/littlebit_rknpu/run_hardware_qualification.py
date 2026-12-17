@@ -102,6 +102,49 @@ def run_capture(command: list[str], env: dict[str, str], log_path: Path, timeout
             return 124
 
 
+def cached_compile(command: list[str], env: dict[str, str], log_path: Path, timeout: int,
+                   cache_name: str, source_paths: list[Path]) -> tuple[int, Path, bool]:
+    """Cache compiler output by compiler identity, flags and source hashes."""
+    compiler = shutil.which(command[0])
+    if not compiler:
+        return 127, Path(), False
+    version = subprocess.run([compiler, "--version"], capture_output=True, text=True, check=False)
+    identity = {"compiler": str(Path(compiler).resolve()),
+                "version": (version.stdout or version.stderr).splitlines()[:2],
+                "command": ["<compiler>" if i == 0 else
+                            ("<output>" if i > 0 and command[i - 1] == "-o" else v)
+                            for i, v in enumerate(command)],
+                "sources": {str(p): sha256(p) for p in source_paths}}
+    key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+    root = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "carbide" / "hwqual" / key
+    root.mkdir(parents=True, exist_ok=True)
+    cached = root / cache_name
+    if cached.is_file() and os.access(cached, os.X_OK):
+        log_path.write_text(f"CACHE HIT: {cached}\\nKEY: {key}\\n", encoding="utf-8")
+        return 0, cached, True
+    temporary = root / f".{cache_name}.tmp-{os.getpid()}"
+    build = list(command)
+    try:
+        build[build.index("-o") + 1] = str(temporary)
+    except (ValueError, IndexError):
+        log_path.write_text("ERROR: compiler command has no -o output argument\\n", encoding="utf-8")
+        return 2, Path(), False
+    with log_path.open("w", encoding="utf-8") as log:
+        log.write(f"CACHE MISS: {key}\\n")
+        try:
+            result = subprocess.run(build, stdout=log, stderr=subprocess.STDOUT,
+                                    env=env, timeout=timeout, check=False)
+        except subprocess.TimeoutExpired:
+            log.write(f"\\nTIMEOUT after {timeout}s\\n")
+            return 124, Path(), False
+    if result.returncode != 0 or not temporary.is_file():
+        temporary.unlink(missing_ok=True)
+        return result.returncode or 1, Path(), False
+    temporary.chmod(0o755)
+    os.replace(temporary, cached)
+    return 0, cached, False
+
+
 def write_json(path: Path, value: Any) -> None:
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
@@ -115,7 +158,7 @@ def main() -> int:
     parser.add_argument("--hipcc", default="hipcc", help="HIP compiler (default: hipcc)")
     parser.add_argument("--cxx", default="g++", help="C++ compiler for Carbide's adapter harness")
     parser.add_argument("--output-dir", type=Path, help="evidence directory (default: /tmp/carbide-hwqual-UTC)")
-    parser.add_argument("--sampler-seconds", type=int, default=90)
+    parser.add_argument("--sampler-seconds", type=int, default=10)
     parser.add_argument("--command-timeout", type=int, default=180)
     parser.add_argument("--allow-non-orange-pi", action="store_true",
                         help="diagnostic-only override for another RK3588; result will not qualify the requested board")
@@ -168,11 +211,17 @@ def main() -> int:
         ["git", "-C", str(repo), "branch", "--show-current"],
         capture_output=True, text=True, check=False
     )
+    git_status = subprocess.run(["git", "-C", str(repo), "status", "--porcelain"],
+                                capture_output=True, text=True, check=False)
+    git_diff = subprocess.run(["git", "-C", str(repo), "diff", "--binary", "HEAD"],
+                              capture_output=True, check=False)
     report: dict[str, Any] = {
         "schema_version": 1,
         "started_utc": datetime.now(timezone.utc).isoformat(),
         "repository_head": git_head.stdout.strip() if git_head.returncode == 0 else None,
         "repository_branch": git_branch.stdout.strip() if git_branch.returncode == 0 else None,
+        "repository_dirty": bool(git_status.stdout.strip()) if git_status.returncode == 0 else None,
+        "repository_diff_sha256": hashlib.sha256(git_diff.stdout).hexdigest() if git_diff.returncode == 0 else None,
         "host": {},
         "inputs": {},
         "gates": {},
@@ -217,20 +266,22 @@ def main() -> int:
         "adapter_sha256": sha256(adapter) if adapter else None,
         "hip_source_sha256": sha256(hip_source),
         "runner_sha256": sha256(Path(__file__)),
+        "npu_probe_sha256": sha256(npu_probe),
+        "npu_sampler_sha256": sha256(npu_sampler),
         "hsa_userptr_for_paged_mem": env["HSA_USERPTR_FOR_PAGED_MEM"],
     }
     write_json(out / "initial-inventory.json", report["host"])
 
     if platform.machine() not in {"aarch64", "arm64"}:
         report["gates"]["board_identity"] = {"status": "fail", "reason": "host is not ARM64"}
-    elif mem_total_kib < 12 * 1024 * 1024:
-        report["gates"]["board_identity"] = {"status": "fail", "reason": "less than 12 GiB RAM visible"}
+    elif mem_total_kib < 14 * 1024 * 1024:
+        report["gates"]["board_identity"] = {"status": "fail", "reason": "less than 14 GiB RAM visible; 16 GB board configuration not established"}
     elif not board_ok and not args.allow_non_orange_pi:
         report["gates"]["board_identity"] = {"status": "fail", "reason": "device tree does not identify Orange Pi 5 Plus"}
     else:
         report["gates"]["board_identity"] = {
             "status": "pass" if board_ok else "diagnostic-only",
-            "reason": "ARM64, RK3588 board identity and at least 12 GiB visible RAM checked",
+            "reason": "ARM64, RK3588 board identity and at least 14 GiB visible RAM checked",
         }
 
     if report["gates"]["board_identity"]["status"] == "fail":
@@ -243,6 +294,7 @@ def main() -> int:
         return 1
 
     probe_cmd = [sys.executable, str(npu_probe), "--require-bound",
+                 "--require-driver-owner", "rknpu", "--expect-device-count", "3",
                  "--runtime-search-dir", str(demo_lib)]
     probe_rc = run_capture(probe_cmd, env, out / "rknpu-probe.json")
     try:
@@ -317,38 +369,27 @@ def main() -> int:
             "diagnostic_override_used": args.allow_missing_device_fd,
         }
 
-    try:
-        sampler_rc = sampler.wait(timeout=args.sampler_seconds + 30)
-    except subprocess.TimeoutExpired:
-        sampler.terminate()
-        try:
-            sampler.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            sampler.kill()
-            sampler.wait()
-        sampler_rc = 124
-    sampler_log.close()
-    report["gates"]["npu_telemetry"] = {
-        "status": "pass" if sampler_rc == 0 else "warning",
-        "exit_code": sampler_rc,
-        "note": "Telemetry is corroborating evidence, not process attribution.",
-    }
-
     hipcc = shutil.which(args.hipcc)
     hip_binary = out / "mi50-hip-qualification"
     if not hipcc:
         hip_build_rc = 127
         (out / "mi50-hip-build.log").write_text(f"HIP compiler not found: {args.hipcc}\n")
     else:
-        hip_build_rc = run_capture([
+        hip_build_rc, cached_hip, cache_hit = cached_compile([
             hipcc, "-std=c++17", "-O2", "--offload-arch=gfx906",
             str(hip_source), "-o", str(hip_binary)
-        ], hip_env, out / "mi50-hip-build.log", args.command_timeout)
+        ], hip_env, out / "mi50-hip-build.log", args.command_timeout,
+           "mi50-hip-qualification", [hip_source])
+        if hip_build_rc == 0:
+            hip_binary = cached_hip
     report["gates"]["mi50_hip_build"] = {
         "status": "pass" if hip_build_rc == 0 else "fail",
         "exit_code": hip_build_rc,
         "compiler": hipcc,
         "target": "gfx906",
+        "cache_hit": cache_hit if hipcc else False,
+        "binary": str(hip_binary) if hip_build_rc == 0 else None,
+        "binary_sha256": sha256(hip_binary) if hip_build_rc == 0 else None,
     }
     if hip_build_rc == 0:
         gpu_fd_match = lambda target: target == "/dev/kfd" or (
@@ -367,6 +408,25 @@ def main() -> int:
         "process_opened_gpu_device_nodes": gpu_fds,
         "process_specific_device_evidence": gpu_fd_ok,
         "diagnostic_override_used": args.allow_missing_device_fd,
+    }
+
+    # Telemetry overlaps accelerator work and cannot serialize the HIP path.
+    try:
+        sampler_rc = sampler.wait(timeout=args.sampler_seconds + 30)
+    except subprocess.TimeoutExpired:
+        sampler.terminate()
+        try:
+            sampler.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            sampler.kill()
+            sampler.wait()
+        sampler_rc = 124
+    sampler_log.close()
+    report["gates"]["npu_telemetry"] = {
+        "status": "pass" if sampler_rc == 0 else "warning",
+        "exit_code": sampler_rc,
+        "duration_seconds": args.sampler_seconds,
+        "note": "Telemetry overlaps NPU and MI50 work; corroborating evidence only.",
     }
 
     optional = {}
