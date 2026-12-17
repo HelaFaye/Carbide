@@ -294,7 +294,6 @@ def main() -> int:
         return 1
 
     probe_cmd = [sys.executable, str(npu_probe), "--require-bound",
-                 "--require-driver-owner", "rknpu", "--expect-device-count", "3",
                  "--runtime-search-dir", str(demo_lib)]
     probe_rc = run_capture(probe_cmd, env, out / "rknpu-probe.json")
     try:
@@ -302,15 +301,26 @@ def main() -> int:
     except (OSError, json.JSONDecodeError):
         probe = {}
     npu_nodes: set[str] = set()
-    for device in probe.get("npu", {}).get("devices", []):
+    npu_devices = probe.get("npu", {}).get("devices", [])
+    for device in npu_devices:
         for interface in device.get("interfaces", []):
             node = interface.get("node", {})
             if node.get("exists") and node.get("character_device"):
                 npu_nodes.add(node.get("path", ""))
+    drivers = sorted({device.get("driver") for device in npu_devices if device.get("driver")})
+    strict_npu_inventory = (
+        len(npu_devices) == 3
+        and all(device.get("driver") == "rknpu" for device in npu_devices)
+        and len(npu_nodes) >= 1
+    )
     report["gates"]["rknpu_inventory"] = {
-        "status": "pass" if probe_rc == 0 and probe.get("npu", {}).get("driver_bound") else "fail",
+        "status": "pass" if probe_rc == 0 and strict_npu_inventory else "fail",
         "probe_exit": probe_rc,
-        "bound_devices": probe.get("npu", {}).get("devices", []),
+        "detected_core_count": len(npu_devices),
+        "expected_core_count": 3,
+        "driver_owners": drivers,
+        "all_cores_exclusively_rknpu": strict_npu_inventory,
+        "bound_devices": npu_devices,
         "candidate_npu_character_nodes": sorted(x for x in npu_nodes if x),
     }
 
