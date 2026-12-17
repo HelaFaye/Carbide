@@ -158,10 +158,19 @@ def main() -> int:
     if env.get("HSA_FORCE_FINE_GRAIN_PCIE", "").strip().lower() in {"1", "true", "yes"}:
         parser.error("HSA_FORCE_FINE_GRAIN_PCIE=1 is prohibited for this non-coherent PCIe target")
 
+    git_head = subprocess.run(
+        ["git", "-C", str(repo), "rev-parse", "HEAD"],
+        capture_output=True, text=True, check=False
+    )
+    git_branch = subprocess.run(
+        ["git", "-C", str(repo), "branch", "--show-current"],
+        capture_output=True, text=True, check=False
+    )
     report: dict[str, Any] = {
         "schema_version": 1,
         "started_utc": datetime.now(timezone.utc).isoformat(),
-        "repository_head": None,
+        "repository_head": git_head.stdout.strip() if git_head.returncode == 0 else None,
+        "repository_branch": git_branch.stdout.strip() if git_branch.returncode == 0 else None,
         "host": {},
         "inputs": {},
         "gates": {},
@@ -205,6 +214,7 @@ def main() -> int:
         "adapter": str(adapter) if adapter else None,
         "adapter_sha256": sha256(adapter) if adapter else None,
         "hip_source_sha256": sha256(hip_source),
+        "runner_sha256": sha256(Path(__file__)),
         "hsa_userptr_for_paged_mem": env["HSA_USERPTR_FOR_PAGED_MEM"],
     }
     write_json(out / "initial-inventory.json", report["host"])
@@ -358,7 +368,9 @@ def main() -> int:
     }
 
     optional = {}
-    for command, filename in ((["rocminfo"], "rocminfo.txt"),
+    for command, filename in (([args.hipcc, "--version"], "hipcc-version.txt"),
+                              (["hipconfig", "--full"], "hipconfig.txt"),
+                              (["rocminfo"], "rocminfo.txt"),
                               (["rocm-smi"], "rocm-smi.txt"),
                               (["lspci", "-nnk"], "lspci-nnk.txt")):
         executable = shutil.which(command[0])
