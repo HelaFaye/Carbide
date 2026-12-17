@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Short, PATH-installable entry point for the Orange Pi 5 Plus + MI50 test.
+set -uo pipefail
+
+SELF="$(readlink -f -- "${BASH_SOURCE[0]}")" || {
+  echo "cbtest: cannot resolve its installed path" >&2
+  exit 2
+}
+HERE="$(cd -- "$(dirname -- "$SELF")" && pwd -P)"
+REPO="$(git -C "$HERE" rev-parse --show-toplevel 2>/dev/null)" || {
+  echo "cbtest: Carbide checkout is no longer available at $HERE" >&2
+  exit 2
+}
+RUNNER="$REPO/scripts/research/littlebit_rknpu/run_hardware_qualification.py"
+[[ -f "$RUNNER" ]] || {
+  echo "cbtest: missing hardware qualification runner: $RUNNER" >&2
+  exit 2
+}
+
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/carbide/hwtest.conf"
+DEMO_DIR="${CARBIDE_RKNN_DEMO_DIR:-}"
+if [[ -z "$DEMO_DIR" && -r "$CONFIG" ]]; then
+  while IFS='=' read -r key value; do
+    if [[ "$key" == "rknn_demo_dir" ]]; then
+      DEMO_DIR="$value"
+      break
+    fi
+  done < "$CONFIG"
+fi
+if [[ -z "$DEMO_DIR" ]]; then
+  for candidate in \
+    /userdata/rknn_matmul_api_demo_Linux \
+    /userdata/rknn_matmul_api_demo \
+    /opt/rknn_matmul_api_demo_Linux \
+    "$HOME/rknn_matmul_api_demo_Linux" \
+    "$HOME/rknn_matmul_api_demo"; do
+    if [[ -x "$candidate/rknn_matmul_api_demo" && -d "$candidate/lib" ]]; then
+      DEMO_DIR="$candidate"
+      break
+    fi
+  done
+fi
+if [[ -z "$DEMO_DIR" ]]; then
+  cat >&2 <<'EOF'
+cbtest: Rockchip MatMul demo directory is not configured.
+Run the installer once with its directory:
+  install-cbtest.sh /path/to/rknn_matmul_api_demo_Linux
+Or set CARBIDE_RKNN_DEMO_DIR for this invocation.
+EOF
+  exit 2
+fi
+
+exec python3 "$RUNNER" --rknn-demo-dir "$DEMO_DIR" "$@"
