@@ -3270,3 +3270,12 @@ and Carbide post-merge workflow
 all passed. The update changes only the gitlink and synchronized current-state
 docs; it does not vendor OmniCortex into Carbide. No MI50/ARM64 hardware
 qualification is inferred.
+
+
+## 2026-12-17 — licensing/source-provenance handoff
+
+Review the documentation-only branch `docs/licensing-provenance-2026-12-17` and its PR once opened. The source inventory is in `docs/LICENSING.md` and `docs/THIRD_PARTY_INVENTORY.md`.
+
+Do not add a root Apache license or bulk SPDX tags yet. Confirm the human/legal rights holder and contributor chain for Carbide-owned paths; preserve the two source gitlinks and their exact pins; retain GPL terms for PR #6's kernel-derived driver patch; keep PR #7 checkpoint/model terms separate; and resolve Rockchip SDK redistribution before packaging. The optional Proxmox build requires its own package-level license inventory.
+
+The inventory is not an SBOM and does not qualify the eventual rootfs. Before publishing, generate notices and an SBOM from the exact image artifact and include OS firmware/package metadata, ROCm/LLVM components, engine, Python/Go dependencies, model/tokenizer/dataset assets and any Proxmox-only packages. No source, image or hardware qualification is claimed by this documentation update.
