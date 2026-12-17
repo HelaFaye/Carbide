@@ -2822,26 +2822,26 @@ software-only; no SDK or physical NPU evidence is inferred.
 
 ## 2026-12-16 — SDK-external MatMul harness host gate passed
 
-Carbide PR #7 head \`2b022605b7535e01f0b8354332f44d8c38c24bcc\` passed the
+Carbide PR #7 head `2b022605b7535e01f0b8354332f44d8c38c24bcc` passed the
 focused LittleBit workflow [49989437777](https://github.com/HelaFaye/Carbide/actions/runs/49989437777)
 and full Carbide Core CI [49989437807](https://github.com/HelaFaye/Carbide/actions/runs/49989437807).
 
 The focused job compiled the Python POC and C++ adapter harness with
-\`g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic\`, built the CPU-only
+`g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic`, built the CPU-only
 mock shared library, and passed all seven tests: five packed-factor/
 factorization tests and two adapter conformance tests. The C++ tests check
 standalone INT8xINT8->INT32 raw accumulator equality with CPU, the
 two-stage LittleBit-shaped path against the FP32 reference under its 3.5%
-relative RMS gate, and rejection of host mock metadata by \`--require-rknn\`.
+relative RMS gate, and rejection of host mock metadata by `--require-rknn`.
 
-An earlier focused attempt on commit \`e05419f\` failed during C++ compilation.
+An earlier focused attempt on commit `e05419f` failed during C++ compilation.
 Its Python subprocess wrapper had captured compiler stderr without reporting
 it, so the exact compiler diagnostic was not retained in the job log. The
 test wrapper now includes the full command/stdout/stderr in any future
 compile failure, and adjacent unbraced loops were rewritten as separate
 blocks. The subsequent exact-head compile and runtime tests passed.
 
-The full Core CI on \`2b022605\` passed, including Gateway/race tests, static
+The full Core CI on `2b022605` passed, including Gateway/race tests, static
 analysis, systemd/source-pin/NPU probe/telemetry and Proxmox source-plan
 coverage, image/launcher checks and ARM64 cross-build.
 
