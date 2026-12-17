@@ -1,0 +1,108 @@
+name: Carbide CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: carbide-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gateway:
+    name: Gateway tests and ARM64 cross-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+      - name: Unit and race tests
+        working-directory: server
+        run: go test -race ./...
+      - name: Static analysis
+        working-directory: server
+        run: go vet ./...
+      - name: OmniCortex linked-host credential tests
+        working-directory: server
+        run: python3 -m unittest discover -s tools -p 'test_*.py' -v
+      - name: Validate service identities and protected filesystem layout
+        run: sudo python3 tests/test_systemd_layout.py
+      - name: Release-driven source pin policy tests
+        run: python3 tests/test_source_pin_releases.py
+      - name: RK3588 NPU discovery regression tests
+        run: python3 -m unittest discover -s tests -p 'test_rk3588_npu_probe.py' -v
+      - name: RK3588 NPU probe CLI smoke test
+        run: python3 scripts/probe-rk3588-npu.py --help
+      - name: RK3588 NPU telemetry regression tests
+        run: python3 -m unittest discover -s tests -p 'test_rk3588_npu_telemetry.py' -v
+      - name: RK3588 NPU telemetry CLI smoke test
+        run: python3 scripts/sample-rk3588-npu.py --help
+      - name: Proxmox dashboard source-plan generation tests
+        run: python3 -m unittest discover -s tests -p 'test_plan_proxmox_dashboard_sources.py' -v
+      - name: Combined Proxmox source-plan merge tests
+        run: python3 -m unittest discover -s tests -p 'test_merge_proxmox_source_build_plans.py' -v
+      - name: Proxmox dashboard build-tool source inventory tests
+        run: python3 -m unittest discover -s tests -p 'test_inventory_proxmox_build_tool_sources.py' -v
+      - name: Proxmox dashboard build-plan and package auditor tests
+        run: python3 -m unittest discover -s tests -p 'test_proxmox_dashboard_build_plan.py' -v
+      - name: Proxmox dashboard source-plan CLI smoke test
+        run: python3 scripts/plan-proxmox-dashboard-sources.py --help
+      - name: Combined Proxmox source-plan merge CLI smoke test
+        run: python3 scripts/merge-proxmox-source-build-plans.py --help
+      - name: Proxmox dashboard build-tool source inventory CLI smoke test
+        run: python3 scripts/inventory-proxmox-build-tool-sources.py --help
+      - name: Proxmox dashboard package auditor CLI smoke test
+        run: python3 scripts/audit-proxmox-dashboard-debs.py --help
+      - name: Exact Proxmox build worktree preparation tests
+        run: python3 -m unittest discover -s tests -p 'test_prepare_proxmox_build_worktrees.py' -v
+      - name: Proxmox build worktree CLI smoke test
+        run: python3 scripts/prepare-proxmox-build-worktrees.py --help
+      - name: Exact Proxmox Build-Depends inventory tests
+        run: python3 -m unittest discover -s tests -p 'test_inventory_proxmox_build_depends.py' -v
+      - name: Proxmox embedded source-hint tests
+        run: python3 -m unittest discover -s tests -p 'test_verify_proxmox_source_hints.py' -v
+      - name: Proxmox binary source-evidence tests
+        run: python3 -m unittest discover -s tests -p 'test_probe_proxmox_source_binaries.py' -v
+      - name: Proxmox source-only build-plan tests
+        run: python3 -m unittest discover -s tests -p 'test_plan_proxmox_source_builds.py' -v
+      - name: Proxmox source clone utility tests
+        run: python3 tests/test_clone_proxmox_sources.py -v
+      - name: Dashboard build-tool source clone CLI smoke test
+        run: python3 scripts/clone-proxmox-sources.py --destination "$RUNNER_TEMP/proxmox-build-tool-plan" --only proxmox-biome proxmox-wasm-builder --dry-run
+      - name: Proxmox source clone utility CLI smoke test
+        run: python3 scripts/clone-proxmox-sources.py --destination "$RUNNER_TEMP/proxmox-source-plan" --dry-run
+      - name: Proxmox package index inventory tests
+        run: python3 tests/test_inventory_proxmox_package_index.py -v
+      - name: Proxmox package index inventory CLI smoke test
+        run: python3 scripts/inventory-proxmox-package-index.py --help
+      - name: Pinned and standalone MI50 image-source adapter tests
+        run: python3 tests/test_image_build_entrypoint.py -v
+      - name: Separate-clone local build and containerd profile tests
+        run: |
+          bash -n scripts/build-local.sh
+          bash -n scripts/test-next-build.sh
+          python3 tests/test_local_build_launcher.py -v
+          python3 tests/test_inspect_containerd_root.py -v
+      - name: ARM64 Linux cross-build
+        working-directory: server
+        run: |
+          mkdir -p "$RUNNER_TEMP/carbide-arm64"
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 \
+            go build -trimpath -ldflags='-s -w' \
+            -o "$RUNNER_TEMP/carbide-arm64/carbide-gateway" \
+            ./cmd/carbide-gateway
+          file "$RUNNER_TEMP/carbide-arm64/carbide-gateway"
+          readelf -h "$RUNNER_TEMP/carbide-arm64/carbide-gateway" | grep -q 'AArch64'
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 \
+            go build -trimpath -ldflags='-s -w' \
+            -o "$RUNNER_TEMP/carbide-arm64/carbide-proxmox-inventory" \
+            ./cmd/carbide-proxmox-inventory
+          readelf -h "$RUNNER_TEMP/carbide-arm64/carbide-proxmox-inventory" | grep -q 'AArch64'
+          GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build ./...

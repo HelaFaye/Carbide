@@ -1,0 +1,759 @@
+name: Proxmox Trixie package snapshot
+
+on:
+  # Runs once when introduced on the integration branch; can also be
+  # dispatched manually to capture a later signed repository state.
+  push:
+    branches: [feat/arm64-platform-image-build]
+    paths:
+      - .github/workflows/proxmox-source-snapshot.yml
+      - config/proxmox-source-repository-map.json
+      - scripts/inventory-proxmox-package-index.py
+      - scripts/plan-proxmox-source-builds.py
+      - scripts/probe-proxmox-source-binaries.py
+      - scripts/verify-proxmox-source-hints.py
+      - scripts/inventory-proxmox-build-tool-sources.py
+      - scripts/merge-proxmox-source-build-plans.py
+      - scripts/plan-proxmox-dashboard-sources.py
+      - config/proxmox-dashboard-build-plan.json
+      - scripts/clone-proxmox-sources.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: proxmox-trixie-source-snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    name: Verify signed ARM64 package index
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and authenticate the official Trixie archive keyring
+        shell: bash
+        run: |
+          keyring="$RUNNER_TEMP/proxmox-archive-keyring-trixie.gpg"
+          curl --fail --location --retry 3 --silent --show-error \
+            https://enterprise.proxmox.com/debian/proxmox-archive-keyring-trixie.gpg \
+            --output "$keyring"
+          printf '%s  %s\n' \
+            '136673be77aba35dcce385b28737689ad64fd785a797e57897589aed08db6e45' \
+            "$keyring" | sha256sum --check --status
+          expected='24B30F06ECC1836A4E5EFECBA7BCD1420BFE778E'
+          gpg --show-keys --with-colons "$keyring" |
+            awk -F: '$1 == "fpr" { print $10 }' |
+            grep --fixed-strings --line-regexp --quiet "$expected"
+          printf 'Keyring SHA-256: %s\n' \
+            "$(sha256sum "$keyring" | cut -d ' ' -f 1)" \
+            >> "$GITHUB_STEP_SUMMARY"
+          printf 'Trusted Trixie signing-key fingerprint: %s\n' "$expected" \
+            >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify InRelease and Packages.gz; build version inventory
+        shell: bash
+        run: |
+          python3 scripts/inventory-proxmox-package-index.py \
+            --keyring "$RUNNER_TEMP/proxmox-archive-keyring-trixie.gpg" \
+            --output-dir "$RUNNER_TEMP/proxmox-index"
+          # GitHub Actions already runs bash with -e and pipefail.
+          python3 - "$RUNNER_TEMP/proxmox-index/proxmox-pve-trixie-arm64-package-source-inventory.json" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as stream:
+              report = json.load(stream)
+          if report.get("signature_verified") is not True:
+              raise SystemExit("inventory did not verify the InRelease signature")
+          closure = report.get("dependency_closure", {})
+          rows = report.get("source_packages", [])
+          unmapped = [
+              row["source_package"]
+              for row in rows
+              if row.get("vcs_mapping", {}).get("mapping_status") == "unmapped"
+          ]
+          print("## Verified Proxmox Trixie ARM64 package snapshot")
+          print()
+          print(f"- Release date: {report.get('release_date', 'unknown')}")
+          print(f"- InRelease SHA-256: {report['inrelease_sha256']}")
+          print(f"- Packages.gz SHA-256: {report['packages_gzip_sha256']}")
+          print(f"- Binary records (arm64 + all): {report['binary_package_count']}")
+          print(f"- Source package/version pairs: {report['source_package_version_count']}")
+          print(f"- Conservative closure packages: {closure.get('package_count', 'not generated')}")
+          print(f"- Unmapped source packages: {len(unmapped)}")
+          if unmapped:
+              print()
+              print("Unmapped names:")
+              for name in unmapped:
+                  print(f"- {name}")
+          print()
+          print("The signature and index hash are verified. The dependency closure is not an APT solver result.")
+          PY
+      - name: Resolve ARM64 guest-management packages with isolated APT
+        shell: bash
+        run: |
+          if [ ! -r /usr/share/keyrings/debian-archive-keyring.gpg ]; then
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y debian-archive-keyring
+          fi
+          apt_root="$RUNNER_TEMP/proxmox-apt"
+          mkdir -p "$apt_root/lists/partial" "$apt_root/cache/archives/partial" "$apt_root/sourceparts"
+          : > "$apt_root/status"
+          cat > "$apt_root/sources.list" <<EOF
+          deb [arch=arm64 signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://deb.debian.org/debian trixie main contrib non-free-firmware
+          deb [arch=arm64 signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://deb.debian.org/debian trixie-updates main contrib non-free-firmware
+          deb [arch=arm64 signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://security.debian.org/debian-security trixie-security main contrib non-free-firmware
+          deb [arch=arm64 signed-by=$RUNNER_TEMP/proxmox-archive-keyring-trixie.gpg] https://download.proxmox.com/debian/pve trixie pve-no-subscription
+          EOF
+          cat > "$apt_root/apt.conf" <<EOF
+          Dir::Etc::sourcelist "$apt_root/sources.list";
+          Dir::Etc::sourceparts "$apt_root/sourceparts";
+          Dir::Etc::main "/dev/null";
+          Dir::Etc::parts "-";
+          Dir::Etc::trusted "/dev/null";
+          Dir::Etc::trustedparts "-";
+          Dir::State::status "$apt_root/status";
+          Dir::State::lists "$apt_root/lists";
+          Dir::Cache::archives "$apt_root/cache/archives";
+          Dir::Cache::pkgcache "$apt_root/cache/pkgcache.bin";
+          Dir::Cache::srcpkgcache "$apt_root/cache/srcpkgcache.bin";
+          APT::Architecture "arm64";
+          APT::Architectures { "arm64"; };
+          Acquire::Languages "none";
+          EOF
+          export APT_CONFIG="$apt_root/apt.conf"
+          apt-get update 2>&1 | tee "$apt_root/update.log"
+          apt-get --simulate --no-install-recommends --no-remove install \
+            pve-manager pve-container qemu-server 2>&1 | tee "$apt_root/core-plan.txt"
+          apt-get --simulate --no-remove install \
+            pve-manager pve-container qemu-server 2>&1 | tee "$apt_root/recommended-plan.txt"
+          python3 - "$apt_root" <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import sys
+
+          root = Path(sys.argv[1])
+          env = os.environ.copy()
+          env["APT_CONFIG"] = str(root / "apt.conf")
+          inst_re = re.compile(
+              r"^Inst (\S+)(?: \[[^]]+\])? \((\S+)\s+(.*?)\s+\[([^]]+)\]\)"
+          )
+          source_map_path = Path("config/proxmox-source-repository-map.json")
+          source_map_bytes = source_map_path.read_bytes()
+          source_map = json.loads(source_map_bytes)["mappings"]
+
+          def paragraphs(text):
+              for block in text.strip().split("\n\n"):
+                  fields = {}
+                  for line in block.splitlines():
+                      if line[:1].isspace() and fields:
+                          fields[next(reversed(fields))] += "\n" + line[1:]
+                      elif ": " in line:
+                          key, value = line.split(": ", 1)
+                          fields[key] = value
+                  if fields:
+                      yield fields
+
+          def parse_plan(path):
+              selected = []
+              for line in path.read_text(encoding="utf-8").splitlines():
+                  match = inst_re.match(line)
+                  if not match:
+                      continue
+                  package, version, origin, package_arch = match.groups()
+                  metadata = subprocess.run(
+                      ["apt-cache", "show", f"{package}={version}"],
+                      env=env, check=False, capture_output=True, text=True,
+                  )
+                  source_name, source_version = package, version
+                  for stanza in paragraphs(metadata.stdout):
+                      if stanza.get("Package") not in {package, package.split(":")[0]}:
+                          continue
+                      if stanza.get("Version") != version:
+                          continue
+                      raw_source = stanza.get("Source", stanza.get("Package", package))
+                      source_match = re.fullmatch(r"([^ ]+) \(([^)]+)\)", raw_source)
+                      source_name, source_version = (
+                          source_match.groups() if source_match else (raw_source, version)
+                      )
+                      break
+                  mapping = source_map.get(source_name)
+                  if "Proxmox Debian Repository" in origin:
+                      repository_family = "proxmox"
+                  elif "Debian" in origin:
+                      repository_family = "debian"
+                  else:
+                      repository_family = "other"
+                  selected.append({
+                      "package": package,
+                      "version": version,
+                      "architecture": package_arch,
+                      "repository_origin": origin,
+                      "repository_family": repository_family,
+                      "source_package": source_name,
+                      "source_version": source_version,
+                      "source_mapping": ({
+                          "repository": mapping.get("repository"),
+                          "url": mapping.get("url"),
+                          "subdirectory": mapping.get("subdirectory"),
+                          "mapping_status": mapping.get("mapping_status"),
+                          "index_max_source_version": mapping.get("index_max_source_version"),
+                          "version_changelog_commit": mapping.get("version_changelog_commit"),
+                          "version_changelog_path": mapping.get("version_changelog_path"),
+                          "version_match": (
+                              mapping.get("index_max_source_version") == source_version
+                              if mapping.get("index_max_source_version") else None
+                          ),
+                      } if mapping else None),
+                  })
+              if not selected:
+                  raise SystemExit(f"APT simulation contained no Inst records: {path}")
+              return selected
+
+          def summarize_sources(rows):
+              grouped = {}
+              for row in rows:
+                  key = (
+                      row["repository_family"],
+                      row["source_package"],
+                      row["source_version"],
+                  )
+                  item = grouped.setdefault(key, {
+                      "repository_family": row["repository_family"],
+                      "source_package": row["source_package"],
+                      "source_version": row["source_version"],
+                      "binary_packages": [],
+                      "source_mapping": row["source_mapping"],
+                  })
+                  item["binary_packages"].append(row["package"])
+              return [
+                  {**item, "binary_packages": sorted(set(item["binary_packages"]))}
+                  for _, item in sorted(grouped.items())
+              ]
+
+          result = {
+              "architecture": "arm64",
+              "suite": "trixie",
+              "repositories": [
+                  "Debian trixie main/contrib/non-free-firmware",
+                  "Debian trixie-updates",
+                  "Debian trixie-security",
+                  "Proxmox pve-no-subscription",
+              ],
+              "seed_packages": ["pve-manager", "pve-container", "qemu-server"],
+              "resolver": "APT",
+              "simulation_only": True,
+              "plans": {
+                  "no_recommends": parse_plan(root / "core-plan.txt"),
+                  "with_recommends": parse_plan(root / "recommended-plan.txt"),
+              },
+          }
+          result["source_map_sha256"] = hashlib.sha256(source_map_bytes).hexdigest()
+          result["source_summary"] = {}
+          for name, rows in result["plans"].items():
+              source_rows = summarize_sources(rows)
+              proxmox_sources = [
+                  row for row in source_rows
+                  if row["repository_family"] == "proxmox"
+              ]
+              mapped = [row for row in proxmox_sources if row["source_mapping"]]
+              unmapped = [
+                  row["source_package"] for row in proxmox_sources
+                  if not row["source_mapping"]
+              ]
+              mismatched = [
+                  row["source_package"] for row in mapped
+                  if row["source_mapping"]["version_match"] is False
+              ]
+              result["source_summary"][name] = {
+                  "binary_package_count": len(rows),
+                  "source_version_pair_count": len(source_rows),
+                  "proxmox_binary_package_count": sum(
+                      row["repository_family"] == "proxmox" for row in rows
+                  ),
+                  "proxmox_source_version_pair_count": len(proxmox_sources),
+                  "mapped_proxmox_source_count": len(mapped),
+                  "unmapped_proxmox_sources": sorted(set(unmapped)),
+                  "proxmox_source_version_mismatches": sorted(set(mismatched)),
+                  "proxmox_sources": proxmox_sources,
+              }
+              print(
+                  f"{name}: {len(rows)} binaries, "
+                  f"{result['source_summary'][name]['proxmox_binary_package_count']} "
+                  f"from Proxmox; {len(proxmox_sources)} Proxmox source/version pairs"
+              )
+              print(f"  source mappings: {len(mapped)} mapped, {len(set(unmapped))} unmapped")
+              if unmapped:
+                  print("  unmapped: " + ", ".join(sorted(set(unmapped))))
+              if mismatched:
+                  print("  source-version mismatches: " + ", ".join(sorted(set(mismatched))))
+          recommended = result["source_summary"]["with_recommends"]
+          kernel_sources = [
+              row["source_package"] for row in recommended["proxmox_sources"]
+              if row["source_package"].startswith("proxmox-kernel")
+          ]
+          if kernel_sources:
+              print(
+                  "WARNING: the with-Recommends plan pulls Proxmox host-kernel "
+                  "packages; do not use it for the Armbian-kernel image profile."
+              )
+          (root / "apt-resolution.json").write_text(
+              json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+          )
+          PY
+      - name: Resolve dashboard build tools from the signed Proxmox devel index
+        shell: bash
+        continue-on-error: true
+        run: |
+          tools_root="$RUNNER_TEMP/proxmox-dashboard-build-tools"
+          mkdir -p "$tools_root/lists/partial" "$tools_root/cache/archives/partial" "$tools_root/sourceparts"
+          : > "$tools_root/status"
+          cat > "$tools_root/sources.list" <<EOF
+          deb [arch=arm64 signed-by=$RUNNER_TEMP/proxmox-archive-keyring-trixie.gpg] https://download.proxmox.com/debian/devel trixie main
+          EOF
+          cat > "$tools_root/apt.conf" <<EOF
+          Dir::Etc::sourcelist "$tools_root/sources.list";
+          Dir::Etc::sourceparts "$tools_root/sourceparts";
+          Dir::Etc::main "/dev/null";
+          Dir::Etc::parts "-";
+          Dir::Etc::trusted "/dev/null";
+          Dir::Etc::trustedparts "-";
+          Dir::State::status "$tools_root/status";
+          Dir::State::lists "$tools_root/lists";
+          Dir::Cache::archives "$tools_root/cache/archives";
+          Dir::Cache::pkgcache "$tools_root/cache/pkgcache.bin";
+          Dir::Cache::srcpkgcache "$tools_root/cache/srcpkgcache.bin";
+          APT::Architecture "arm64";
+          APT::Architectures { "arm64"; };
+          Acquire::Languages "none";
+          APT::Get::AllowUnauthenticated "false";
+          Acquire::AllowInsecureRepositories "false";
+          EOF
+          export APT_CONFIG="$tools_root/apt.conf"
+          if apt-get update 2>&1 | tee "$tools_root/update.log"; then
+            echo "Signed Proxmox devel source index update succeeded."
+          else
+            echo "WARNING: signed Proxmox devel source index update failed; tool-source inventory will report blockers."
+          fi
+          if python3 scripts/clone-proxmox-sources.py \
+            --destination "$RUNNER_TEMP/proxmox-build-tool-sources" \
+            --only proxmox-biome proxmox-wasm-builder \
+            2>&1 | tee "$tools_root/clone.log"; then
+            echo "Dashboard build-tool source checkouts completed."
+          else
+            echo "WARNING: one or more dashboard build-tool source checkouts failed; tool-source inventory will report blockers."
+          fi
+          python3 scripts/inventory-proxmox-build-tool-sources.py \
+            --apt-config "$tools_root/apt.conf" \
+            --source-workspace "$RUNNER_TEMP/proxmox-build-tool-sources" \
+            --output "$tools_root/proxmox-dashboard-build-tool-sources.json" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Only signed devel source metadata and exact upstream changelog commits are accepted. Proxmox build-tool binaries are not downloaded, installed, or used as build inputs." >> "$GITHUB_STEP_SUMMARY"
+      - name: Extract provenance from signed Proxmox source-package binaries
+        shell: bash
+        run: |
+          python3 scripts/probe-proxmox-source-binaries.py \
+            --signed-inventory "$RUNNER_TEMP/proxmox-index/proxmox-pve-trixie-arm64-package-source-inventory.json" \
+            --apt-resolution "$RUNNER_TEMP/proxmox-apt/apt-resolution.json" \
+            --scratch-root "$RUNNER_TEMP/proxmox-unmapped-source-evidence" \
+            --output "$RUNNER_TEMP/proxmox-unmapped-source-evidence.json" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "The verified .deb files were inspected only for embedded source-provenance documentation; they were not installed or used as build inputs." >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify embedded SOURCE repository commits and changelog versions
+        shell: bash
+        run: |
+          python3 scripts/verify-proxmox-source-hints.py \
+            --source-evidence "$RUNNER_TEMP/proxmox-unmapped-source-evidence.json" \
+            --scratch-root "$RUNNER_TEMP/proxmox-source-hint-checkouts" \
+            --output "$RUNNER_TEMP/proxmox-verified-source-hints.json" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Only repository/commit/changelog matches are eligible to become source mappings; a SOURCE pointer alone is not approval." >> "$GITHUB_STEP_SUMMARY"
+      - name: Match canonical Proxmox Git-service source commits
+        shell: bash
+        run: |
+          python3 - "$RUNNER_TEMP/proxmox-git-service" <<'PY'
+          import json
+          from pathlib import Path
+          import re
+          import subprocess
+          import sys
+
+          root = Path(sys.argv[1])
+          root.mkdir(parents=True, exist_ok=True)
+          sources = [
+              {
+                  "source_package": "novnc-pve",
+                  "version": "1.7.0-3",
+                  "url": "https://git.proxmox.com/git/novnc-pve.git",
+              },
+              {
+                  "source_package": "proxmox-mini-journalreader",
+                  "version": "1.7",
+                  "url": "https://git.proxmox.com/git/proxmox-mini-journalreader.git",
+              },
+              {
+                  "source_package": "rust-proxmox-backup",
+                  "version": "4.2.14-1",
+                  "url": "https://git.proxmox.com/git/proxmox-backup.git",
+              },
+          ]
+          source_names = [source["source_package"] for source in sources]
+          if len(source_names) != len(set(source_names)):
+              raise SystemExit("duplicate Git-service source package in reconciliation list")
+          result = {"repositories": [], "all_matches_found": True}
+          for source in sources:
+              checkout = root / source["source_package"]
+              subprocess.run(
+                  ["git", "clone", "--quiet", "--filter=blob:none", source["url"], str(checkout)],
+                  check=True,
+              )
+              history = subprocess.run(
+                  ["git", "-C", str(checkout), "log", "--all", "--format=%H", "--", "debian/changelog"],
+                  check=True, capture_output=True, text=True,
+              ).stdout.splitlines()
+              prefix = f"{source['source_package']} ({source['version']}) "
+              matches = []
+              for commit in history:
+                  content = subprocess.run(
+                      ["git", "-C", str(checkout), "show", f"{commit}:debian/changelog"],
+                      check=False, capture_output=True, text=True,
+                  )
+                  if content.returncode:
+                      continue
+                  first_line = content.stdout.splitlines()[0] if content.stdout.splitlines() else ""
+                  if first_line.startswith(prefix):
+                      exact_tags = subprocess.run(
+                          ["git", "-C", str(checkout), "tag", "--points-at", commit],
+                          check=True, capture_output=True, text=True,
+                      ).stdout.splitlines()
+                      matches.append({
+                          "commit": commit,
+                          "changelog_path": "debian/changelog",
+                          "changelog_line": first_line,
+                          "exact_tags": exact_tags,
+                      })
+              if not matches:
+                  result["all_matches_found"] = False
+              result["repositories"].append({
+                  **source,
+                  "history_commit_count": len(history),
+                  "matches": matches,
+                  "matched": bool(matches),
+              })
+          output = root / "git-service-source-matches.json"
+          output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          print(json.dumps(result, indent=2))
+          PY
+      - name: Check exact upstream tags for reconciled source commits
+        shell: bash
+        run: |
+          python3 - "$RUNNER_TEMP/proxmox-source-tags.json" <<'PY'
+          import json
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          map_path = Path("config/proxmox-source-repository-map.json")
+          mappings = json.loads(map_path.read_text(encoding="utf-8"))["mappings"]
+          by_url = {}
+          for source, mapping in mappings.items():
+              commit = mapping.get("version_changelog_commit")
+              url = mapping.get("url")
+              if not commit or not url:
+                  continue
+              by_url.setdefault(url, []).append((source, commit))
+          result = {"repositories": [], "source_packages": {}}
+          for url, packages in sorted(by_url.items()):
+              try:
+                  probe = subprocess.run(
+                      ["git", "ls-remote", "--tags", url],
+                      check=False, capture_output=True, text=True, timeout=20,
+                  )
+                  probe_error = probe.stderr.strip()[-1000:] if probe.returncode else ""
+              except (OSError, subprocess.TimeoutExpired) as exc:
+                  probe = None
+                  probe_error = str(exc)
+              if probe is None or probe.returncode:
+                  result["repositories"].append({
+                      "url": url, "status": "lookup-failed",
+                      "error": probe_error,
+                  })
+                  for source, commit in packages:
+                      result["source_packages"][source] = {
+                          "commit": commit, "exact_tags": [],
+                          "tag_status": "lookup-failed",
+                      }
+                  continue
+              direct = {}
+              peeled = {}
+              for line in probe.stdout.splitlines():
+                  fields = line.split("\t", 1)
+                  if len(fields) != 2:
+                      continue
+                  sha, ref = fields
+                  if not ref.startswith("refs/tags/"):
+                      continue
+                  name = ref[len("refs/tags/"):]
+                  if name.endswith("^{}"):
+                      peeled[name[:-3]] = sha
+                  else:
+                      direct[name] = sha
+              tag_commits = {
+                  name: peeled.get(name, sha) for name, sha in direct.items()
+              }
+              result["repositories"].append({
+                  "url": url,
+                  "status": "ok",
+                  "tag_ref_count": len(direct),
+              })
+              for source, commit in packages:
+                  exact_tags = sorted(
+                      name for name, tag_commit in tag_commits.items()
+                      if tag_commit == commit
+                  )
+                  result["source_packages"][source] = {
+                      "commit": commit,
+                      "exact_tags": exact_tags,
+                      "tag_status": "exact-tag-found" if exact_tags else "no-exact-tag-at-commit",
+                  }
+          result["summary"] = {
+              "source_packages_checked": len(result["source_packages"]),
+              "exact_tag_matches": sum(
+                  bool(row["exact_tags"]) for row in result["source_packages"].values()
+              ),
+              "without_exact_tag": sorted(
+                  name for name, row in result["source_packages"].items()
+                  if not row["exact_tags"]
+              ),
+              "lookup_failures": [
+                  row["url"] for row in result["repositories"]
+                  if row["status"] != "ok"
+              ],
+          }
+          Path(sys.argv[1]).write_text(
+              json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+          )
+          print(json.dumps(result["summary"], indent=2))
+          PY
+      - name: Probe unresolved Proxmox Source candidates
+        shell: bash
+        run: |
+          python3 - "$RUNNER_TEMP/proxmox-source-probes.json" <<'PY'
+          import json
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          candidates = [
+              ("libcrypt-openssl-rsa-perl", "0.35-1.1", "https://salsa.debian.org/perl-team/modules/packages/libcrypt-openssl-rsa-perl.git"),
+              ("libtpms", "0.10.2+pve1", "https://salsa.debian.org/debian/libtpms.git"),
+              ("lvm2", "2.03.31-2+pmx1", "https://salsa.debian.org/lvm-team/lvm2.git"),
+              ("proxmox-enterprise-support-keyring", "1.1", "https://git.proxmox.com/git/proxmox-enterprise-support-keyring.git"),
+              ("rrdtool", "1.7.2-4.2+pve5", "https://salsa.debian.org/rrdtool-team/rrdtool.git"),
+              ("swtpm", "0.10.2+pve3", "https://salsa.debian.org/debian/swtpm.git"),
+          ]
+          root = Path(sys.argv[1]).parent / "unmapped-source-probes"
+          root.mkdir(parents=True, exist_ok=True)
+          rows = []
+          for source, version, url in candidates:
+              item = {
+                  "source_package": source,
+                  "signed_index_version": version,
+                  "candidate_url": url,
+                  "remote_reachable": False,
+                  "changelog_matches": [],
+              }
+              try:
+                  remote = subprocess.run(
+                      ["git", "ls-remote", "--heads", "--tags", url],
+                      check=False, capture_output=True, text=True, timeout=15,
+                  )
+              except (OSError, subprocess.TimeoutExpired) as exc:
+                  item["status"] = "remote-probe-failed"
+                  item["error"] = str(exc)
+                  rows.append(item)
+                  continue
+              if remote.returncode:
+                  item["status"] = "remote-probe-failed"
+                  item["error"] = remote.stderr.strip()[-1000:]
+                  rows.append(item)
+                  continue
+              item["remote_reachable"] = bool(remote.stdout.strip())
+              if not item["remote_reachable"]:
+                  item["status"] = "remote-has-no-heads-or-tags"
+                  rows.append(item)
+                  continue
+              checkout = root / source
+              try:
+                  clone = subprocess.run(
+                      ["git", "clone", "--quiet", "--filter=blob:none", url, str(checkout)],
+                      check=False, capture_output=True, text=True, timeout=40,
+                  )
+              except subprocess.TimeoutExpired as exc:
+                  item["status"] = "clone-timeout"
+                  item["error"] = str(exc)
+                  rows.append(item)
+                  continue
+              if clone.returncode:
+                  item["status"] = "clone-failed"
+                  item["error"] = clone.stderr.strip()[-1000:]
+                  rows.append(item)
+                  continue
+              item["head_commit"] = subprocess.run(
+                  ["git", "-C", str(checkout), "rev-parse", "HEAD"],
+                  check=True, capture_output=True, text=True, timeout=15,
+              ).stdout.strip()
+              for changelog in ("debian/changelog", "changelog.Debian"):
+                  head_log = subprocess.run(
+                      ["git", "-C", str(checkout), "show", f"HEAD:{changelog}"],
+                      check=False, capture_output=True, text=True, timeout=15,
+                  )
+                  if not head_log.returncode:
+                      first = head_log.stdout.splitlines()[0] if head_log.stdout.splitlines() else ""
+                      item["head_changelog"] = {
+                          "path": changelog,
+                          "commit": item["head_commit"],
+                          "first_line": first,
+                      }
+                      break
+              import re
+              expression = (
+                  "^" + re.escape(source) + r" \(" + re.escape(version) + r"\) "
+              )
+              for changelog in ("debian/changelog", "changelog.Debian"):
+                  try:
+                      history = subprocess.run(
+                          [
+                              "git", "-C", str(checkout), "log", "--all",
+                              "--max-count=5", "--format=%H", "-G", expression,
+                              "--", changelog,
+                          ],
+                          check=False, capture_output=True, text=True, timeout=35,
+                      )
+                  except subprocess.TimeoutExpired as exc:
+                      item["status"] = "history-scan-timeout"
+                      item["error"] = str(exc)
+                      break
+                  if history.returncode:
+                      continue
+                  for commit in history.stdout.splitlines():
+                      try:
+                          show = subprocess.run(
+                              ["git", "-C", str(checkout), "show", f"{commit}:{changelog}"],
+                              check=False, capture_output=True, text=True, timeout=15,
+                          )
+                      except subprocess.TimeoutExpired:
+                          continue
+                      if show.returncode:
+                          continue
+                      first = show.stdout.splitlines()[0] if show.stdout.splitlines() else ""
+                      if first.startswith(f"{source} ({version}) "):
+                          tags = subprocess.run(
+                              ["git", "-C", str(checkout), "tag", "--points-at", commit],
+                              check=True, capture_output=True, text=True, timeout=15,
+                          ).stdout.splitlines()
+                          item["changelog_matches"].append({
+                              "commit": commit,
+                              "path": changelog,
+                              "first_line": first,
+                              "exact_tags": tags,
+                          })
+              if item.get("status") == "history-scan-timeout":
+                  rows.append(item)
+                  continue
+              item["status"] = (
+                  "exact-version-changelog-match"
+                  if item["changelog_matches"]
+                  else "remote-found-no-exact-changelog-match"
+              )
+              rows.append(item)
+          output = {
+              "purpose": "discovery only; no repository map entry is created automatically",
+              "candidates": rows,
+              "summary": {
+                  "candidate_count": len(rows),
+                  "reachable_remote_count": sum(row["remote_reachable"] for row in rows),
+                  "exact_version_match_count": sum(bool(row["changelog_matches"]) for row in rows),
+                  "remote_probe_failure_count": sum(
+                      row["status"] in {
+                          "remote-probe-failed", "clone-failed",
+                          "clone-timeout", "history-scan-timeout",
+                      }
+                      for row in rows
+                  ),
+              },
+          }
+          Path(sys.argv[1]).write_text(
+              json.dumps(output, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+          )
+          print(json.dumps(output["summary"], indent=2))
+          for row in rows:
+              print(row["source_package"], row["status"], row["candidate_url"])
+          PY
+      - name: Generate source-only build plan for APT-selected Proxmox packages
+        shell: bash
+        run: |
+          python3 scripts/plan-proxmox-source-builds.py \
+            --apt-resolution "$RUNNER_TEMP/proxmox-apt/apt-resolution.json" \
+            --source-map config/proxmox-source-repository-map.json \
+            --signed-inventory "$RUNNER_TEMP/proxmox-index/proxmox-pve-trixie-arm64-package-source-inventory.json" \
+            --source-probes "$RUNNER_TEMP/proxmox-source-probes.json" \
+            --output "$RUNNER_TEMP/proxmox-source-build-plan.json" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Proxmox source packages are build-from-source requirements; this plan does not substitute prebuilt Proxmox binaries or claim that builds have run." >> "$GITHUB_STEP_SUMMARY"
+      - name: Create exact-source plan for every dashboard package
+        shell: bash
+        run: |
+          python3 scripts/plan-proxmox-dashboard-sources.py \
+            --dashboard-plan config/proxmox-dashboard-build-plan.json \
+            --source-map config/proxmox-source-repository-map.json \
+            --output "$RUNNER_TEMP/proxmox-dashboard-source-build-plan.json" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Merge runtime and dashboard tool source plans
+        shell: bash
+        run: |
+          python3 scripts/merge-proxmox-source-build-plans.py \
+            --runtime-source-plan "$RUNNER_TEMP/proxmox-source-build-plan.json" \
+            --dashboard-source-plan "$RUNNER_TEMP/proxmox-dashboard-source-build-plan.json" \
+            --dashboard-tool-inventory "$RUNNER_TEMP/proxmox-dashboard-build-tools/proxmox-dashboard-build-tool-sources.json" \
+            --output "$RUNNER_TEMP/proxmox-complete-source-build-plan.json" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "The combined source plan includes runtime PVE packages and Proxmox-owned dashboard build tools. Any unresolved source remains a blocker; no package build is claimed." >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain authenticated repository snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: proxmox-trixie-arm64-source-inventory
+          path: |
+            ${{ runner.temp }}/proxmox-index/InRelease
+            ${{ runner.temp }}/proxmox-index/Packages.gz
+            ${{ runner.temp }}/proxmox-index/proxmox-pve-trixie-arm64-package-source-inventory.json
+            ${{ runner.temp }}/proxmox-index/proxmox-pve-trixie-arm64-package-source-inventory.md
+            ${{ runner.temp }}/proxmox-apt/apt-resolution.json
+            ${{ runner.temp }}/proxmox-apt/update.log
+            ${{ runner.temp }}/proxmox-apt/core-plan.txt
+            ${{ runner.temp }}/proxmox-apt/recommended-plan.txt
+            ${{ runner.temp }}/proxmox-git-service/git-service-source-matches.json
+            ${{ runner.temp }}/proxmox-source-tags.json
+            ${{ runner.temp }}/proxmox-source-probes.json
+            ${{ runner.temp }}/proxmox-source-build-plan.json
+            ${{ runner.temp }}/proxmox-dashboard-source-build-plan.json
+            ${{ runner.temp }}/proxmox-complete-source-build-plan.json
+            ${{ runner.temp }}/proxmox-unmapped-source-evidence.json
+            ${{ runner.temp }}/proxmox-verified-source-hints.json
+            ${{ runner.temp }}/proxmox-dashboard-build-tools/update.log
+            ${{ runner.temp }}/proxmox-dashboard-build-tools/clone.log
+            ${{ runner.temp }}/proxmox-dashboard-build-tools/proxmox-dashboard-build-tool-sources.json
+            ${{ runner.temp }}/proxmox-build-tool-sources/proxmox-source-manifest.json
+          if-no-files-found: error
+          retention-days: 30
