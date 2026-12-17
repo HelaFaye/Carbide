@@ -94,3 +94,68 @@ package or redistribute the checkpoint or include it in a general Carbide
 image or release. The published Qwen3-8B checkpoint is explicitly an early
 0.5-epoch artifact; this POC measures representation and backend feasibility,
 not model quality or production suitability.
+
+
+## RKNN MatMul API feasibility review (2026-12-16)
+
+A direct userspace operator route exists in Rockchip's RKNPU2 stack: the
+public RKNN MatMul C API exposes matrix creation, memory binding, run and
+destroy calls, and SDK demo material includes an AArch64 Linux build target.
+The current public header lists FP16×FP16, INT8×INT8, FP16×INT8,
+FP16×INT4, INT8×INT4 and INT4×INT4 variants; the v1.6 changelog specifically
+notes RK3588 INT4×INT4→INT16 support. RK3588 is listed as a supported platform.
+
+Primary references:
+
+- https://github.com/airockchip/rknn-toolkit2/blob/master/rknpu2/runtime/Android/librknn_api/include/rknn_matmul_api.h
+- https://github.com/airockchip/rknn-toolkit2/blob/master/CHANGELOG.md
+- https://github.com/rockchip-linux/rknn-toolkit2 (archived mirror; README says moved to airockchip)
+- https://github.com/airockchip/rknn-toolkit2/issues/550
+
+This makes a two-MatMul operator a credible candidate, not a demonstrated
+LittleBit backend. The operator form for one LittleBit factor path is:
+
+1. CPU-precondition activation rows by the input scale vector v2.
+2. NPU first MatMul: X_scaled × V_binaryᵀ.
+3. Apply the per-rank scale product v1*u2 to the intermediate rows.
+4. NPU second MatMul: H_scaled × U_binaryᵀ.
+5. Apply output scale u1, then bias.
+
+For a residual path, the corresponding main and residual intermediate
+representations can be concatenated across rank, as in the exact CPU
+reference. A real implementation must handle dynamic token-row count,
+factor padding/packing, layout transforms, NPU buffers and output datatype.
+
+**Quantization caveat:** the header advertises per-layer/per-channel/per-group
+weight quantization for B, but a still-open public issue #550 reports
+RK3588 Linux runtime 2.3.2 and 2.4.2a2 returning all-zero output for INT8
+per-channel and per-group cases, despite successful API return codes. The
+issue also reports INT8→FP32 per-channel creation failing. Do not rely on
+those modes until independently retested with the exact runtime selected for
+Carbide. A conservative first experiment should use only a datatype/mode that
+passes the official MatMul demo plus independent CPU parity on the actual
+board; keep LittleBit scales as explicit CPU-side operations until the
+runtime's scale handling is proven. The v2.5.0 release notes do not explicitly
+state that issue #550 is fixed.
+
+**SDK and licensing caveat:** the current airockchip header carries an explicit
+Rockchip confidential/proprietary notice prohibiting copying or use without
+express written permission. The older rockchip-linux/rknn-toolkit2 mirror
+advertises BSD-3-Clause but is explicitly unmaintained and moved. These are
+not interchangeable permissions. Do not vendor that header or runtime
+libraries, and do not package the vendor runtime until the exact current
+header/runtime redistribution license is verified. Keep SDK paths external
+and user-supplied for now.
+
+API constraints visible in the header include K <= 10240, RK3588
+datatype-dependent alignment requirements for K and N, and dynamic-shape
+support limited to M. The actual supported combinations and layout/alignment
+rules must be checked against the exact Linux ARM64 SDK/runtime build selected
+for the Orange Pi 5 Plus.
+
+The next gate is therefore a small C/C++ RKNN MatMul conformance harness,
+not a Qwen3 graph converter: test one fixed shape, normal layout, one datatype
+combination, input/output buffer binding, and scalar/per-layer quantization
+against a CPU reference; only then test INT4 or mixed FP16/INT8 and scale
+placement. No RKNPU MatMul call, runtime load, or physical-board test is
+included in this PR yet.

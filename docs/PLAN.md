@@ -1625,3 +1625,29 @@ Do not include the checkpoint or its generated arrays in Carbide images or
 release artifacts. The target model/code is CC BY-NC 4.0 and is research-only.
 The first checkpoint is explicitly early 0.5-epoch training, so this work
 measures backend feasibility rather than model quality.
+
+
+## RKNN direct-MatMul feasibility gate
+
+The LittleBit CPU operator parity gate passes. A direct RKNN MatMul C API is
+documented for RK3588, with FP16/INT8/INT4 datatype combinations and an
+AArch64 Linux SDK demo. This is a better research path than assuming the
+standard RKLLM converter accepts LittleBit's custom packed checkpoint.
+
+Do not assume B per-channel/per-group quantization works: public RKNN issue
+#550 documents all-zero outputs on RK3588 runtime 2.3.2/2.4.2a2 and remains
+open; v2.5.0 notes do not explicitly state a fix. Start with a minimal C/C++
+conformance test using conservative per-layer settings and exact CPU parity.
+Keep learned LittleBit scale vectors as explicit CPU operations until runtime
+scale behavior is established.
+
+The current airockchip MatMul header contains a Rockchip confidential/
+proprietary notice, while the previous rockchip-linux mirror is archived and
+unmaintained. Do not vendor the header/runtime or package the SDK until rights
+for the exact current revision are confirmed. The next POC commit should add
+only a test harness against a user-supplied SDK path, not vendor SDK assets.
+
+Reference URLs:
+- https://github.com/airockchip/rknn-toolkit2/blob/master/rknpu2/runtime/Android/librknn_api/include/rknn_matmul_api.h
+- https://github.com/airockchip/rknn-toolkit2/issues/550
+- https://github.com/airockchip/rknn-toolkit2/releases

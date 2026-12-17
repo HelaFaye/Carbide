@@ -2755,3 +2755,20 @@ an early 0.5-epoch artifact. Do not bundle it into any Carbide release.
 Pending evidence: exact-head CI, real checkpoint extraction on an authorized
 local copy, working-set measurements, runtime/SDK licensing, INT8 operator
 mapping, and physical Orange Pi 5 Plus validation.
+
+
+## 2026-12-16 — LittleBit POC CI and RKNN MatMul review
+
+Exact LittleBit POC workflow run 49987242788 passed on head
+33a5e1d733cbac99df7734b7e4cbc8b556d2e0f2. Exact Carbide Core CI run
+49987242775 also passed, including all gateway regression tests, NPU
+discovery/probe/telemetry tests, Proxmox tests and ARM64 cross-build.
+
+Additional API review found a direct RKNN MatMul C API with RK3588 support
+and documented FP16/INT8/INT4 variants. This supports proceeding to a minimal
+C/C++ conformance harness after runtime version and licensing are verified.
+However, public issue #550 is still open and reports all-zero per-channel
+and per-group INT8 quantized outputs on RK3588 runtime 2.3.2/2.4.2a2. Do not
+depend on those modes yet. The current vendor header is explicitly marked
+confidential/proprietary; it must not be vendored or bundled without explicit
+permission. No direct MatMul runtime or board execution has occurred.

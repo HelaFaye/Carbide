@@ -3313,3 +3313,28 @@ weights. The published Qwen3-8B weights are an early 0.5-epoch checkpoint.
 Next: exact-head CI, real checkpoint extraction, working-set measurements,
 runtime/SDK licensing and INT8 matmul mapping, then a physical-board operator
 test.
+
+
+## 2026-12-16 — RKNN MatMul follow-on finding
+
+Two exact-head CI workflows passed on PR #7 head
+33a5e1d733cbac99df7734b7e4cbc8b556d2e0f2:
+- LittleBit packed-factor CPU parity: run 49987242788.
+- Carbide Core CI and ARM64 cross-build: run 49987242775.
+
+Rockchip's direct MatMul API offers a possible two-stage route on RK3588.
+The candidate one-path sequence is X*v2, MatMul with Vᵀ, intermediate
+rank scaling v1*u2, MatMul with Uᵀ, output scaling u1, bias. The API
+contains FP16/INT8/INT4 variants and documents AArch64 Linux usage. Yet
+per-channel/per-group INT8 quantization is a known risk: open RKNN issue #550
+reports all-zero results on RK3588 Linux with runtime 2.3.2/2.4.2a2. Treat
+this as an explicit negative test case; do not assume fixed in v2.5.0 without
+running the exact demo on hardware.
+
+The latest public airockchip MatMul header is marked confidential/proprietary.
+Do not copy it into Carbide or redistribute runtime libraries until exact
+current SDK/runtime permissions are clear. The next coding stage should be a
+minimal host-built AArch64 C/C++ conformance harness referencing SDK headers
+and libraries supplied externally, with per-layer quantization first and
+CPU-reference comparison. No such harness or physical-board execution has
+been done yet.
