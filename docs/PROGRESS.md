@@ -2732,3 +2732,26 @@ and Carbide post-merge workflow [49114979828](https://github.com/HelaFaye/Carbid
 passed. The change preserves the submodule boundary and leaves the MI50
 gitlink untouched. No physical accelerator or complete image qualification
 is claimed.
+
+
+## 2026-12-16 — LittleBit factorized RKNPU CPU POC opened
+
+Created isolated research branch research/littlebit-rknpu-poc from Carbide
+main 9043749dd13d5e804a6d5bbeadf9f54cee7fb039, separate from RKNPU driver
+PR #6. The first implementation contains:
+
+- NumPy decoding for official LSB-first packed ±1 factors.
+- Scale-folding for the main and optional residual LittleBit paths.
+- Unfolded, folded two-matmul, and dense diagnostic CPU references.
+- A local single-layer Safetensors extractor with no Hub downloader,
+  Transformers model-code execution, or pickle loading.
+- Synthetic CPU parity tests and a dedicated lightweight GitHub Actions job.
+
+This stage does not run the actual checkpoint, create a quantized RKNN
+artifact, call an NPU runtime, or prove hardware execution. The target model
+is a non-commercial CC BY-NC 4.0 research checkpoint, described by its card as
+an early 0.5-epoch artifact. Do not bundle it into any Carbide release.
+
+Pending evidence: exact-head CI, real checkpoint extraction on an authorized
+local copy, working-set measurements, runtime/SDK licensing, INT8 operator
+mapping, and physical Orange Pi 5 Plus validation.

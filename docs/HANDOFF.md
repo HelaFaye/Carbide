@@ -3270,3 +3270,46 @@ and Carbide post-merge workflow
 all passed. The update changes only the gitlink and synchronized current-state
 docs; it does not vendor OmniCortex into Carbide. No MI50/ARM64 hardware
 qualification is inferred.
+
+
+## 2026-12-16 — LittleBit RKNPU operator POC
+
+Branch: research/littlebit-rknpu-poc, based on Carbide main
+9043749dd13d5e804a6d5bbeadf9f54cee7fb039. Kept separate from the RKNPU
+driver/MEM_SYNC PR #6.
+
+The first implementation is under
+scripts/research/littlebit_rknpu/:
+
+- littlebit_linear.py: packed-factor decode, exact scale fold, unfolded
+  reference, folded two-matmul reference, and dense diagnostic reconstruction.
+- extract_layer.py: local Safetensors single-layer extractor. Requires
+  config.json, littlebit_config.json, and model.safetensors; does not download,
+  execute remote code, invoke Transformers, or deserialize pickle.
+- test_littlebit_linear.py: deterministic synthetic packing, residual,
+  scale-folding and parity tests.
+- README.md: reproduction commands, NPU feasibility gates and licensing.
+
+Run the offline CPU gate:
+
+    python3 -m pip install 'numpy>=1.26,<3'
+    python3 -m unittest discover -s scripts/research/littlebit_rknpu -p 'test_*.py' -v
+    python3 -m py_compile scripts/research/littlebit_rknpu/*.py
+
+To inspect/extract the real model, first obtain the locally licensed
+LittleBitLLM/littlebit-qwen3-8b-0.55bpw checkpoint (about 3 GB), then:
+
+    python3 scripts/research/littlebit_rknpu/extract_layer.py --model-dir /path/to/checkpoint --list-modules
+    python3 scripts/research/littlebit_rknpu/extract_layer.py --model-dir /path/to/checkpoint --module model.layers.0.self_attn.q_proj --output ./littlebit-qwen3-8b-layer0-qproj.npz
+
+The exporter requires PyTorch and Safetensors in its dedicated environment.
+It hashes the full weights file by default; use --skip-model-sha256 to skip
+that pass. The float32 NPZ is a research export, not an RKNN model.
+
+No checkpoint was downloaded, no actual layer extracted, and no NPU
+runtime/operator/hardware test was run in this stage. The checkpoint/code are
+CC BY-NC 4.0; keep all use non-commercial and do not bundle/redistribute the
+weights. The published Qwen3-8B weights are an early 0.5-epoch checkpoint.
+Next: exact-head CI, real checkpoint extraction, working-set measurements,
+runtime/SDK licensing and INT8 matmul mapping, then a physical-board operator
+test.

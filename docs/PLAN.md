@@ -1599,3 +1599,29 @@ Carbide PR-head CI
 and post-merge CI
 [49114979828](https://github.com/HelaFaye/Carbide/actions/runs/49114979828)
 passed. The MI50 gitlink remains unchanged. No hardware qualification is implied.
+
+
+## LittleBit factorized RKNPU proof of concept
+
+**Current phase: CPU reference and safe one-layer extraction.** Work is isolated
+on research/littlebit-rknpu-poc from main
+9043749dd13d5e804a6d5bbeadf9f54cee7fb039; do not mix it into the RKNPU
+driver/MEM_SYNC PR.
+
+1. Implement and test official LittleBit packed-binary decoding and exact
+   factor-scale folding with synthetic fixtures.
+2. Extract one selected linear layer from a locally supplied Safetensors
+   checkpoint without Hub download, model-code execution, or pickle loading.
+3. Measure expanded factor and export sizes on the real checkpoint; compare
+   folded output with the unfolded CPU reference.
+4. Review approved RKNPU2/RKNN runtime and SDK provenance/licensing. Identify
+   supported INT8 matmul shapes, quantization, intermediate activation scaling
+   and memory/workspace constraints.
+5. Only after those gates, implement a minimal NPU operator adapter and test on
+   physical Orange Pi 5 Plus with numerical parity and process-specific NPU
+   telemetry. Model-level decode/prefill and thermal tests are separate gates.
+
+Do not include the checkpoint or its generated arrays in Carbide images or
+release artifacts. The target model/code is CC BY-NC 4.0 and is research-only.
+The first checkpoint is explicitly early 0.5-epoch training, so this work
+measures backend feasibility rather than model quality.

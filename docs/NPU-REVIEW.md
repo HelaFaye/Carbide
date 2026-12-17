@@ -485,3 +485,37 @@ not restore them. Do not invoke it unchanged on the Orange Pi. Any physical
 acceptance wrapper must record original values and guarantee restoration
 across success/error/signal/timeout. The board remains untested.
 
+
+
+## LittleBit-2 factorized-linear to RKNPU operator POC (2026-12-16)
+
+A CPU-side proof of concept is being developed on Carbide branch
+research/littlebit-rknpu-poc, based on main
+9043749dd13d5e804a6d5bbeadf9f54cee7fb039. It is isolated from the RKNPU
+driver/MEM_SYNC PR and does not alter the MI50 runtime or OmniCortex pin.
+
+The target is the non-commercial research checkpoint
+LittleBitLLM/littlebit-qwen3-8b-0.55bpw. The official LittleBit repository
+uses packed, row-major, LSB-first 32-bit words for ±1 latent factors, with
+separate scale vectors and an optional residual factorization. For each path,
+scale folding produces W_in=[rank,input] and W_out=[output,rank]; residual
+paths concatenate along the rank dimension. This turns the exact layer into
+two matrix multiplications plus bias.
+
+The POC implements packed decoding, scale folding, an unfolded CPU reference,
+a folded two-matmul reference, a dense diagnostic reference, and a local
+Safetensors layer extractor. The extractor does not download models, load
+Transformers architecture code, execute remote Python, or load pickle files.
+It requires an operator-selected layer and emits float32 NumPy arrays plus
+provenance; it does not emit a deployable RKNN model or perform NPU dispatch.
+
+The first acceptance gate is synthetic CPU numerical parity and CI. Next
+gates are exact real-checkpoint extraction, measured expanded working-set
+size, licensed and version-pinned RKNPU2/RKNN runtime support, quantized
+two-stage matmul calibration, then physical Orange Pi 5 Plus output parity
+and process-specific NPU-use evidence. Do not infer NPU support from this POC.
+
+The target checkpoint and official implementation carry CC BY-NC 4.0 terms.
+Use only for authorized non-commercial research; do not package or redistribute
+weights in general Carbide images/releases. The published Qwen3-8B checkpoint
+is an early 0.5-epoch artifact and is not a model-quality or production claim.
