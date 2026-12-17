@@ -16,8 +16,20 @@ class MatmulAdapterTests(unittest.TestCase):
         cls.temp=tempfile.TemporaryDirectory(prefix="carbide-rknn-matmul-")
         build=Path(cls.temp.name);cls.exe=build/"matmul-conformance";cls.lib=build/"libcarbide-rknn-mock.so"
         common=["g++","-std=c++17","-O2","-Wall","-Wextra","-Werror","-pedantic","-I",str(INCLUDE)]
-        subprocess.run(common+[str(HARNESS),"-ldl","-o",str(cls.exe)],check=True,text=True,capture_output=True)
-        subprocess.run(common+["-fPIC","-shared",str(MOCK),"-o",str(cls.lib)],check=True,text=True,capture_output=True)
+        commands = [
+            common + [str(HARNESS), "-ldl", "-o", str(cls.exe)],
+            common + ["-fPIC", "-shared", str(MOCK), "-o", str(cls.lib)],
+        ]
+        for command in commands:
+            try:
+                subprocess.run(command, check=True, text=True, capture_output=True)
+            except subprocess.CalledProcessError as error:
+                raise RuntimeError(
+                    "C++ conformance harness build failed.\n"
+                    f"Command: {' '.join(command)}\n"
+                    f"stdout:\n{error.stdout}\n"
+                    f"stderr:\n{error.stderr}"
+                ) from error
     @classmethod
     def tearDownClass(cls): cls.temp.cleanup()
     def test_standalone_and_littlebit_two_stage_cpu_parity(self):

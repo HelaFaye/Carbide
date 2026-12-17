@@ -154,7 +154,12 @@ void standalone(const Adapter&adapter){
   constexpr uint32_t M=4,K=128,N=128;
   std::mt19937 rng(20261216U);std::uniform_int_distribution<int>d(-127,127);
   std::vector<int8_t>a(size_t(M)*K),b(size_t(K)*N);
-  for(auto&v:a)v=static_cast<int8_t>(d(rng));for(auto&v:b)v=static_cast<int8_t>(d(rng));
+  for (auto &value : a) {
+    value = static_cast<int8_t>(d(rng));
+  }
+  for (auto &value : b) {
+    value = static_cast<int8_t>(d(rng));
+  }
   std::vector<int32_t>c(size_t(M)*N);adapter.run(a,b,c,M,K,N,.03125F,.015625F);
   exact(c,cpu_mm(a,b,M,K,N),"standalone MatMul");
   std::cout<<"Standalone INT8xINT8->INT32 M=4,K=128,N=128: exact CPU parity\n";
