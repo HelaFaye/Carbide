@@ -93,14 +93,14 @@ int select_mi50(){
     const std::string arch=p.gcnArchName;
     const std::string name=p.name;
     if(arch.rfind("gfx906",0)==0 && name.find("MI50")!=std::string::npos &&
-       p.totalGlobalMem>=30ULL*1024ULL*1024ULL*1024ULL){
+       p.totalGlobalMem>=28ULL*1024ULL*1024ULL*1024ULL){
       hip_check(hipSetDevice(i),"hipSetDevice(MI50)");
       std::cout<<"MI50 device index: "<<i<<"\nName: "<<p.name<<"\nArchitecture: "
                <<p.gcnArchName<<"\nReported VRAM bytes: "<<p.totalGlobalMem<<"\n";
       return i;
     }
   }
-  throw std::runtime_error("no AMD Instinct MI50 gfx906 device with at least 30 GiB visible VRAM");
+  throw std::runtime_error("no AMD Instinct MI50 gfx906 device with at least 28 GiB visible VRAM");
 }
 void run_littlebit(){
   constexpr uint32_t M=4,I=128,R=64,O=128;
