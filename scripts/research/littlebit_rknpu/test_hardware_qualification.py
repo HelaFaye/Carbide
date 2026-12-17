@@ -20,14 +20,14 @@ class HardwareQualificationHelpersTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             source = root / "source.c"
-            source.write_text("int main(void) { return 0; }\\n")
+            source.write_text("int main(void) { return 0; }\n")
             previous = os.environ.get("XDG_CACHE_HOME")
             os.environ["XDG_CACHE_HOME"] = str(root / "cache")
             try:
                 command = ["cc", str(source), "-o", str(root / "program")]
                 first, binary, hit = cached_compile(command, os.environ.copy(), root / "first.log",
                                                      30, "test-program", [source])
-                self.assertEqual(first, 0)
+                self.assertEqual(first, 0, (root / 'first.log').read_text())
                 self.assertFalse(hit)
                 self.assertTrue(binary.is_file())
                 second, same_binary, hit_again = cached_compile(
