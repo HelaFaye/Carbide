@@ -1732,14 +1732,15 @@ Acceptance is conjunctive:
 1. Exact Orange Pi 5 Plus / ARM64 identity and >=12 GiB RAM.
 2. Bound RK3588 NPU driver and inventory-associated character node.
 3. Official Rockchip INT8xINT8->INT32 demo passes at M=4/K=64/N=32.
-4. Carbide adapter passes raw INT32 parity and LittleBit two-stage
-   <=3.5% relative RMS; the adapter process must open the inventoried NPU
-   character node.
-5. HIP compiles for gfx906, runtime identifies MI50 with >=30 GiB visible
+4. Official demo process opens the inventoried NPU character node.
+5. If an authorized adapter is supplied, it passes raw INT32 parity and
+   LittleBit two-stage <=3.5% relative RMS; the adapter process must open the
+   inventoried NPU character node. Without it, report bring-up PARTIAL.
+6. HIP compiles for gfx906, runtime identifies MI50 with >=30 GiB visible
    VRAM, standalone and LittleBit-shaped kernels pass exact INT32 CPU parity
    and <=3.5% FP32-relative RMS, and its process opens /dev/kfd plus a DRM
    render node.
-6. Full logs, hashes, inventory and telemetry are retained.
+7. Full logs, hashes, inventory and telemetry are retained.
 
 The MI50 path is deliberately a direct HIP kernel test, not rocBLAS or a
 full inference-engine test. AMD's current ROCm compatibility matrix marks
