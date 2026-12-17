@@ -1,6 +1,6 @@
 # Progress
 
-Updated: 2026-12-13
+Updated: 2026-12-16
 
 ## Integration structure and source pins
 
@@ -2851,3 +2851,35 @@ made, no device node or NPU driver was accessed, and no Orange Pi hardware
 was tested. The next gate remains an authorized local SDK/runtime, official
 v2.5.0 Linux ARM64 demo, local vendor bridge and independent physical NPU-use
 evidence.
+
+
+## 2026-12-16 — PR #7 exact-head validation and hardware runbook
+
+Carbide PR #7 remains open and draft on branch
+`research/littlebit-rknpu-poc`, head
+`c62f73a2d79b2fd085ca06e6ff64ac6f989e1b1f`, based on main
+`9043749dd13d5e804a6d5bbeadf9f54cee7fb039`.
+
+Exact-head GitHub Actions:
+- Focused LittleBit RKNPU operator POC
+  [49989716433](https://github.com/HelaFaye/Carbide/actions/runs/49989716433):
+  completed successfully.
+- Carbide Core CI
+  [49989716429](https://github.com/HelaFaye/Carbide/actions/runs/49989716429):
+  completed successfully.
+
+The branch remains separate from driver/MEM_SYNC PR #6. No main-branch,
+MI50 or OmniCortex pin change was made by this POC. The 7 focused tests
+exercise packed-factor CPU references, C++ host-adapter conformance and
+mock rejection; the Core workflow includes the existing ARM64 cross-build.
+These are host/CI results only.
+
+The LittleBit README now records the exact official v2.5.0 Linux MatMul demo
+build and Orange Pi 5 Plus INT8xINT8->INT32 smoke commands, plus the minimum
+runtime/driver/hash/log evidence to retain. SDK material remains external.
+The official MatMul header's confidentiality notice and SDK agreement remain
+a hard authorization gate. A successful vendor demo would still not qualify
+the Carbide adapter or prove process-specific NPU placement.
+
+No SDK-backed test, physical Orange Pi run, LittleBit checkpoint extraction,
+NPU correctness/performance, power or thermal result is claimed.
