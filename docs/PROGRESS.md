@@ -1682,7 +1682,7 @@ The EGL development overlay was also recovered without weakening its
 provenance checks: both original EGL headers were reconstructed from the
 SHA-256-pinned Ubuntu Noble `libegl-dev` archive and the overlay marker now
 records their original and installed hashes. Image-mode resource preflight
-passed with 126 GiB free on both builder and Docker storage and 30 GiB host
+passed with 126 GiB free on both builder and Docker storage and 28 GiB host
 RAM. The first image attempt stopped at preparation because the prior script
 incorrectly required `.git` to be a directory. The new source commit validates
 worktrees through Git, passes the regression fixture and explicitly supplies
@@ -2903,7 +2903,7 @@ vendor-demo plus MI50 bring-up and reports PARTIAL rather than claiming
 LittleBit adapter qualification.
 
 It separately compiles an ARM64 HIP kernel for gfx906. The HIP program checks
-that the runtime identifies an MI50 with >=30 GiB VRAM, executes standalone
+that the runtime identifies an MI50 with >=28 GiB VRAM, executes standalone
 INT8 MatMul and both LittleBit-shaped MatMuls on the GPU, and compares raw
 INT32 accumulators exactly against CPU references. It also checks the
 dequantized two-stage output against the FP32 reference at <=3.5% relative
