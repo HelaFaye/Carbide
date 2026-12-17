@@ -3272,13 +3272,125 @@ docs; it does not vendor OmniCortex into Carbide. No MI50/ARM64 hardware
 qualification is inferred.
 
 
+## 2026-12-16 — RKNPU MEM_SYNC candidate patch
+
+### Branch and source pins
+
+- Carbide branch: `fix/rknpu-memsync-empty-range`, based on main
+  `9043749dd13d5e804a6d5bbeadf9f54cee7fb039`.
+- Candidate driver remains pinned to
+  `lurenJBD/rk3588-rknn-core@a6bcdb120b8a21255c6520f0504a13a5d37b9045`.
+- The third-party repository was not modified. The only source workaround is
+  the Carbide-owned patch
+  `patches/rknpu/0001-memsync-allow-empty-in-range.patch`.
+
+### Changes
+
+- The patch permits `size == 0` only when flags are valid and the offset is
+  within the closed object boundary. It keeps the subtraction-based bounds
+  check, and therefore keeps rejecting nonempty ranges that extend past the
+  object. It does not restore the former oversize-clamping behavior.
+- `scripts/ci/test-rknpu-mem-sync.py` compiles the extracted production ioctl
+  and the actual patched validator/UAPI enums, with deterministic test doubles
+  only for kernel services. It runs the 19 upstream ioctl cases, one added strict-overrange ioctl case,
+  and eight additional validator edge cases under ASan/UBSan.
+- `.github/workflows/rknpu-candidate.yml` applies the patch to the exact
+  fetched driver commit before the offline suite and runs for focused PRs as
+  well as manual dispatch.
+- `scripts/ci/build-rk3588-rknpu-module.sh` applies that same patch before
+  the Linux v6.18 external-module build. Its manifest records the patch path
+  and SHA-256.
+
+### Validation state
+
+The PR-head candidate workflow and exact ARM64 module/MODPOST job are pending.
+The sanitizer source extraction is not equivalent to a loaded kernel module.
+Even if both CI jobs pass, the remaining gates are: exact Armbian-patched
+kernel compatibility, module installation/load/bind, RKNN runtime ABI query,
+a controlled model execution with process-specific NPU evidence, output
+correctness, CPU-fallback accounting, and sustained thermal/performance
+qualification. Keep the candidate out of the MI50 core image and do not
+advertise RK3588 NPU inference support yet.
+
+
+## 2026-12-17 — exact Armbian current-kernel patch-stack validation
+
+### Correct source mapping
+
+For the Orange Pi 5 Plus `current` branch, the pinned Armbian framework
+`db15c9ea657a9723dfb62d0c862d17a33987d12a` resolves:
+- board family: `rockchip-rk3588`;
+- Linux family: `rockchip64`;
+- kernel major/minor: `6.18`;
+- kernel patch directory: `patch/kernel/archive/rockchip64-6.18`.
+
+That directory at the pinned framework revision contains 217 non-empty
+root-level `.patch` files, no `series.conf`, and bare `dt/` and
+`overlay/` trees. The earlier reference in this handoff to
+`rockchip-6.18/series.conf` with 114 active patches described a different
+patch directory; it is not the Orange Pi 5 Plus current source stack.
+
+The stable Linux commit selected for this reproducible check is
+`gregkh/linux@2c7bb1d0212c23234a9f85123eb7a36eecc76776` (6.18.66).
+The rolling stable branch had advanced to 6.18.68 by 2026-12-14. Keep the
+fixed SHA in the test manifest and resolve/record the kernel commit again
+when preparing a new image; do not treat `linux-6.18.y` as a fixed pin.
+
+### New exact-stack check
+
+- Script: `scripts/ci/build-rk3588-rknpu-armbian-current.sh`.
+- Workflow: `.github/workflows/rknpu-armbian-current.yml`.
+- The script checks out Armbian at `db15c9e`, stable Linux 6.18.66 at
+  `2c7bb1d`, and driver
+  `lurenJBD/rk3588-rknn-core@a6bcdb120b8a21255c6520f0504a13a5d37b9045`.
+- It uses Armbian's pinned `lib/tools/patching.py` and the board's
+  `archive/rockchip64-6.18` patch path rather than independently guessing
+  patch application order.
+- It applies the Carbide-owned empty-MEM_SYNC patch, resolves the actual
+  `linux-rockchip64-current.config`, builds `vmlinux`, and runs strict
+  external-module MODPOST/build. The manifest retains source and patch hashes.
+
+The exact-stack workflow has started on PR #6's current head; do not call it
+passed until the patcher, kernel build and MODPOST steps all succeed. It is
+still compile/source validation only: no module load, device binding, RKNN
+runtime ABI query, NPU inference, numerical correctness, performance or
+thermal qualification.
+
+
+## 2026-12-17 — strict NPU owner diagnostic
+
+The read-only probe now provides aggregate NPU driver-ownership status and
+strict CLI assertions. On the Orange Pi 5 Plus RK3588, require the three cores
+to be present and all bound to vendor RKNPU with:
+
+```bash
+python3 scripts/probe-rk3588-npu.py \
+  --require-driver-owner rknpu --expect-device-count 3
+```
+
+The equivalent `rocket` owner is selectable for a Rocket test profile.
+Mixed, partially-bound, unbound, and incorrect-device-count outcomes fail.
+The probe does not load/unload drivers or alter device state. Synthetic
+three-core fixtures test the strict check; exact-head core CI is pending.
+
+
+## RKNPU validation harness correction — 2026-12-17
+
+The exact Armbian current-kernel run completed the kernel build and RKNPU module MODPOST, then failed only when compiling the static ARM64 initramfs helper because the workflow omitted the target libc development headers. The workflow now explicitly installs `libc6-dev-arm64-cross`. Await a new exact-head run before claiming the QEMU insert/unload smoke test. This is not a physical RK3588 NPU test.
+
+## 2026-12-17 — QEMU smoke-test follow-up
+ The script records the exact QEMU argument vector in `qemu-command.txt`; the build manifest records that file's SHA-256 alongside the machine/network configuration.
+
+The current Armbian patch-stack build and RKNPU module compile/MODPOST passed on exact-stack run [50010547940](https://github.com/HelaFaye/Carbide/actions/runs/50010547940), but its generic ARM64 QEMU module test failed before boot because QEMU could not find `efi-virtio.rom`.
+
+Root cause in the test invocation: the serial-only QEMU command omitted a network setting, allowing QEMU's default user-mode network device/NIC to be created. The test does not need networking. Its command now includes `-nic none`, which QEMU documents as suppressing the default NIC, and the JSON build manifest records the network-free configuration. See [QEMU network options](https://www.qemu.org/docs/master/system/qemu-manpage.html#network-options).
+
+Next: run PR #6's exact-head `RKNPU Armbian current-kernel validation` workflow; require kernel build, module build/MODPOST and QEMU insert/unload to pass. Do not report QEMU success until the log contains both module insertion and removal PASS lines. Even a pass remains generic AArch64 QEMU only, not RK3588 NPU emulation, a physical-device driver load, RKNN runtime ABI validation, inference, accuracy or performance qualification.
+
 ## 2026-12-17 — licensing/source-provenance handoff
 
-Review open documentation PR [#9](https://github.com/HelaFaye/Carbide/pull/9) on branch `docs/rknpu-littlebit-source-audit-2026-12-17`; its licensing records now use reviewed main baseline `22e7b54505882eabc915bf516d6f801cd512cdea`. The source inventory is in `docs/LICENSING.md` and `docs/THIRD_PARTY_INVENTORY.md`.
+Review the documentation-only branch `docs/licensing-provenance-2026-12-17` and its PR once opened. The source inventory is in `docs/LICENSING.md` and `docs/THIRD_PARTY_INVENTORY.md`.
 
 Do not add a root Apache license or bulk SPDX tags yet. Confirm the human/legal rights holder and contributor chain for Carbide-owned paths; preserve the two source gitlinks and their exact pins; retain GPL terms for PR #6's kernel-derived driver patch; keep PR #7 checkpoint/model terms separate; and resolve Rockchip SDK redistribution before packaging. The optional Proxmox build requires its own package-level license inventory.
 
 The inventory is not an SBOM and does not qualify the eventual rootfs. Before publishing, generate notices and an SBOM from the exact image artifact and include OS firmware/package metadata, ROCm/LLVM components, engine, Python/Go dependencies, model/tokenizer/dataset assets and any Proxmox-only packages. No source, image or hardware qualification is claimed by this documentation update.
-
-
-The December 17 licensing refresh changes documentation only. Keep the Apache-2.0 scope limited to cleared Carbide-owned files; preserve the MI50/OmniCortex gitlinks and their independent license posture; keep RKNPU kernel-derived material GPL-2.0; and keep LittleBit checkpoint, Qwen3 base model, Rockchip SDK and Proxmox/package obligations separately classified. No root `LICENSE` or complete image SBOM/notices are ready.
