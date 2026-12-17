@@ -21,22 +21,27 @@ REPO="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel 2>/dev/null)" || {
   echo "install-cbtest: run this from a complete Carbide checkout" >&2
   exit 2
 }
-BIN_DIR="${HOME}/.local/bin"
+BIN_DIR="$HOME/.local/bin"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/carbide"
 TARGET="$BIN_DIR/cbtest"
 mkdir -p -- "$BIN_DIR" "$CONFIG_DIR" || exit 2
 
 if [[ -e "$TARGET" || -L "$TARGET" ]]; then
-  if [[ "$(readlink -f -- "$TARGET" 2>/dev/null || true)" != "$SCRIPT_DIR/cbtest" ]]; then
-    echo "install-cbtest: refusing to replace existing command: $TARGET" >&2
+  if ! grep -qF "Installed by Carbide's install-cbtest.sh" "$TARGET" 2>/dev/null; then
+    echo "install-cbtest: refusing to replace unrelated command: $TARGET" >&2
     exit 2
   fi
-else
-  ln -s -- "$SCRIPT_DIR/cbtest" "$TARGET" || exit 2
 fi
 
+# Install a standalone executable copy; this does not change the checkout's
+# Git file mode and keeps the command runnable after the terminal changes cwd.
+install -m 755 "$SCRIPT_DIR/cbtest" "$TARGET" || exit 2
+
 TMP="$CONFIG_DIR/hwtest.conf.tmp.$$"
-printf 'rknn_demo_dir=%s\n' "$DEMO_DIR" > "$TMP" || exit 2
+{
+  printf 'repo_root=%s\n' "$REPO"
+  printf 'rknn_demo_dir=%s\n' "$DEMO_DIR"
+} > "$TMP" || exit 2
 chmod 600 "$TMP"
 mv -f -- "$TMP" "$CONFIG_DIR/hwtest.conf" || exit 2
 
