@@ -1679,7 +1679,7 @@ execution evidence. Avoid per-channel/per-group quantization until issue
 The first Carbide-owned adapter/harness is implemented and passed exact-head
 host CI. It tests INT8xINT8->INT32 per-layer symmetric quantization, raw
 accumulator parity, and a deterministic LittleBit two-stage path. The mock
-adapter is not NPU evidence and \`--require-rknn\` rejects it.
+adapter is not NPU evidence and `--require-rknn` rejects it.
 
 The next acceptance step is no longer more host-side harness scaffolding:
 verify written permission and exact local SDK/runtime provenance, run the
@@ -1724,9 +1724,10 @@ physical-board test or vendor runtime call has yet been performed.
 A single operator-run hardware test is now provided at
 `scripts/research/littlebit_rknpu/run_hardware_qualification.py`, with the
 gfx906 HIP kernel in `mi50_hip_qualification.cpp`. It is intentionally not
-a routine CI test. It requires the official authorized Rockchip MatMul demo,
-an authorized external Carbide RKNPU adapter, and a working ARM64 HIP
-toolchain/runtime that can target gfx906.
+a routine CI test. It requires the official authorized Rockchip MatMul demo
+and a working ARM64 HIP toolchain/runtime that can target gfx906. An
+authorized external Carbide RKNPU adapter is optional for the first bring-up
+and required only for the full LittleBit operator gate.
 
 Acceptance is conjunctive:
 1. Exact Orange Pi 5 Plus / ARM64 identity and >=12 GiB RAM.
