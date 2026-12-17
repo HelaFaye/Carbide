@@ -375,7 +375,7 @@ test as root.
 The runner performs, in order:
 
 1. **Board identity:** ARM64, Orange Pi 5 Plus device-tree identity, and
-   at least 12 GiB system RAM.
+   at least 14 GiB system RAM visible to Linux.
 2. **RKNPU inventory:** the Carbide read-only probe must find a bound NPU
    driver and associated character device node.
 3. **Rockchip smoke:** the official demo runs type 2,
@@ -458,3 +458,14 @@ does not qualify ROCm/rocBLAS, llama.cpp, a full LLM, long-duration stability,
 simultaneous NPU+MI50 contention, PCIe bandwidth, model loading, power,
 thermal behavior, or memory sharing. The NPU and MI50 use separate address
 spaces; no unified memory or automatic cross-device placement is assumed.
+
+
+### Repeat-run performance and provenance
+
+The MI50 HIP executable is cached outside the repository under
+`$XDG_CACHE_HOME/carbide/hwqual/` (default `~/.cache/carbide/hwqual/`).
+The key includes the resolved compiler path, compiler version, compile flags
+and source SHA-256. A changed compiler, source or flag triggers a rebuild.
+The report records cache hit/miss and executable hash. NPU telemetry defaults
+to 10 seconds and overlaps NPU and MI50 work. The report also records Git
+dirty state/diff hash and hashes of the runner, probe and sampler scripts.
