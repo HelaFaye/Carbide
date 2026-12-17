@@ -1717,3 +1717,36 @@ Order:
 Issue #550 still blocks relying on per-channel/per-group INT8 quantization.
 Stay with symmetric per-layer quantization for this first experiment. No
 physical-board test or vendor runtime call has yet been performed.
+
+
+## Physical dual-accelerator qualification — Orange Pi 5 Plus + MI50
+
+A single operator-run hardware test is now provided at
+`scripts/research/littlebit_rknpu/run_hardware_qualification.py`, with the
+gfx906 HIP kernel in `mi50_hip_qualification.cpp`. It is intentionally not
+a routine CI test. It requires the official authorized Rockchip MatMul demo,
+an authorized external Carbide RKNPU adapter, and a working ARM64 HIP
+toolchain/runtime that can target gfx906.
+
+Acceptance is conjunctive:
+1. Exact Orange Pi 5 Plus / ARM64 identity and >=12 GiB RAM.
+2. Bound RK3588 NPU driver and inventory-associated character node.
+3. Official Rockchip INT8xINT8->INT32 demo passes at M=4/K=64/N=32.
+4. Carbide adapter passes raw INT32 parity and LittleBit two-stage
+   <=3.5% relative RMS; the adapter process must open the inventoried NPU
+   character node.
+5. HIP compiles for gfx906, runtime identifies MI50 with >=30 GiB visible
+   VRAM, standalone and LittleBit-shaped kernels pass exact INT32 CPU parity
+   and <=3.5% FP32-relative RMS, and its process opens /dev/kfd plus a DRM
+   render node.
+6. Full logs, hashes, inventory and telemetry are retained.
+
+The MI50 path is deliberately a direct HIP kernel test, not rocBLAS or a
+full inference-engine test. AMD's current ROCm compatibility matrix marks
+MI50/gfx906 unsupported in current official distributions; the project's
+custom gfx906 ARM64 runtime is an experimental target and must be reported
+as such. Do not promote this result to general ROCm compatibility.
+
+The test is read-only with respect to system configuration. It does not
+change PCIe, BAR, IOMMU, permissions, clocks, drivers or firmware. It does
+not test concurrent accelerator contention or infer unified memory.
