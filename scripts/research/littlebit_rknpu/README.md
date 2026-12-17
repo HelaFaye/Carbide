@@ -266,7 +266,7 @@ find ./lib -maxdepth 1 -type f -name '*.so*' -exec sha256sum {} +
 ./rknn_matmul_api_demo 2 4 64 32 >matmul-int8-4x64x32.log 2>&1
 demo_rc=$?
 cat matmul-int8-4x64x32.log
-printf 'rknn_matmul_api_demo exit status: %s\\n' "$demo_rc"
+printf 'rknn_matmul_api_demo exit status: %s\n' "$demo_rc"
 ```
 
 The official demo documents type `2` as
