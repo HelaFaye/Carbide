@@ -1672,3 +1672,17 @@ v2.5.0 AArch64 Linux MatMul demo on RK3588, build the external adapter, run
 the conformance harness, then collect independent process-specific NPU
 execution evidence. Avoid per-channel/per-group quantization until issue
 #550 is retested on the selected runtime.
+
+
+## MatMul harness host CI passed; hardware runtime gate remains
+
+The first Carbide-owned adapter/harness is implemented and passed exact-head
+host CI. It tests INT8xINT8->INT32 per-layer symmetric quantization, raw
+accumulator parity, and a deterministic LittleBit two-stage path. The mock
+adapter is not NPU evidence and \`--require-rknn\` rejects it.
+
+The next acceptance step is no longer more host-side harness scaffolding:
+verify written permission and exact local SDK/runtime provenance, run the
+official v2.5.0 RK3588 AArch64 Linux MatMul demo on the Orange Pi 5 Plus,
+then build a local authorized adapter and perform physical-device parity.
+Keep the POC out of the production image/runtime until those gates pass.

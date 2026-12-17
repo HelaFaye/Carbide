@@ -626,3 +626,19 @@ quantization modes from the first gate.
 
 No authorized bridge, runtime call or physical-board execution is included.
 The mock only validates ABI/harness logic.
+
+
+## MatMul harness host validation (2026-12-16)
+
+Exact Carbide PR #7 head \`2b022605b7535e01f0b8354332f44d8c38c24bcc\`
+passed focused POC workflow [49989437777](https://github.com/HelaFaye/Carbide/actions/runs/49989437777)
+and Core CI [49989437807](https://github.com/HelaFaye/Carbide/actions/runs/49989437807).
+The focused workflow compiled the adapter harness and mock with
+\`-Wall -Wextra -Werror -pedantic\` and passed seven tests, including exact raw
+INT32 parity and the LittleBit-shaped two-stage FP32 reference threshold.
+
+The mock is software-only, is explicitly identified as HOST_MOCK, and is
+rejected by \`--require-rknn\`. This validates the Carbide C ABI and test logic,
+not the Rockchip runtime or hardware. Next physical gate is the official
+v2.5.0 Linux AArch64 MatMul demo on the Orange Pi 5 Plus, followed by an
+authorized local adapter and independent process-specific NPU-use evidence.

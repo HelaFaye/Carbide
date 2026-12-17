@@ -3395,3 +3395,36 @@ Ordered next actions:
 
 The host mock does not qualify an RKNN runtime, device binding, NPU dispatch,
 full model execution, performance, power or thermals.
+
+
+## 2026-12-16 — MatMul host conformance result
+
+PR #7 current validated source head:
+\`2b022605b7535e01f0b8354332f44d8c38c24bcc\`.
+
+Exact-head CI:
+- Focused LittleBit/MatMul POC run [49989437777](https://github.com/HelaFaye/Carbide/actions/runs/49989437777): passed, 7 tests.
+- Carbide Core run [49989437807](https://github.com/HelaFaye/Carbide/actions/runs/49989437807): passed, including the ARM64 Linux cross-build.
+
+The POC compiled the new C++ adapter harness and software mock with warnings
+as errors, tested standalone INT8xINT8->INT32 exact CPU accumulator parity,
+tested the LittleBit-shaped two-stage quantized path against its FP32 CPU
+reference (3.5% relative RMS limit), and verified \`--require-rknn\` rejects
+the mock. The latest test wrapper preserves compiler diagnostics on future
+build failures. The preceding C++ build attempt failed before tests; it was
+not treated as a pass.
+
+Next:
+1. Do not vendor SDK headers or binaries. Obtain explicit use permission and
+   local SDK/runtime provenance for the exact Rockchip MatMul API.
+2. Run the official v2.5.0 AArch64 Linux MatMul demo on the Orange Pi 5 Plus.
+3. Build an operator-maintained local adapter implementing the Carbide ABI,
+   using symmetric per-layer quantization only.
+4. Run the conformance harness with \`--require-rknn\`, retaining raw outputs,
+   runtime/driver versions and process-specific NPU-use evidence.
+5. Only after the standalone adapter passes, extract one licensed local
+   LittleBit checkpoint layer and compare model-layer outputs.
+
+No SDK-backed test, model checkpoint extraction, actual NPU execution,
+correctness on the board, full LLM serving, performance or thermal evidence
+has been produced.
