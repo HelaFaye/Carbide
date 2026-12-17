@@ -1,7 +1,7 @@
 # Licensing policy and implementation status
 
 **Review date:** 2026-12-17  
-**Reviewed default-branch baseline:** `main@3f93bb8324844a07e52ca53d98831fc3820e14c2`  
+**Reviewed default-branch baseline:** `main@c487c599084f5d6ea5a1798397ac8a10a0a435d7`  
 **Status:** recommendation and provenance inventory only; no root project license is in force.
 
 ## Recommendation
@@ -35,8 +35,8 @@ This is a path-classification map, **not yet a REUSE-compliant or SPDX-complete 
 
 ## Open licensing-sensitive PRs
 
-- **PR #13**, head `676b53d015f5b2cc862f181d145b5ed95a5c5fee`: patch against `lurenJBD/rk3588-rknn-core@a6bcdb120b8a21255c6520f0504a13a5d37b9045`. The upstream driver is GPL-2.0. The patch must preserve that license/provenance. The offline regression test already has a GPL SPDX line.
-- **PR #12**, head `feec17ad8bc54290108eeb610e48c4268986123e`: separate LittleBit operator research POC. The public LittleBit repository is CC BY-NC 4.0. The current NumPy implementation does not import the upstream runtime and no verbatim source copy has been established in this review; the maintainer identifies the original local POC implementation as authored by Alisha Faye; retain separate attribution for the upstream method/format and keep the checkpoint separate.
+- **PR #13**, branch `fix/rknpu-memsync-empty-range`: patch against `lurenJBD/rk3588-rknn-core@a6bcdb120b8a21255c6520f0504a13a5d37b9045`. The upstream driver is GPL-2.0. The patch must preserve that license/provenance. The offline regression test already has a GPL SPDX line.
+- **PR #12**, branch `research/littlebit-rknpu-poc`: separate LittleBit operator research POC. The public LittleBit repository is CC BY-NC 4.0. The current NumPy implementation does not import the upstream runtime and no verbatim source copy has been established in this review; the maintainer identifies the original local POC implementation as authored by Alisha Faye; retain separate attribution for the upstream method/format and keep the checkpoint separate.
 
 Neither PR is merged into the reviewed `main` baseline above. Recheck their exact heads before merging or including their files in any distribution.
 
