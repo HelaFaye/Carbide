@@ -1,14 +1,33 @@
 #!/usr/bin/env bash
 # Short, PATH-installable entry point for the Orange Pi 5 Plus + MI50 test.
+# Installed by Carbide's install-cbtest.sh; keep this marker for safe upgrades.
 set -uo pipefail
 
 SELF="$(readlink -f -- "${BASH_SOURCE[0]}")" || {
   echo "cbtest: cannot resolve its installed path" >&2
   exit 2
 }
-HERE="$(cd -- "$(dirname -- "$SELF")" && pwd -P)"
-REPO="$(git -C "$HERE" rev-parse --show-toplevel 2>/dev/null)" || {
-  echo "cbtest: Carbide checkout is no longer available at $HERE" >&2
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/carbide/hwtest.conf"
+REPO=""
+DEMO_DIR="${CARBIDE_RKNN_DEMO_DIR:-}"
+if [[ -r "$CONFIG" ]]; then
+  while IFS='=' read -r key value; do
+    case "$key" in
+      repo_root) [[ -z "$REPO" ]] && REPO="$value" ;;
+      rknn_demo_dir) [[ -n "$DEMO_DIR" ]] || DEMO_DIR="$value" ;;
+    esac
+  done < "$CONFIG"
+fi
+if [[ -z "$REPO" ]]; then
+  echo "cbtest: repository path is missing; rerun install-cbtest.sh from the Carbide checkout" >&2
+  exit 2
+fi
+REPO="$(cd -- "$REPO" 2>/dev/null && pwd -P)" || {
+  echo "cbtest: configured Carbide checkout is unavailable: $REPO" >&2
+  exit 2
+}
+git -C "$REPO" rev-parse --show-toplevel >/dev/null 2>&1 || {
+  echo "cbtest: configured path is not a Git checkout: $REPO" >&2
   exit 2
 }
 RUNNER="$REPO/scripts/research/littlebit_rknpu/run_hardware_qualification.py"
@@ -16,17 +35,6 @@ RUNNER="$REPO/scripts/research/littlebit_rknpu/run_hardware_qualification.py"
   echo "cbtest: missing hardware qualification runner: $RUNNER" >&2
   exit 2
 }
-
-CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/carbide/hwtest.conf"
-DEMO_DIR="${CARBIDE_RKNN_DEMO_DIR:-}"
-if [[ -z "$DEMO_DIR" && -r "$CONFIG" ]]; then
-  while IFS='=' read -r key value; do
-    if [[ "$key" == "rknn_demo_dir" ]]; then
-      DEMO_DIR="$value"
-      break
-    fi
-  done < "$CONFIG"
-fi
 if [[ -z "$DEMO_DIR" ]]; then
   for candidate in \
     /userdata/rknn_matmul_api_demo_Linux \
