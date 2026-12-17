@@ -1,7 +1,7 @@
 # Licensing policy and implementation status
 
 **Review date:** 2026-12-17  
-**Reviewed default-branch baseline:** `main@9043749dd13d5e804a6d5bbeadf9f54cee7fb039`  
+**Reviewed default-branch baseline:** `main@22e7b54505882eabc915bf516d6f801cd512cdea`  
 **Status:** recommendation and provenance inventory only; no root project license is in force.
 
 ## Recommendation
@@ -35,7 +35,7 @@ This is a path-classification map, **not yet a REUSE-compliant or SPDX-complete 
 
 ## Open licensing-sensitive PRs
 
-- **PR #6**, head `20961840ad94c011ec76b690378a534716b13385`: patch against `lurenJBD/rk3588-rknn-core@a6bcdb120b8a21255c6520f0504a13a5d37b9045`. The upstream driver is GPL-2.0. The patch must preserve that license/provenance. The offline regression test already has a GPL SPDX line.
+- **PR #6**, head `f415d08af61239a1355e0ca695ad8e1632ede985`: patch against `lurenJBD/rk3588-rknn-core@a6bcdb120b8a21255c6520f0504a13a5d37b9045`. The upstream driver is GPL-2.0. The patch must preserve that license/provenance. The offline regression test already has a GPL SPDX line.
 - **PR #7**, head `42b35500feffa82c6e871cf13e113d62e30148ad`: separate LittleBit operator research POC. The public LittleBit repository is CC BY-NC 4.0. The current NumPy implementation does not import the upstream runtime and no verbatim source copy has been established in this review; keep the POC's authorship/provenance question open and keep the checkpoint separate.
 
 Neither PR is merged into the reviewed `main` baseline above. Recheck their exact heads before merging or including their files in any distribution.
