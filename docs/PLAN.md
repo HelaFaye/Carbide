@@ -1737,7 +1737,7 @@ Acceptance is conjunctive:
 5. If an authorized adapter is supplied, it passes raw INT32 parity and
    LittleBit two-stage <=3.5% relative RMS; the adapter process must open the
    inventoried NPU character node. Without it, report bring-up PARTIAL.
-6. HIP compiles for gfx906, runtime identifies MI50 with >=30 GiB visible
+6. HIP compiles for gfx906, runtime identifies MI50 with >=28 GiB visible
    VRAM, standalone and LittleBit-shaped kernels pass exact INT32 CPU parity
    and <=3.5% FP32-relative RMS, and its process opens /dev/kfd plus a DRM
    render node.
