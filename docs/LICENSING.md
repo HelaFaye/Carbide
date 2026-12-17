@@ -1,7 +1,7 @@
 # Licensing policy and implementation status
 
 **Review date:** 2026-12-17  
-**Reviewed default-branch baseline:** `main@e6009fa71a4d7220ed46e597fe6db59ba6c33053`  
+**Reviewed default-branch baseline:** `main@3f93bb8324844a07e52ca53d98831fc3820e14c2`  
 **Status:** recommendation and provenance inventory only; no root project license is in force.
 
 ## Recommendation
@@ -12,7 +12,7 @@ Do not apply Apache-2.0 to the repository indiscriminately. Carbide deliberately
 
 | Path | Exact pinned source | Treatment |
 |---|---|---|
-| `platform/mi50-arm` | `HelaFaye/mi50-arm@7da1a3a8034f93ff01f1212f31405fb2a97a72fe` | Independent project; follow that repository's license decision and per-component notices. |
+| `platform/mi50-arm` | `HelaFaye/mi50-arm@0ca0c2bcd4054783ab8e07be4af704ac2198861f` | Independent project; follow that repository's license decision and per-component notices. |
 | `workbench/omnicortex` | `HelaFaye/OmniCortex@adf932704803756dd7126d66b8dcafc95187be29` | Independent project; its interim rights-reserved status and BSL proposal remain separate. |
 
 The exact gitlink entries are mode `160000`; these are not copied source directories. Do not relicense them through Carbide's root.
@@ -25,10 +25,10 @@ The exact gitlink entries are mode `160000`; these are not copied source directo
 | `image/**` | Apache-2.0 candidate for original image integration | Preserve licenses of Armbian, OS packages, scripts and installed payloads. |
 | Carbide-owned `scripts/**`, `tests/**`, root/docs | Apache-2.0 candidate where original | Review file history and generated/vendor content; do not infer ownership from repository location. |
 | `platform/mi50-arm`, `workbench/omnicortex` | Independent submodules | Their own inventory and license posture control their contents. |
-| PR #6 RKNPU patch | GPL-2.0-derived kernel patch | Keep outside Apache scope; preserve pinned driver provenance. |
-| PR #6 extracted production-code regression | Currently declares `SPDX-License-Identifier: GPL-2.0` | Retain upstream-derived test code's applicable terms. |
-| PR #7 LittleBit CPU/operator research POC | Independently authored-source candidate; full rights clearance remains required | Pinned-source comparison found no copied implementation blocks in the reviewed NumPy/Safetensors files; retain method/format attribution. The target checkpoint is a separate CC BY-NC 4.0 artifact, with Qwen3 base-model terms also applying. |
-| PR #7 actual LittleBit checkpoint | Third-party model artifact | Exclude from Carbide images/releases unless separately licensed for that distribution. |
+| PR #13 RKNPU patch | GPL-2.0-derived kernel patch | Keep outside Apache scope; preserve pinned driver provenance. |
+| PR #13 extracted production-code regression | Currently declares `SPDX-License-Identifier: GPL-2.0` | Retain upstream-derived test code's applicable terms. |
+| PR #12 LittleBit CPU/operator research POC | Independently authored-source candidate; full rights clearance remains required | Pinned-source comparison found no copied implementation blocks in the reviewed NumPy/Safetensors files; retain method/format attribution. The target checkpoint is a separate CC BY-NC 4.0 artifact, with Qwen3 base-model terms also applying. |
+| PR #12 actual LittleBit checkpoint | Third-party model artifact | Exclude from Carbide images/releases unless separately licensed for that distribution. |
 | Rockchip SDK/runtime material | Vendor-controlled / unresolved | No copying or redistribution absent exact SDK agreement and authorization. |
 
 This is a path-classification map, **not yet a REUSE-compliant or SPDX-complete inventory**. No `.reuse/dep5` or bulk SPDX headers are added while file-level ownership and contribution scope remain unverified.
