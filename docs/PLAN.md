@@ -1,6 +1,6 @@
 # Integration plan
 
-Updated: 2026-12-13
+Updated: 2026-12-16
 
 ## Golden integration branch — 2026-12-13
 
@@ -1686,3 +1686,34 @@ verify written permission and exact local SDK/runtime provenance, run the
 official v2.5.0 RK3588 AArch64 Linux MatMul demo on the Orange Pi 5 Plus,
 then build a local authorized adapter and perform physical-device parity.
 Keep the POC out of the production image/runtime until those gates pass.
+
+
+## Physical RK3588 MatMul smoke-test procedure
+
+The SDK-independent C++ harness is implemented and its exact-head host tests
+passed. Do not add more host scaffolding as a substitute for the first device
+test. The next gate is the official Rockchip v2.5.0 AArch64 Linux MatMul demo
+on the physical Orange Pi 5 Plus, following the operator procedure in
+`scripts/research/littlebit_rknpu/README.md`.
+
+Order:
+1. Verify the SDK agreement and obtain the required written authorization for
+   the exact MatMul header/API/runtime use. Keep the SDK checkout and build
+   outputs outside Carbide.
+2. Build the official demo for `rk3588` / `aarch64` using the documented
+   `build-linux.sh -t rk3588 -a aarch64 -b Release` command.
+3. Run the documented INT8xINT8->INT32 static smoke shape M=4/K=64/N=32 on
+   the Orange Pi 5 Plus and retain its output, exit status, binary/runtime
+   hashes, board/kernel and bound-driver/runtime versions.
+4. Only after that succeeds, build an operator-maintained local adapter for
+   the Carbide ABI, then run the existing harness with `--require-rknn`.
+5. Require exact raw INT32 parity, the existing FP32-relative two-stage
+   LittleBit threshold, and separate process-specific NPU execution evidence.
+6. Extract one selected layer from an authorized local checkpoint only after
+   the adapter gate passes; measure expanded memory and numerical parity.
+7. Treat model-level prefill/decode, memory, power and thermal characterization
+   as later independent gates.
+
+Issue #550 still blocks relying on per-channel/per-group INT8 quantization.
+Stay with symmetric per-layer quantization for this first experiment. No
+physical-board test or vendor runtime call has yet been performed.
