@@ -52,3 +52,14 @@ Neither PR is merged into the reviewed `main` baseline above. Recheck their exac
 Do not represent CI source tests, a successful build, or a linked submodule as evidence of license clearance.
 
 This document is a technical provenance record, not legal advice. Obtain qualified legal review for uncertain derivative-work boundaries and redistribution restrictions.
+
+
+## 2026-12-17 contributor-attribution spot-check
+
+GitHub path-history metadata was checked for the proposed project-owned scope. The observations below record Git attribution only; they do not identify a legal copyright owner or establish an assignment.
+
+- `server/tools/configure-omnicortex-links.py` and `server/tools/test_configure_omnicortex_links.py` each have two path-history entries. One is commit `597d3bd597b64654abccd96e3df6dc48b6ea0792`, authored and committed under the GitHub login `claude`, with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. That commit introduced/changed the helper and its test, along with README/docs and the OmniCortex gitlink. These two server paths therefore need explicit authorship/rights review before inclusion in an Apache-2.0 grant.
+- The current path-history results for `image/` (37 entries), `scripts/` (97 entries), and `tests/` (97 entries) list the `HelaFaye` author login for all returned entries. The `server/` history returned 32 entries, including the Claude-attributed commit above. The first 100 `docs/` history entries include that same Claude-attributed commit.
+- A GitHub account login and a `Co-Authored-By` trailer are not proof of human authorship, copyright ownership, or a valid rights assignment. Confirm the intended human contribution/authorization and applicable tool-output terms for the two server paths. Do not silently remove attribution or assume the project maintainer owns every AI-assisted contribution.
+
+This is a bounded path-history review, not a complete repository-wide contributor ledger or legal clearance. The proposed Apache scope remains limited to paths whose ownership and rights have been confirmed.
