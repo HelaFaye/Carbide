@@ -1,14 +1,14 @@
 # Third-party source and license inventory
 
 **Review date:** 2026-12-17  
-**Carbide baseline:** `main@22e7b54505882eabc915bf516d6f801cd512cdea`  
+**Carbide baseline:** `main@3f93bb8324844a07e52ca53d98831fc3820e14c2`  
 **Purpose:** source provenance and license tracking; not a release SBOM or a complete notice bundle.
 
 ## Integrated submodules
 
 | Component | Repository / exact revision | License posture | Carbide handling |
 |---|---|---|---|
-| MI50 platform core | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm/tree/6810a56500001575faf5e8deee8e5e76aedd1774) `6810a56500001575faf5e8deee8e5e76aedd1774` | No root license at reviewed revision; component patches include GPL, NCSA, MIT and other upstream obligations | Keep the gitlink independent. See the submodule `CREDITS.md` and `docs/PATCH-PROVENANCE.md`. |
+| MI50 platform core | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm/tree/0ca0c2bcd4054783ab8e07be4af704ac2198861f) `0ca0c2bcd4054783ab8e07be4af704ac2198861f` | No root license at reviewed revision; component patches include GPL, NCSA, MIT and other upstream obligations | Keep the gitlink independent. See the submodule `CREDITS.md` and `docs/PATCH-PROVENANCE.md`. |
 | OmniCortex workbench | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex/tree/adf932704803756dd7126d66b8dcafc95187be29) `adf932704803756dd7126d66b8dcafc95187be29` | Interim rights-reserved posture; BSL 1.1 draft is not operative | Keep the gitlink independent; do not imply Apache coverage or a BSL grant. |
 
 ## Kernel and NPU candidate sources
@@ -16,9 +16,9 @@
 | Source | Exact pin | License | Affected Carbide work |
 |---|---|---|---|
 | Linux kernel | Linux kernel source selected by the relevant pinned Armbian framework/kernel revision; PR-specific validation pin must be recorded | GPL-2.0-only default, with per-file exceptions | Kernel-derived patches and UAPI usage must be classified by the actual target files. |
-| Armbian build framework | PR #6 validation used `armbian/build@db15c9ea657a9723dfb62d0c862d17a33987d12a` | GPL-2.0 | Build-time input; not relicensed by Carbide. |
-| `lurenJBD/rk3588-rknn-core` | `a6bcdb120b8a21255c6520f0504a13a5d37b9045`; root `LICENSE` blob `d159169d1050894d3ea3b98e1c965c4058208fe1`; `src/include/rknpu_gem.h` blob `a5a7f02dce35154bbab67a0b6651a85c9b5451c5` | GPL-2.0; header declares `SPDX-License-Identifier: GPL-2.0` | PR #6 patch modifies this exact header's validator; preserve GPL-2.0 provenance. |
-| Rockchip RKNN SDK/runtime | Exact SDK build/header/library authorization not established for PR #7 | Vendor terms; public headers include express-permission/confidentiality notices in the reviewed integration context | Keep SDK headers, libraries and binaries external until exact authorization and redistribution scope are verified. |
+| Armbian build framework | PR #13 validation used `armbian/build@db15c9ea657a9723dfb62d0c862d17a33987d12a` | GPL-2.0 | Build-time input; not relicensed by Carbide. |
+| `lurenJBD/rk3588-rknn-core` | `a6bcdb120b8a21255c6520f0504a13a5d37b9045`; root `LICENSE` blob `d159169d1050894d3ea3b98e1c965c4058208fe1`; `src/include/rknpu_gem.h` blob `a5a7f02dce35154bbab67a0b6651a85c9b5451c5` | GPL-2.0; header declares `SPDX-License-Identifier: GPL-2.0` | PR #13 patch modifies this exact header's validator; preserve GPL-2.0 provenance. |
+| Rockchip RKNN SDK/runtime | Exact SDK build/header/library authorization not established for PR #12 | Vendor terms; public headers include express-permission/confidentiality notices in the reviewed integration context | Keep SDK headers, libraries and binaries external until exact authorization and redistribution scope are verified. |
 
 The Linux kernel's default is GPL-2.0-only; the syscall exception is limited to qualifying UAPI headers and does not convert kernel driver patches into permissively licensed code. See the [kernel license rules](https://www.kernel.org/doc/html/latest/process/license-rules.html).
 
@@ -26,8 +26,8 @@ The Linux kernel's default is GPL-2.0-only; the syscall exception is limited to 
 
 | Source | Revision / terms | Affected work | Distribution rule |
 |---|---|---|---|
-| [SamsungLabs/LittleBit](https://github.com/SamsungLabs/LittleBit) | Pinned in the OmniCortex integration at `8d119d30b64c25f8750f82cceeb7bd0044221b78`; upstream source declares CC BY-NC 4.0 | OmniCortex external training/evaluation path; Carbide PR #7 studies representation behavior | No commercial reuse of covered upstream material; checkpoint has separate base-model and artifact terms. |
-| LittleBit Qwen3 checkpoint | `LittleBitLLM/littlebit-qwen3-8b-0.55bpw`; exact model revision/hash not yet recorded in Carbide | PR #7 operator POC | User-supplied artifact only; exclude from image and release unless separately cleared. |
+| [SamsungLabs/LittleBit](https://github.com/SamsungLabs/LittleBit) | Pinned in the OmniCortex integration at `8d119d30b64c25f8750f82cceeb7bd0044221b78`; upstream source declares CC BY-NC 4.0 | OmniCortex external training/evaluation path; Carbide PR #12 studies representation behavior | No commercial reuse of covered upstream material; checkpoint has separate base-model and artifact terms. |
+| LittleBit Qwen3 checkpoint | `LittleBitLLM/littlebit-qwen3-8b-0.55bpw`; exact model revision/hash not yet recorded in Carbide | PR #12 operator POC | User-supplied artifact only; exclude from image and release unless separately cleared. |
 | H-Neurons | [thunlp/H-Neurons](https://github.com/thunlp/H-Neurons), MIT | OmniCortex research lineage | Applies to upstream-covered code, not all related methods or the full workbench. |
 | NeuronScope | [RudrenduPaul/NeuronScope](https://github.com/RudrenduPaul/NeuronScope), MIT | OmniCortex interventions lineage | Source comparison and file-level attribution remain in OmniCortex's coverage audit. |
 | ComfyUI | External application; GPL-3.0 | Optional OmniCortex integration | Preserve its own license; custom-node boundary is unresolved in OmniCortex. |
@@ -56,7 +56,7 @@ No complete image-rootfs SBOM, generated-license report or binary notice bundle 
 
 ## 2026-12-17 verification addendum — RKNPU and LittleBit source comparison
 
-### RKNPU MEM_SYNC patch (Carbide PR #6)
+### RKNPU MEM_SYNC patch (Carbide PR #13)
 
 The exact driver source pin is `lurenJBD/rk3588-rknn-core@a6bcdb120b8a21255c6520f0504a13a5d37b9045`. Its root `LICENSE` is GNU GPL version 2 (blob `d159169d1050894d3ea3b98e1c965c4058208fe1`). The patched file `src/include/rknpu_gem.h` (blob `a5a7f02dce35154bbab67a0b6651a85c9b5451c5`) contains `SPDX-License-Identifier: GPL-2.0` and identifies Rockchip copyright with a modification attribution to lurenJBD. Carbide's `patches/rknpu/0001-memsync-allow-empty-in-range.patch` changes only the empty-size rejection in that helper. Keep the patch and any extracted production-code test under the applicable GPL-2.0 provenance; do not classify them as Apache-2.0.
 
@@ -65,7 +65,7 @@ The exact driver source pin is `lurenJBD/rk3588-rknn-core@a6bcdb120b8a21255c6520
 The official implementation source reviewed is [`SamsungLabs/LittleBit@8d119d30b64c25f8750f82cceeb7bd0044221b78`](https://github.com/SamsungLabs/LittleBit/tree/8d119d30b64c25f8750f82cceeb7bd0044221b78), whose `LICENSE` blob `c657cab45c850057a63b3605897f5195f3c4ac02` is CC BY-NC 4.0. The relevant upstream files are `quantization/modules/littlebit.py` (blob `7fd854e576475f90cf40590d7ee3b95e74a16271`) and `quantization/utils/binary_packer.py` (blob `5602b33cf45a6ff6a4e4f153b0079db85465d62`).
 
 Compared with those exact files:
-- Carbide PR #7's `scripts/research/littlebit_rknpu/littlebit_linear.py` and `extract_layer.py` use NumPy/Safetensors-oriented code and do not import the upstream LittleBit runtime.
+- Carbide PR #12's `scripts/research/littlebit_rknpu/littlebit_linear.py` and `extract_layer.py` use NumPy/Safetensors-oriented code and do not import the upstream LittleBit runtime.
 - The source-level exact-line screening found no shared non-empty implementation lines of 28 or more characters in the compared files. The local implementation reproduces the packed-factor layout and the scale-folded two-matrix representation, but its functions and implementation are distinct in the reviewed source.
 - This is evidence of an independent reimplementation, not proof of full copyright clearance. It does not audit all upstream history, papers, model files, checkpoint metadata or patents. Keep method/format attribution; do not label the local POC CC BY-NC solely because it implements the published representation. Original POC code remains a candidate for the proposed Apache-2.0 scope only after contributor/rightsholder clearance.
 
