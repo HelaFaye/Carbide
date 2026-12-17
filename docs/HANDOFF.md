@@ -3555,3 +3555,20 @@ and its process-specific NPU fd evidence.
 AMD's current official ROCm matrix lists MI50/gfx906 unsupported; the local
 custom ARM64 gfx906 stack remains experimental. Do not claim general ROCm
 support or production LLM readiness from this microtest.
+
+
+## Short command for physical testing
+
+The Orange Pi operator only needs to run this once from the Carbide checkout:
+
+```sh
+bash scripts/research/littlebit_rknpu/install-cbtest.sh /path/to/rknn_matmul_api_demo_Linux
+```
+
+Then `cbtest` (six characters) runs from any terminal and any working
+directory. The demo location is saved in
+`~/.config/carbide/hwtest.conf` (or the XDG config directory). The
+launcher passes through flags such as `--rknn-adapter` and writes a fresh
+timestamped evidence report. It does not rebuild Carbide or the Rockchip
+demo. The only per-run compilation is the small gfx906 HIP test kernel and,
+when requested, the adapter conformance executable.
