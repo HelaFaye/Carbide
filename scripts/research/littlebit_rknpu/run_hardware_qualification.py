@@ -81,7 +81,8 @@ def run_monitored(
                 except subprocess.TimeoutExpired:
                     process.kill()
                     process.wait()
-                raise TimeoutError(f"timed out after {timeout}s: {' '.join(command)}")
+                seen.update(target for target in fd_targets(process.pid) if expected_fd(target))
+                return 124, sorted(seen)
             time.sleep(0.001)
         rc = process.returncode
         for target in fd_targets(process.pid):
@@ -121,6 +122,10 @@ def main() -> int:
     parser.add_argument("--allow-missing-device-fd", action="store_true",
                         help="diagnostic-only override; process-specific accelerator fd evidence is then not a pass")
     args = parser.parse_args()
+    if args.sampler_seconds < 1 or args.sampler_seconds > 3600:
+        parser.error("--sampler-seconds must be between 1 and 3600")
+    if args.command_timeout < 1 or args.command_timeout > 3600:
+        parser.error("--command-timeout must be between 1 and 3600")
 
     repo = Path(__file__).resolve().parents[3]
     npu_probe = repo / "scripts/probe-rk3588-npu.py"
@@ -300,7 +305,16 @@ def main() -> int:
             "diagnostic_override_used": args.allow_missing_device_fd,
         }
 
-    sampler_rc = sampler.wait(timeout=args.sampler_seconds + 30)
+    try:
+        sampler_rc = sampler.wait(timeout=args.sampler_seconds + 30)
+    except subprocess.TimeoutExpired:
+        sampler.terminate()
+        try:
+            sampler.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            sampler.kill()
+            sampler.wait()
+        sampler_rc = 124
     sampler_log.close()
     report["gates"]["npu_telemetry"] = {
         "status": "pass" if sampler_rc == 0 else "warning",
