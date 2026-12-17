@@ -3400,7 +3400,7 @@ full model execution, performance, power or thermals.
 ## 2026-12-16 — MatMul host conformance result
 
 PR #7 current validated source head:
-\`2b022605b7535e01f0b8354332f44d8c38c24bcc\`.
+`2b022605b7535e01f0b8354332f44d8c38c24bcc`.
 
 Exact-head CI:
 - Focused LittleBit/MatMul POC run [49989437777](https://github.com/HelaFaye/Carbide/actions/runs/49989437777): passed, 7 tests.
@@ -3409,7 +3409,7 @@ Exact-head CI:
 The POC compiled the new C++ adapter harness and software mock with warnings
 as errors, tested standalone INT8xINT8->INT32 exact CPU accumulator parity,
 tested the LittleBit-shaped two-stage quantized path against its FP32 CPU
-reference (3.5% relative RMS limit), and verified \`--require-rknn\` rejects
+reference (3.5% relative RMS limit), and verified `--require-rknn` rejects
 the mock. The latest test wrapper preserves compiler diagnostics on future
 build failures. The preceding C++ build attempt failed before tests; it was
 not treated as a pass.
@@ -3420,7 +3420,7 @@ Next:
 2. Run the official v2.5.0 AArch64 Linux MatMul demo on the Orange Pi 5 Plus.
 3. Build an operator-maintained local adapter implementing the Carbide ABI,
    using symmetric per-layer quantization only.
-4. Run the conformance harness with \`--require-rknn\`, retaining raw outputs,
+4. Run the conformance harness with `--require-rknn`, retaining raw outputs,
    runtime/driver versions and process-specific NPU-use evidence.
 5. Only after the standalone adapter passes, extract one licensed local
    LittleBit checkpoint layer and compare model-layer outputs.
@@ -3488,7 +3488,8 @@ Its MI50 HIP source is `mi50_hip_qualification.cpp`; helper tests are in
 `test_hardware_qualification.py`.
 
 Run from the Carbide checkout on the actual Orange Pi 5 Plus after preparing
-an authorized Rockchip demo and authorized external Carbide adapter:
+the authorized Rockchip demo. The Carbide adapter is optional for the first
+bring-up:
 
 ```sh
 python3 scripts/research/littlebit_rknpu/run_hardware_qualification.py \
@@ -3502,8 +3503,8 @@ first run does not require a Carbide adapter and reports PARTIAL. After an
 authorized external adapter is available, rerun with
 `--rknn-adapter "$HOME/lib/libcarbide-rknn-adapter.so"` to execute the
 additional Carbide real-adapter conformance path and process NPU fd check.
-It then builds and runs the MI50 HIP source for gfx906 with exact CPU parity, LittleBit two-stage
-error threshold and process /dev/kfd + DRM render-node evidence. It saves
+The MI50 HIP source runs for gfx906 with exact CPU parity, LittleBit
+two-stage error threshold and process /dev/kfd + DRM render-node evidence. It saves
 logs, hashes, probe/telemetry, optional ROCm and PCIe diagnostics and a
 machine-readable report.
 
