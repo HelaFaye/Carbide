@@ -25,7 +25,7 @@ guidance:
 | Component | Pinned source | Revision | State |
 | --- | --- | --- | --- |
 | MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `6810a56500001575faf5e8deee8e5e76aedd1774` | MI50 `main`; PRs #8/#9 merged; standard and gfx906 compile CI passed; physical MI50 job skipped |
-| OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `adf932704803756dd7126d66b8dcafc95187be29` | Reviewed OmniCortex `main`; full software suite passed; hardware qualification remains external |
+| OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829` | OmniCortex `main` integration pin; includes the reviewed OpenAI-compatible endpoint-link behavior; CPU/x86 evidence only |
 
 Clone with submodules:
 
@@ -148,16 +148,25 @@ The Studio linked-host adapter is implemented in `server/tools/configure-omnicor
 
 ## Current status
 
-The canonical local build procedure is [docs/LOCAL-BUILD.md](docs/LOCAL-BUILD.md). It uses the three maintained source clones and verifies their exact revisions against Carbide's immutable source gitlinks before the MI50 image builder is invoked.
+The canonical local build procedure is [docs/LOCAL-BUILD.md](docs/LOCAL-BUILD.md). It uses separate source clones and verifies the source commit gitlinks before the MI50 image builder is invoked.
 
-- **Golden integration branch:** Carbide PR #3 was merged into `main` at [`6bb4408`](https://github.com/HelaFaye/Carbide/commit/6bb4408451ce7e2dd9e94fc317c5160000b04361). Its exact PR-head core workflow and post-merge CI passed.
-- **MI50 production pin:** `platform/mi50-arm` remains at `6810a56500001575faf5e8deee8e5e76aedd1774`. The selective HSA ABI/TheRock work was merged into MI50 `main` at [`c45306f`](https://github.com/HelaFaye/mi50-arm/commit/c45306f63cab68b2b09ef789f3333641fde55dc7), and the exact-head standard CI, gfx906 compile/HSACO/bitsandbytes, and TheRock source audit passed. The native TheRock build remains unperformed; ROCm 6.3.3 remains production. The separate rocBLAS/Tensile/hipBLAS experiment remains deferred pending actual stage builds and ELF/ABI validation.
-- **OmniCortex pin:** Carbide PR #5 merged the 88-commit gitlink update at [`da52af1`](https://github.com/HelaFaye/Carbide/commit/da52af1f6e1e1ef0b9be9d84c9884d73de3bc843), advancing `workbench/omnicortex` from `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829` to `adf932704803756dd7126d66b8dcafc95187be29`. OmniCortex exact-main tests [49092917875](https://github.com/HelaFaye/OmniCortex/actions/runs/49092917875), Carbide PR-head CI [49114792678](https://github.com/HelaFaye/Carbide/actions/runs/49114792678), and Carbide post-merge CI [49114979828](https://github.com/HelaFaye/Carbide/actions/runs/49114979828) passed. The MI50 gitlink remains unchanged.
-- **External RK3588 RKNPU candidate:** it is not in the MI50 core payload or blocking the core Carbide workflow. Its Linux 6.18 module/MODPOST and offline sanitizer checks remain available through the manual-only `.github/workflows/rknpu-candidate.yml` workflow. The offline MEM_SYNC model still fails cases 14–16 (`ret=-22`), tracked in [Carbide issue #4](https://github.com/HelaFaye/Carbide/issues/4); do not call the candidate approved or hardware-qualified.
-- The next image build is guarded by `scripts/test-next-build.sh`. Run `scripts/build-local.sh test` for the standalone pinned-source test gate; `image` and `build` modes run it automatically after read-only preflight/prefix checks and before writes. Full details and prerequisites are in [docs/LOCAL-BUILD.md](docs/LOCAL-BUILD.md); reports are retained under `Carbide/build/test-reports/`.
-- `carbide-engine.service` remains an integration template for a Unix-socket, API-key-protected MX llama-server. The MX fork is a reviewed candidate, not yet an accepted release dependency; see [ENGINE-REVIEW.md](docs/ENGINE-REVIEW.md).
-- The locked ARM64 engine binary/model, complete image composition, OmniCortex target dependencies, and Studio service are not yet built. No physical RK3588/MI50 boot, PCIe/KFD, ROCm/HIP inference, soak, or security-penetration result is claimed.
-- The supplied RK3588 SPL refresh patch remains blocked by register-map mismatches against the Rockchip RK3588 TRM. See [docs/HARDENING-REVIEW.md](docs/HARDENING-REVIEW.md).
+- The repository began as an integration skeleton. The MI50 platform pin includes the reviewed local Resolute image-builder path. The OmniCortex gitlink remains at `c310dbcb5194d4208024ae04e85b53da75ee555b`; the resolver PR is reviewed separately because its current head would advance the workbench pin by 500 commits.
+- OmniCortex resolver PR [#43](https://github.com/HelaFaye/OmniCortex/pull/43) code head `2ea8665da49709e4696b9b079814322d79e99386` passed exact-head CI [48914114665](https://github.com/HelaFaye/OmniCortex/actions/runs/48914114665): 1,065 pytest tests, Browser UI, all native installers, Godot, Kivy and llama.cpp integration passed. The pinned workbench gitlink remains unchanged; the local pre-build gate runs the focused accelerator/installer tests against that exact pin.
+  [47003800221](https://github.com/HelaFaye/OmniCortex/actions/runs/47003800221).
+  That is software/CPU integration evidence, not MI50/HIP qualification.
+- MI50 image-builder [PR #5](https://github.com/HelaFaye/mi50-arm/pull/5) remains open. The current platform gitlink is `49580a30c2e8a1b023e280c080cb1d21ee3ab7ee`, the exact head of diagnostic PR [#9](https://github.com/HelaFaye/mi50-arm/pull/9). Exact-head standard CI [48911787053](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787053) and gfx906 compile CI [48911787039](https://github.com/HelaFaye/mi50-arm/actions/runs/48911787039) passed; physical MI50 testing was skipped.
+- Carbide exact-head CI [48917887057](https://github.com/HelaFaye/Carbide/actions/runs/48917887057) passed the Gateway/race/static-analysis, service/device policy, source-pin, NPU discovery/telemetry, Proxmox planning, adapter/launcher and ARM64 cross-build jobs. The Linux v6.18 RKNPU AArch64 module also passed MODPOST with zero warnings (module SHA-256 `df38db497c2cabb3250e93fa0b7154a8d2e6a77a8c34a08ea9ed7abc58db6db1`; [report artifact](https://github.com/HelaFaye/Carbide/actions/runs/48917887057/artifacts/16591588555)). The separate offline RKNPU ASan/UBSan suite still fails MEM_SYNC cases 14–16 (`ret=-22`), tracked in [Carbide issue #4](https://github.com/HelaFaye/Carbide/issues/4); this is not MI50/ROCm and the candidate is not in the core image. The overall workflow is therefore failed.
+- The next image build is guarded by `scripts/test-next-build.sh`. Run `scripts/build-local.sh test` for the standalone pinned-source test gate; both `image` and `build` modes run it automatically after read-only preflight/prefix checks and before writes. Full details and prerequisites are in [docs/LOCAL-BUILD.md](docs/LOCAL-BUILD.md); reports are retained under `Carbide/build/test-reports/`.
+- `carbide-engine.service` is an integration template for a Unix-socket,
+  API-key-protected MX llama-server. The MX fork is a reviewed candidate, not
+  yet an accepted release dependency; see [ENGINE-REVIEW.md](docs/ENGINE-REVIEW.md).
+- The locked ARM64 engine binary/model, image composition, OmniCortex target
+  dependencies, and Studio service are not yet built.
+- The supplied RK3588 SPL refresh patch is blocked by register-map mismatches
+  against the Rockchip RK3588 TRM. See
+  [docs/HARDENING-REVIEW.md](docs/HARDENING-REVIEW.md).
+- No physical RK3588/MI50 boot, PCIe/KFD, ROCm/HIP inference, soak, or security
+  penetration result is claimed.
 
 The ordered engineering plan and handoff are maintained in `docs/`.
 
@@ -216,8 +225,3 @@ management guest on the same PVE machine or from another machine. It inventories
 PVE version, nodes, QEMU/LXC guests and storage over verified HTTPS using a
 dedicated protected API token. It cannot mutate guests or execute commands.
 See docs/PROXMOX-CONTROL-PLANE.md.
-
-
-## Licensing and source provenance
-
-Carbide's Apache-2.0 recommendation is limited to cleared Carbide-owned integration code; it does not cover the independent MI50 and OmniCortex submodules, kernel-derived patches, firmware, models or other upstream components. See [docs/LICENSING.md](docs/LICENSING.md) and [docs/THIRD_PARTY_INVENTORY.md](docs/THIRD_PARTY_INVENTORY.md). No root license has been adopted yet.

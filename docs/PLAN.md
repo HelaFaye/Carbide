@@ -4,9 +4,9 @@ Updated: 2026-12-13
 
 ## Golden integration branch — 2026-12-13
 
-Carbide `main` is the sole integration destination, and the aggregate platform-image, diagnostics, service, launcher and Proxmox integration stack was merged in PR #3 at `6bb4408451ce7e2dd9e94fc317c5160000b04361`. The exact PR-head core workflow passed. Retain the MI50 source pin `6810a56500001575faf5e8deee8e5e76aedd1774`. OmniCortex pin update to `adf932704803756dd7126d66b8dcafc95187be29` merged in Carbide PR #5 at `da52af1f6e1e1ef0b9be9d84c9884d73de3bc843`. The 88-commit upstream range passed OmniCortex's full exact-main workflow, and Carbide's PR-head and post-merge integration workflows passed.
+Carbide `main` is the sole integration destination. The candidate combines the platform-image, diagnostics, service, launcher and Proxmox integration work from the aggregate PR #3 stack with the current `main` linked-host adapter and exact-key tests. Retain the immutable source pins: MI50 `6810a56500001575faf5e8deee8e5e76aedd1774`; OmniCortex `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829`.
 
-The external RKNPU MEM_SYNC sanitizer remains a separate known failure: cases 14–16 return `-EINVAL` (`ret=-22`) for the unresolved empty-range contract. Its validation is now manual-only and issue #4 remains open. The core Carbide workflow passed after this isolation. Image assembly, Orange Pi boot, and physical MI50/KFD/HIP qualification remain outstanding.
+The only known failing Carbide workflow component is the independent offline RKNPU MEM_SYNC sanitizer: cases 14–16 return `-EINVAL` (`ret=-22`) for the unresolved empty-range contract. The Linux 6.18 RKNPU MODPOST job and Gateway/ARM64 cross-build pass. Keep issue #4 open and separate this candidate-driver defect from MI50 qualification. Image assembly, Orange Pi boot, and physical MI50/KFD/HIP qualification remain outstanding.
 
 This plan is the single ordering for the Carbide monorepo. Detailed source-
 component plans remain in their submodules and are not copied here.
@@ -1587,25 +1587,3 @@ The existing ROCm 6.3.3 prefix must be reused only after the current adapter
 and MI50 image builder accept its read-only provenance. Do not rebuild ROCm
 or treat compile CI as a physical hardware result. The local Armbian image
 assembly and final image audit remain the next maintainer-host gates.
-
-## OmniCortex pin-update gate — passed 2026-12-13
-
-Focused Carbide PR #5 updated only the `workbench/omnicortex` gitlink and
-current-state documentation from `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829` to `adf932704803756dd7126d66b8dcafc95187be29`, then merged at
-`da52af1f6e1e1ef0b9be9d84c9884d73de3bc843`. Upstream exact-main workflow
-[49092917875](https://github.com/HelaFaye/OmniCortex/actions/runs/49092917875),
-Carbide PR-head CI
-[49114792678](https://github.com/HelaFaye/Carbide/actions/runs/49114792678),
-and post-merge CI
-[49114979828](https://github.com/HelaFaye/Carbide/actions/runs/49114979828)
-passed. The MI50 gitlink remains unchanged. No hardware qualification is implied.
-
-
-## Phase 7 — licensing and source-provenance clearance
-
-**Status: inventory started; no root license has been adopted.**
-
-- Proposed Apache-2.0 scope is limited to clearly identified Carbide-owned integration code; MI50 and OmniCortex gitlinks retain separate licensing posture.
-- Source pins, candidate GPL RKNPU patch, LittleBit research branch, Rockchip SDK boundary, and optional Proxmox source build are recorded in `docs/LICENSING.md` and `docs/THIRD_PARTY_INVENTORY.md`.
-- Before adding SPDX/REUSE metadata or a root `LICENSE`, clear author/contributor rights and validate every affected source path.
-- Before image release, produce an artifact-derived SBOM and notices for firmware, OS packages, ROCm, engine, dependencies, model assets and optional Proxmox packages.

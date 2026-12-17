@@ -12,47 +12,7 @@ so their commit histories and component-specific instructions stay authoritative
 | Component | Gitlink revision | Current status |
 | --- | --- | --- |
 | `platform/mi50-arm` | `6810a56500001575faf5e8deee8e5e76aedd1774` | MI50 `main`; PRs #8/#9 merged; standard and gfx906 compile CI passed; physical MI50 job skipped |
-| `workbench/omnicortex` | `adf932704803756dd7126d66b8dcafc95187be29` | Updated in Carbide PR #5 at `da52af1f6e1e1ef0b9be9d84c9884d73de3bc843`; upstream exact-main and Carbide PR/post-merge CI passed |
-
-## Golden branch consolidation — 2026-12-13
-
-- Carbide PR #3 merged the platform image, runtime diagnostics, service/device
-  policy, local launcher, Proxmox planning, and current linked-host endpoint
-  helper into `main` at `6bb4408451ce7e2dd9e94fc317c5160000b04361`.
-  Exact PR-head core workflow [49092252644](https://github.com/HelaFaye/Carbide/actions/runs/49092252644)
-  passed. The former draft PR #1 is superseded.
-- The external RK3588 RKNPU candidate is no longer part of core Carbide CI or
-  the MI50 payload. It remains manually testable through
-  `.github/workflows/rknpu-candidate.yml`; MEM_SYNC cases 14–16 still fail
-  (`ret=-22`) and remain tracked in issue #4. Do not suppress or relabel this
-  negative result as a pass.
-- OmniCortex PR #42 (LittleBit Q6_K import) merged at
-  `8c56762850a2718e3d312c921f5616924882f9ce`; real-file CPU workflow
-  [49090973419](https://github.com/HelaFaye/OmniCortex/actions/runs/49090973419)
-  passed the pinned 311-tensor Qwen3 import, BF16 safetensors round-trip and
-  finite-logits CPU forward smoke.
-- OmniCortex PR #41 (emotion registry/mapping) merged at
-  `5b88eb652b23a78f3b5edd0f52dad953df2106b3`; exact software workflow
-  [49091833704](https://github.com/HelaFaye/OmniCortex/actions/runs/49091833704)
-  passed. Android APK and emulator workflow
-  [49091833702](https://github.com/HelaFaye/OmniCortex/actions/runs/49091833702)
-  also passed. Subsequent status/documentation commit
-  `adf932704803756dd7126d66b8dcafc95187be29` passed tests in
-  [49092917875](https://github.com/HelaFaye/OmniCortex/actions/runs/49092917875).
-- Carbide's OmniCortex gitlink was advanced from `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829` to `adf932704803756dd7126d66b8dcafc95187be29`
-  in PR #5 at `da52af1f6e1e1ef0b9be9d84c9884d73de3bc843`. The upstream exact-main full suite and Carbide's
-  PR-head/post-merge CI passed; the MI50 source pin was not changed.
-- MI50 stable `main` remains at `6810a56500001575faf5e8deee8e5e76aedd1774`.
-  Selective HSA ABI/TheRock work is under review in PR #10; the TheRock native
-  build is not yet performed and does not replace production ROCm 6.3.3.
-  The unbuilt rocBLAS/Tensile/hipBLAS work remains deferred pending actual
-  stage builds and ELF/dependency/ABI review.
-
-No physical MI50 acceleration, Orange Pi boot, RKNPU hardware qualification,
-or full Carbide image assembly is claimed. Existing source/worktrees and
-divergent historical branches have been left intact; only reviewed changes
-were promoted to their owning repository's `main`.
-
+| `workbench/omnicortex` | `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829` | Reviewed OmniCortex `main` integration pin with OpenAI-compatible endpoint links; CPU/x86 evidence only |
 
 A local recursive clone/submodule checkout has not yet been performed; the
 GitHub recursive tree was used to verify the two mode-`160000` gitlinks.
@@ -2721,28 +2681,3 @@ Exact-head run `49087882821`: Gateway/ARM64 cross-build passed; Linux 6.18 RKNPU
 ## RKNPU candidate CI isolation — 2026-12-13
 
 The pinned external RK3588 RKNPU driver candidate is not part of the MI50 core image. Its Linux 6.18 AArch64 module/MODPOST build and extracted offline sanitizer tests now run through the manual-only `.github/workflows/rknpu-candidate.yml` workflow rather than the core Carbide CI gate. This keeps the validation runnable and its failures visible without making an unrelated external driver block the Carbide product integration. The offline MEM_SYNC model still fails cases 14–16 (`ret=-22`) on pinned source `a6bcdb120b8a21255c6520f0504a13a5d37b9045`; issue [#4](https://github.com/HelaFaye/Carbide/issues/4) remains open. Do not describe this candidate as approved or hardware-qualified.
-
-## OmniCortex pin update — merged 2026-12-13
-
-Carbide PR #5 advanced `workbench/omnicortex` from `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829` to
-`adf932704803756dd7126d66b8dcafc95187be29` (88 commits ahead, zero behind) and merged at `da52af1f6e1e1ef0b9be9d84c9884d73de3bc843`.
-OmniCortex exact-main workflow [49092917875](https://github.com/HelaFaye/OmniCortex/actions/runs/49092917875),
-Carbide PR-head workflow [49114792678](https://github.com/HelaFaye/Carbide/actions/runs/49114792678),
-and Carbide post-merge workflow [49114979828](https://github.com/HelaFaye/Carbide/actions/runs/49114979828)
-passed. The change preserves the submodule boundary and leaves the MI50
-gitlink untouched. No physical accelerator or complete image qualification
-is claimed.
-
-
-## 2026-12-17 — licensing scope and source register
-
-Reviewed Carbide `main@22e7b54505882eabc915bf516d6f801cd512cdea`, the current MI50/OmniCortex gitlinks, and open RKNPU/LittleBit candidate PRs. Added `docs/LICENSING.md` and `docs/THIRD_PARTY_INVENTORY.md` on a documentation-only branch.
-
-The proposed Apache-2.0 scope is limited to cleared Carbide-owned integration code. The MI50 gitlink remains `6810a56500001575faf5e8deee8e5e76aedd1774`; OmniCortex remains `adf932704803756dd7126d66b8dcafc95187be29`. Neither is re-licensed by Carbide. PR #6's driver patch remains GPL-derived; PR #7's LittleBit research POC and model/checkpoint provenance are separate unresolved release gates.
-
-No root `LICENSE`, SPDX tags, `.reuse/dep5`, model files, SDK files or firmware were added. No full image SBOM or artifact notice bundle has been generated. Next: review the documentation PR, complete rights clearance, then generate machine-readable SPDX/REUSE metadata only for files with verified scope.
-
-
-## 2026-12-17 — refreshed licensing baseline and PR references
-
-Refreshed `docs/LICENSING.md` and `docs/THIRD_PARTY_INVENTORY.md` to identify current `main@22e7b54505882eabc915bf516d6f801cd512cdea`. Corrected the open RKNPU PR #6 head to `f415d08af61239a1355e0ca695ad8e1632ede985`; PR #7 remains separately classified as a LittleBit CPU/operator research candidate. The Apache-2.0 proposal remains limited to rights-cleared Carbide-owned code. No root license, SPDX/REUSE headers, model/SDK assets, SBOM or notice bundle was added. PR #9 is the documentation review branch; check its live head and CI before merge.
