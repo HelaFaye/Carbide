@@ -1908,7 +1908,7 @@ the new platform source revision. The cross-build script and patch inputs did
 not change, but the runner intentionally refuses stale source provenance.
 
 The latest image-mode preflight passed with 126 GiB free on the builder
-filesystem, 126 GiB free on Docker storage and 30 GiB RAM. The first image
+filesystem, 126 GiB free on Docker storage and 28 GiB RAM. The first image
 attempt cloned and pinned both Armbian worktrees, then stopped before the
 Armbian build at the source-path validation defect. No full image has been
 created. After syncing Carbide and MI50 to the new exact pins, run the
