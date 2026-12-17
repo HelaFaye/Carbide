@@ -3566,7 +3566,7 @@ bash scripts/research/littlebit_rknpu/install-cbtest.sh /path/to/rknn_matmul_api
 ```
 
 Then `cbtest` (six characters) runs from any terminal and any working
-directory. The demo location is saved in
+directory. The demo and checkout locations are saved in
 `~/.config/carbide/hwtest.conf` (or the XDG config directory). The
 launcher passes through flags such as `--rknn-adapter` and writes a fresh
 timestamped evidence report. It does not rebuild Carbide or the Rockchip
