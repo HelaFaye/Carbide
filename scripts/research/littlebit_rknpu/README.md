@@ -305,3 +305,98 @@ smoke passes should an authorized local adapter be built and run with
 accumulator comparisons and two-stage LittleBit numerical gate, with
 independent evidence linking the test process to NPU execution. The host mock
 must never be reported as hardware evidence.
+
+
+## Combined physical Orange Pi 5 Plus + MI50 qualification test
+
+The single operator runner is
+\`run_hardware_qualification.py\`; the MI50 device kernel is
+\`mi50_hip_qualification.cpp\`. This is a physical-device test, not a CI job.
+It deliberately uses the already reviewed SDK-independent Carbide adapter
+ABI and requires the operator to provide the authorized RKNN runtime demo
+and an externally built adapter. No Rockchip SDK headers or libraries are
+included in this repository.
+
+### Prerequisites
+
+Run from a complete Carbide checkout on the Orange Pi 5 Plus, as the normal
+user who has permission to access both accelerators:
+
+- ARM64 userspace, device-tree identity for Orange Pi 5 Plus, and at least
+  12 GiB RAM visible to Linux.
+- A bound RK3588 RKNPU driver and the authorized Rockchip Linux MatMul demo
+  directory containing executable \`rknn_matmul_api_demo\` and its \`lib/\`.
+- An operator-built \`libcarbide-rknn-adapter.so\` implementing the Carbide
+  ABI. Build/use it only after authorization for the exact vendor SDK
+  header/API/runtime. Keep it outside the repository.
+- \`g++\`, Python 3, and an ARM64 \`hipcc\`/HIP runtime that can compile and
+  execute \`gfx906\` kernels. The test does not require rocBLAS.
+- MI50 visible through amdgpu/KFD and DRM render nodes. The test requires
+  the HIP runtime to identify an AMD Instinct MI50, report gfx906 and at
+  least 30 GiB visible VRAM.
+
+AMD's current ROCm compatibility matrix lists MI50/gfx906 as unsupported by
+current official ROCm distributions. The target's custom/pinned gfx906 build
+must therefore be treated as experimental and recorded exactly; this test
+does not turn it into an AMD-supported configuration.
+
+### Run the complete test
+
+First ensure the board is not under another NPU or GPU workload. Use stable
+power and adequate cooling. The test is bounded and does not change drivers,
+permissions, clocks, firmware, boot arguments, or services.
+
+\`\`\`sh
+python3 scripts/research/littlebit_rknpu/run_hardware_qualification.py \\
+  --rknn-demo-dir /userdata/rknn_matmul_api_demo_Linux \\
+  --rknn-adapter "$HOME/lib/libcarbide-rknn-adapter.so" \\
+  --output-dir "$HOME/carbide-hwqual-$(date -u +%Y%m%dT%H%M%SZ)"
+\`\`\`
+
+The runner sets \`HSA_USERPTR_FOR_PAGED_MEM=0\` for its child processes,
+consistent with the experimental non-coherent RK3588 PCIe path. It refuses
+\`HSA_FORCE_FINE_GRAIN_PCIE=1\`. It does not use sudo; fix device-group
+permissions through the documented platform setup rather than running the
+test as root.
+
+### Acceptance gates
+
+The runner performs, in order:
+
+1. **Board identity:** ARM64, Orange Pi 5 Plus device-tree identity, and
+   at least 12 GiB system RAM.
+2. **RKNPU inventory:** the Carbide read-only probe must find a bound NPU
+   driver and associated character device node.
+3. **Rockchip smoke:** the official demo runs type 2,
+   \`M=4,K=64,N=32\` (\`INT8xINT8->INT32\`), and exits successfully.
+4. **Carbide RKNPU adapter:** the runner compiles the Carbide C++ conformance
+   executable locally and runs it with \`--require-rknn\`. It checks exact
+   raw INT32 parity for the standalone and both LittleBit-shaped MatMuls,
+   plus the existing 3.5% maximum relative-RMS output error gate. During this
+   process it samples \`/proc/<pid>/fd\` and requires an open descriptor to an
+   NPU character device reported by the inventory probe.
+5. **MI50 HIP:** the runner compiles the supplied HIP source for
+   \`--offload-arch=gfx906\`, selects a device whose HIP properties identify
+   MI50/gfx906 and at least 30 GiB VRAM, runs real device kernels, and checks
+   exact CPU parity for standalone INT8 MatMul and both LittleBit-shaped
+   stages. It also checks the two-stage dequantized output against the FP32
+   reference (relative RMS <= 3.5%). The process must open both \`/dev/kfd\`
+   and a \`/dev/dri/renderD*\` node.
+6. **Evidence:** it saves inventory, telemetry, command logs, compiler logs,
+   binary/runtime hashes, optional \`rocminfo\`, \`rocm-smi\`, \`lspci -nnk\`
+   output, and a machine-readable \`qualification-report.json\`.
+
+A complete \`PASS\` requires all five hardware gates and process-specific
+device descriptors. \`--allow-missing-device-fd\` and
+\`--allow-non-orange-pi\` are diagnostic-only overrides; they can help collect
+logs but cannot produce an overall PASS. A failing gate stops the
+qualification result; preserve the evidence directory rather than weakening
+the acceptance criteria.
+
+### What this test does not establish
+
+It is a bounded correctness/bring-up test, not a production benchmark. It
+does not qualify ROCm/rocBLAS, llama.cpp, a full LLM, long-duration stability,
+simultaneous NPU+MI50 contention, PCIe bandwidth, model loading, power,
+thermal behavior, or memory sharing. The NPU and MI50 use separate address
+spaces; no unified memory or automatic cross-device placement is assumed.
