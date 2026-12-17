@@ -408,6 +408,49 @@ the optional Carbide adapter gate and its process-specific NPU descriptor.
 overrides; they can help collect logs but cannot produce an overall PASS.
 Preserve the evidence directory on failure.
 
+
+## One-command physical test
+
+Install the short command once from the Carbide checkout on the Orange Pi:
+
+```sh
+bash scripts/research/littlebit_rknpu/install-cbtest.sh /path/to/rknn_matmul_api_demo_Linux
+```
+
+The installer verifies the demo executable and `lib/`, creates a per-user
+configuration file, and installs `cbtest` under `~/.local/bin`. It refuses
+to overwrite an unrelated existing command. If prompted, add
+`$HOME/.local/bin` to `PATH` in the shell startup file and open a new
+terminal.
+
+After that, from any directory and any terminal:
+
+```sh
+cbtest
+```
+
+That is a six-character command. It runs the complete available physical
+bring-up: Orange Pi identity and RKNPU inventory, the official Rockchip
+MatMul demo with process-specific NPU descriptor evidence, and the MI50
+gfx906 HIP kernel build/execution and CPU-parity checks. It saves a timestamped
+evidence directory under `/tmp` and prints the report location. Exit status
+0 means full PASS, 2 means PARTIAL (the authorized Carbide adapter has not
+been supplied), and 1 means a gate failed.
+
+To include the full LittleBit adapter gate after an authorized external
+adapter has been built, use:
+
+```sh
+cbtest --rknn-adapter "$HOME/lib/libcarbide-rknn-adapter.so"
+```
+
+For a one-off different demo location, set `CARBIDE_RKNN_DEMO_DIR`.
+Additional runner options can be passed directly after `cbtest`; see
+`cbtest --help`. The command does not rebuild Carbide, the kernel, or the
+Rockchip demo. It compiles only the small MI50 HIP qualification kernel and,
+when requested, the Carbide MatMul harness. It does not change system
+configuration.
+
 ### What this test does not establish
 
 It is a bounded correctness/bring-up test, not a production benchmark. It
