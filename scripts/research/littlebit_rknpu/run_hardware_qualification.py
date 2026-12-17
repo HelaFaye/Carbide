@@ -109,8 +109,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rknn-demo-dir", type=Path, required=True,
                         help="authorized Rockchip demo output directory containing rknn_matmul_api_demo and lib/")
-    parser.add_argument("--rknn-adapter", type=Path, required=True,
-                        help="operator-built, authorized adapter shared library implementing Carbide's ABI")
+    parser.add_argument("--rknn-adapter", type=Path,
+                        help="optional operator-built, authorized adapter shared library; omit for vendor-demo + MI50 bring-up only")
     parser.add_argument("--hipcc", default="hipcc", help="HIP compiler (default: hipcc)")
     parser.add_argument("--cxx", default="g++", help="C++ compiler for Carbide's adapter harness")
     parser.add_argument("--output-dir", type=Path, help="evidence directory (default: /tmp/carbide-hwqual-UTC)")
@@ -132,12 +132,12 @@ def main() -> int:
     demo_dir = args.rknn_demo_dir.resolve()
     demo = demo_dir / "rknn_matmul_api_demo"
     demo_lib = demo_dir / "lib"
-    adapter = args.rknn_adapter.resolve()
+    adapter = args.rknn_adapter.resolve() if args.rknn_adapter else None
     if not demo.is_file() or not os.access(demo, os.X_OK):
         parser.error(f"not an executable official demo: {demo}")
     if not demo_lib.is_dir():
         parser.error(f"demo runtime directory missing: {demo_lib}")
-    if not adapter.is_file():
+    if adapter is not None and not adapter.is_file():
         parser.error(f"adapter library missing: {adapter}")
     if not npu_probe.is_file() or not npu_sampler.is_file() or not hip_source.is_file():
         parser.error("run this script from a complete Carbide checkout")
@@ -197,8 +197,8 @@ def main() -> int:
             {"path": str(p), "sha256": sha256(p)}
             for p in sorted(demo_lib.glob("*.so*")) if p.is_file()
         ],
-        "adapter": str(adapter),
-        "adapter_sha256": sha256(adapter),
+        "adapter": str(adapter) if adapter else None,
+        "adapter_sha256": sha256(adapter) if adapter else None,
         "hip_source_sha256": sha256(hip_source),
         "hsa_userptr_for_paged_mem": env["HSA_USERPTR_FOR_PAGED_MEM"],
     }
@@ -250,40 +250,55 @@ def main() -> int:
         [sys.executable, str(npu_sampler), "--duration", str(args.sampler_seconds), "--interval", "1"],
         stdout=sampler_log, stderr=subprocess.STDOUT, env=env, text=True
     )
-    demo_rc = run_capture([str(demo), "2", "4", "64", "32"], env,
-                          out / "rknn-official-matmul.log", args.command_timeout)
+    npu_fd_match = lambda target: any(target == node or target.startswith(node + " (deleted)") for node in npu_nodes if node)
+    demo_rc, demo_npu_fds = run_monitored(
+        [str(demo), "2", "4", "64", "32"], env,
+        out / "rknn-official-matmul.log", npu_fd_match, args.command_timeout
+    )
+    demo_npu_fd_ok = bool(demo_npu_fds)
     report["gates"]["rknn_official_demo"] = {
-        "status": "pass" if demo_rc == 0 else "fail",
+        "status": "pass" if demo_rc == 0 and demo_npu_fd_ok else ("diagnostic-only" if demo_rc == 0 and args.allow_missing_device_fd else "fail"),
         "exit_code": demo_rc,
+        "process_opened_npu_device_nodes": demo_npu_fds,
+        "process_specific_device_evidence": demo_npu_fd_ok,
         "shape": {"m": 4, "k": 64, "n": 32, "type": "INT8xINT8->INT32"},
     }
 
-    harness = out / "matmul-conformance"
-    cxx = shutil.which(args.cxx)
-    if not cxx:
-        harness_rc = 127
-        (out / "matmul-conformance-build.log").write_text(f"compiler not found: {args.cxx}\n")
+    if adapter is None:
+        adapter_rc = None
+        npu_fds: list[str] = []
+        report["gates"]["rknn_carbide_adapter"] = {
+            "status": "blocked",
+            "reason": "no authorized external Carbide adapter supplied; vendor-demo bring-up can still be run",
+            "process_opened_npu_device_nodes": [],
+            "process_specific_device_evidence": False,
+        }
     else:
-        harness_rc = run_capture([
-            cxx, "-std=c++17", "-O2", "-Wall", "-Wextra", "-Werror", "-pedantic",
-            "-I", str(adapter_include), str(adapter_source), "-ldl", "-o", str(harness)
-        ], env, out / "matmul-conformance-build.log", args.command_timeout)
-    if harness_rc == 0:
-        npu_fd_match = lambda target: any(target == node or target.startswith(node + " (deleted)") for node in npu_nodes if node)
-        adapter_rc, npu_fds = run_monitored(
-            [str(harness), "--adapter", str(adapter), "--require-rknn"],
-            env, out / "rknn-carbide-conformance.log", npu_fd_match, args.command_timeout
-        )
-    else:
-        adapter_rc, npu_fds = harness_rc, []
-    npu_fd_ok = bool(npu_fds)
-    report["gates"]["rknn_carbide_adapter"] = {
-        "status": "pass" if adapter_rc == 0 and npu_fd_ok else ("diagnostic-only" if adapter_rc == 0 and args.allow_missing_device_fd else "fail"),
-        "exit_code": adapter_rc,
-        "process_opened_npu_device_nodes": npu_fds,
-        "process_specific_device_evidence": npu_fd_ok,
-        "diagnostic_override_used": args.allow_missing_device_fd,
-    }
+        harness = out / "matmul-conformance"
+        cxx = shutil.which(args.cxx)
+        if not cxx:
+            harness_rc = 127
+            (out / "matmul-conformance-build.log").write_text(f"compiler not found: {args.cxx}\n")
+        else:
+            harness_rc = run_capture([
+                cxx, "-std=c++17", "-O2", "-Wall", "-Wextra", "-Werror", "-pedantic",
+                "-I", str(adapter_include), str(adapter_source), "-ldl", "-o", str(harness)
+            ], env, out / "matmul-conformance-build.log", args.command_timeout)
+        if harness_rc == 0:
+            adapter_rc, npu_fds = run_monitored(
+                [str(harness), "--adapter", str(adapter), "--require-rknn"],
+                env, out / "rknn-carbide-conformance.log", npu_fd_match, args.command_timeout
+            )
+        else:
+            adapter_rc, npu_fds = harness_rc, []
+        npu_fd_ok = bool(npu_fds)
+        report["gates"]["rknn_carbide_adapter"] = {
+            "status": "pass" if adapter_rc == 0 and npu_fd_ok else ("diagnostic-only" if adapter_rc == 0 and args.allow_missing_device_fd else "fail"),
+            "exit_code": adapter_rc,
+            "process_opened_npu_device_nodes": npu_fds,
+            "process_specific_device_evidence": npu_fd_ok,
+            "diagnostic_override_used": args.allow_missing_device_fd,
+        }
 
     sampler_rc = sampler.wait(timeout=args.sampler_seconds + 30)
     sampler_log.close()
@@ -339,10 +354,16 @@ def main() -> int:
     report["optional_diagnostics"] = optional
     report["finished_utc"] = datetime.now(timezone.utc).isoformat()
 
-    mandatory = ["board_identity", "rknpu_inventory", "rknn_official_demo",
-                 "rknn_carbide_adapter", "mi50_hip_build", "mi50_hip_execution"]
-    passed = all(report["gates"].get(name, {}).get("status") == "pass" for name in mandatory)
-    report["overall"] = "PASS" if passed else "FAIL"
+    bringup_gates = ["board_identity", "rknpu_inventory", "rknn_official_demo",
+                     "mi50_hip_build", "mi50_hip_execution"]
+    bringup_passed = all(report["gates"].get(name, {}).get("status") == "pass" for name in bringup_gates)
+    adapter_status = report["gates"]["rknn_carbide_adapter"]["status"]
+    if not bringup_passed or adapter_status == "fail":
+        report["overall"] = "FAIL"
+    elif adapter_status == "pass":
+        report["overall"] = "PASS"
+    else:
+        report["overall"] = "PARTIAL"
     write_json(out / "qualification-report.json", report)
     print(json.dumps({
         "overall": report["overall"],
@@ -350,7 +371,7 @@ def main() -> int:
         "gates": report["gates"],
         "report": str(out / "qualification-report.json"),
     }, indent=2))
-    return 0 if passed else 1
+    return 0 if report["overall"] == "PASS" else (2 if report["overall"] == "PARTIAL" else 1)
 
 
 if __name__ == "__main__":
