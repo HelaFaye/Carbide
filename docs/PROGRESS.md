@@ -2883,3 +2883,41 @@ the Carbide adapter or prove process-specific NPU placement.
 
 No SDK-backed test, physical Orange Pi run, LittleBit checkpoint extraction,
 NPU correctness/performance, power or thermal result is claimed.
+
+
+## 2026-12-16 — physical dual-accelerator qualification test authored
+
+Added a combined operator-run qualification harness on PR #7:
+- `scripts/research/littlebit_rknpu/run_hardware_qualification.py`
+- `scripts/research/littlebit_rknpu/mi50_hip_qualification.cpp`
+- `scripts/research/littlebit_rknpu/test_hardware_qualification.py`
+
+The runner requires Orange Pi 5 Plus ARM64 identity and >=12 GiB visible RAM,
+a bound RK3588 NPU driver, the official authorized Rockchip INT8xINT8->INT32
+demo, and an externally built authorized Carbide RKNPU adapter. It compiles
+and runs the existing Carbide MatMul/LittleBit conformance harness and
+samples the adapter process's open NPU device descriptors.
+
+It separately compiles an ARM64 HIP kernel for gfx906. The HIP program checks
+that the runtime identifies an MI50 with >=30 GiB VRAM, executes standalone
+INT8 MatMul and both LittleBit-shaped MatMuls on the GPU, and compares raw
+INT32 accumulators exactly against CPU references. It also checks the
+dequantized two-stage output against the FP32 reference at <=3.5% relative
+RMS. The runner requires the HIP process to open /dev/kfd and a DRM render
+node. No rocBLAS dependency is introduced.
+
+The runner records board/kernel inventory, NPU probe and telemetry, runtime
+and binary hashes, command/compiler logs, optional rocminfo/rocm-smi/lspci
+output, and a JSON qualification report. It does not change device settings,
+driver state, permissions, firmware, or boot configuration. It does not
+claim simultaneous accelerator operation, unified memory, full model
+performance, or thermal qualification.
+
+Important compatibility caveat checked against AMD's current ROCm system
+requirements: MI50/gfx906 is listed unsupported by current official ROCm
+distributions. The custom gfx906 ARM64 build remains experimental. The
+physical HIP test can establish only that the exact installed local stack
+executes this kernel correctly on this card.
+
+No physical hardware has been run from this environment. The test is
+authored, not hardware-qualified; its CI/helper tests are pending.
