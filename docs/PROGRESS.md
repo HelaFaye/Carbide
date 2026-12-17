@@ -2970,3 +2970,17 @@ needed. The launcher accepts normal runner flags, including
 `--rknn-adapter`. It does not rebuild Carbide or the vendor demo; it
 compiles only the small HIP qualification kernel and, optionally, the
 adapter harness. GitHub Actions syntax-checks both shell scripts.
+
+
+## 2026-12-16 — hardware test repeat-run and gate hardening
+
+PR #7 follow-up: the MI50 HIP executable now uses an external content-addressed
+cache keyed by compiler identity/version, flags and source SHA-256. Matching
+binaries are reused; changed inputs rebuild. The NPU telemetry default is
+reduced from 90 to 10 seconds and is awaited only after accelerator work, so
+it no longer serializes MI50 compilation/execution. The runner requires
+exactly three RK3588 NPU platform devices, all bound to `rknpu`, and at least
+14 GiB visible system RAM for the requested 16 GB board configuration. The
+JSON report records Git dirty state/diff hash, helper script hashes, HIP cache
+status and binary hash. A cache-reuse unit test was added. These are code
+changes only; exact-head CI and physical board testing remain required.
