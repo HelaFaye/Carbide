@@ -2740,9 +2740,18 @@ Reviewed Carbide `main@22e7b54505882eabc915bf516d6f801cd512cdea`, the current MI
 
 The proposed Apache-2.0 scope is limited to cleared Carbide-owned integration code. The MI50 gitlink remains `6810a56500001575faf5e8deee8e5e76aedd1774`; OmniCortex remains `adf932704803756dd7126d66b8dcafc95187be29`. Neither is re-licensed by Carbide. PR #6's driver patch remains GPL-derived; PR #7's LittleBit research POC and model/checkpoint provenance are separate unresolved release gates.
 
-No root `LICENSE`, SPDX tags, `.reuse/dep5`, model files, SDK files or firmware were added. No full image SBOM or artifact notice bundle has been generated. Next: review the documentation PR, complete rights clearance, then generate machine-readable SPDX/REUSE metadata only for files with verified scope.
+No root `LICENSE`, SPDX tags, `.reuse/dep5`, model files, SDK files or firmware were added. No full image SBOM or artifact notice bundle has been generated. The licensing/provenance follow-up PR #9 was merged to `main` at `bce650b4e8456cba669b502f423704e740f067c5`; exact-head CI run [50036067090](https://github.com/HelaFaye/Carbide/actions/runs/50036067090) passed. Implementation PRs #6 and #7 remain separate, open work. Next: complete rights clearance, then generate machine-readable SPDX/REUSE metadata only for files with verified scope.
 
 
 ## 2026-12-17 — refreshed licensing baseline and PR references
 
-Refreshed `docs/LICENSING.md` and `docs/THIRD_PARTY_INVENTORY.md` to identify current `main@22e7b54505882eabc915bf516d6f801cd512cdea`. Corrected the open RKNPU PR #6 head to `f415d08af61239a1355e0ca695ad8e1632ede985`; PR #7 remains separately classified as a LittleBit CPU/operator research candidate. The Apache-2.0 proposal remains limited to rights-cleared Carbide-owned code. No root license, SPDX/REUSE headers, model/SDK assets, SBOM or notice bundle was added. PR #9 is the documentation review branch; check its live head and CI before merge.
+Refreshed `docs/LICENSING.md` and `docs/THIRD_PARTY_INVENTORY.md` to identify current `main@22e7b54505882eabc915bf516d6f801cd512cdea`. Corrected the open RKNPU PR #6 head to `f415d08af61239a1355e0ca695ad8e1632ede985`; PR #7 remains separately classified as a LittleBit CPU/operator research candidate. The Apache-2.0 proposal remains limited to rights-cleared Carbide-owned code. No root license, SPDX/REUSE headers, model/SDK assets, SBOM or notice bundle was added. PR #9 merged at `bce650b4e8456cba669b502f423704e740f067c5`; exact-head CI run `50036067090` passed. No project-wide license grant was created.
+
+
+## 2026-12-17 — separate license conditions and CI closeout
+
+The licensing closeout branch now makes the boundary between Carbide-owned candidate code and independently licensed inputs explicit in `docs/LICENSING.md`. It distinguishes the MI50 and OmniCortex gitlinks, GPL-2.0 RKNPU driver work, LittleBit CC BY-NC source/checkpoint, Qwen3 base-model terms, Rockchip vendor material, and image/package/firmware conditions. It also records the current Anthropic Consumer, Commercial and Service Specific Terms cross-check; Git attribution does not prove the applicable service contract or copyrightable human authorship.
+
+The documentation branch head `3dbd790b9da6ea85adaaaca1adc0419f0ef02f76` passed Carbide CI run [50040006799](https://github.com/HelaFaye/Carbide/actions/runs/50040006799), including gateway tests and the ARM64 cross-build.
+
+Carbide PR #7's LittleBit README was separately clarified on head `c6e519df51a7d5f93c53b7d07d3510a58c004840`: upstream source and checkpoint CC BY-NC conditions are distinct from the local POC source, which has no operative license grant at this baseline. The PR remains draft. GitHub reported it not mergeable against current main at this check; no rebase or merge was performed. No root license or SPDX/REUSE metadata has been added.

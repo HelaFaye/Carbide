@@ -3274,7 +3274,7 @@ qualification is inferred.
 
 ## 2026-12-17 — licensing/source-provenance handoff
 
-Review open documentation PR [#9](https://github.com/HelaFaye/Carbide/pull/9) on branch `docs/rknpu-littlebit-source-audit-2026-12-17`; its licensing records now use reviewed main baseline `22e7b54505882eabc915bf516d6f801cd512cdea`. The source inventory is in `docs/LICENSING.md` and `docs/THIRD_PARTY_INVENTORY.md`.
+Documentation PR [#9](https://github.com/HelaFaye/Carbide/pull/9) merged at `bce650b4e8456cba669b502f423704e740f067c5`. Its exact-head CI run `50036067090` passed. The licensing records describe the reviewed source baseline `22e7b54505882eabc915bf516d6f801cd512cdea`; the merge itself adds documentation only. The source inventory is in `docs/LICENSING.md` and `docs/THIRD_PARTY_INVENTORY.md`.
 
 Do not add a root Apache license or bulk SPDX tags yet. Confirm the human/legal rights holder and contributor chain for Carbide-owned paths; preserve the two source gitlinks and their exact pins; retain GPL terms for PR #6's kernel-derived driver patch; keep PR #7 checkpoint/model terms separate; and resolve Rockchip SDK redistribution before packaging. The optional Proxmox build requires its own package-level license inventory.
 
