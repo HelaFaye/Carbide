@@ -221,3 +221,87 @@ The header documents symmetric per-layer A/C quantization and per-layer B
 quantization. Per-channel/per-group B modes are excluded because issue #550
 remains open and reports incorrect/zero output on RK3588 runtime 2.3.2 and
 2.4.2a2. The v2.5.0 release notes do not say this issue has been fixed.
+
+
+## Physical Orange Pi 5 Plus first-runtime gate
+
+This is an operator-run hardware step. **Do not download, install, build,
+execute or redistribute the vendor SDK material until the applicable SDK
+agreement has been accepted and the exact header/runtime use is authorized.
+The v2.5.0 Linux MatMul header carries an express-written-permission notice.
+Keep the SDK checkout, build output, libraries and evidence outside Carbide.
+
+The procedure below is transcribed from the official
+[airockchip/rknn-toolkit2 v2.5.0 MatMul demo README](https://github.com/airockchip/rknn-toolkit2/blob/v2.5.0/rknpu2/examples/rknn_matmul_api_demo/README.md).
+The reviewed upstream tag resolves to
+`2c723177a94fac65cbc036d722907ddbc91980cf`.
+
+### Build on an authorized AArch64 cross-build host
+
+Use an authorized v2.5.0 SDK source tree outside the Carbide checkout. Set
+`GCC_COMPILER` to the AArch64 compiler prefix (the upstream example uses
+the path ending in `bin/aarch64-linux-gnu`), then run:
+
+```sh
+export GCC_COMPILER="$HOME/opt/gcc-linaro-7.5.0-2019.12-x86_64_aarch64-linux-gnu/bin/aarch64-linux-gnu"
+./build-linux.sh -t rk3588 -a aarch64 -b Release
+```
+
+The upstream build produces
+`install/rknn_matmul_api_demo_Linux`. Transfer that directory to the board
+using the operator's normal authenticated method (the upstream instructions
+show `/userdata/` as the destination). Do not copy the SDK source, headers or
+libraries into Carbide or its release image.
+
+### Run the official static-shape smoke test on the Orange Pi 5 Plus
+
+On the board, from the installed demo directory:
+
+```sh
+cd /userdata/rknn_matmul_api_demo_Linux
+export LD_LIBRARY_PATH=./lib
+uname -a
+sha256sum ./rknn_matmul_api_demo
+find ./lib -maxdepth 1 -type f -name '*.so*' -print
+./rknn_matmul_api_demo 2 4 64 32 >matmul-int8-4x64x32.log 2>&1
+demo_rc=$?
+cat matmul-int8-4x64x32.log
+printf 'rknn_matmul_api_demo exit status: %s\\n' "$demo_rc"
+```
+
+The official demo documents type `2` as
+`RKNN_INT8_MM_INT8_TO_INT32` and uses `M=4,K=64,N=32` as its example.
+Preserve the log and exit status even on failure. Also retain the exact
+upstream source commit, cross-compiler version, demo binary hash, runtime
+library hashes, board model, `uname -a`, bound driver/module and runtime/driver
+version query from an authorized vendor sample.
+
+Before and during the demo run, use the read-only Carbide board inventory and
+telemetry tools from the checked-out Carbide source:
+
+```sh
+CARBIDE_ROOT=/path/to/Carbide
+python3 "$CARBIDE_ROOT/scripts/probe-rk3588-npu.py" --require-bound --runtime-search-dir "$PWD/lib"
+python3 "$CARBIDE_ROOT/scripts/sample-rk3588-npu.py" --duration 30 --interval 1
+```
+
+Run the sampler concurrently with the MatMul command (for example, in a
+second terminal) and preserve its complete output. The inventory and sampler
+are corroborating system-level observations; neither alone proves that the
+demo process submitted the MatMul to the NPU.
+
+### Acceptance and stop conditions
+
+The first smoke gate passes only when the official binary exits successfully,
+reports its expected correctness result, and the board/runtime/driver
+provenance is retained. A missing device, loader error, failed runtime
+initialization, wrong output or nonzero exit is a failed gate; preserve the
+logs and stop before building the Carbide adapter.
+
+A successful official demo is not yet proof of the Carbide adapter, the
+LittleBit operator, or process-specific backend placement. Only after this
+smoke passes should an authorized local adapter be built and run with
+`--require-rknn`. That adapter must then pass the existing raw INT32
+accumulator comparisons and two-stage LittleBit numerical gate, with
+independent evidence linking the test process to NPU execution. The host mock
+must never be reported as hardware evidence.
