@@ -1,14 +1,14 @@
 # Third-party source and license inventory
 
 **Review date:** 2026-12-17  
-**Carbide baseline:** `main@3f93bb8324844a07e52ca53d98831fc3820e14c2`  
+**Carbide baseline:** `main@c487c599084f5d6ea5a1798397ac8a10a0a435d7`  
 **Purpose:** source provenance and license tracking; not a release SBOM or a complete notice bundle.
 
 ## Integrated submodules
 
 | Component | Repository / exact revision | License posture | Carbide handling |
 |---|---|---|---|
-| MI50 platform core | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm/tree/0ca0c2bcd4054783ab8e07be4af704ac2198861f) `0ca0c2bcd4054783ab8e07be4af704ac2198861f` | No root license at reviewed revision; component patches include GPL, NCSA, MIT and other upstream obligations | Keep the gitlink independent. See the submodule `CREDITS.md` and `docs/PATCH-PROVENANCE.md`. |
+| MI50 platform core | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm/tree/b4a122a29fa3470851bae490e8fb3762e5550896) `b4a122a29fa3470851bae490e8fb3762e5550896` | No root license at reviewed revision; component patches include GPL, NCSA, MIT and other upstream obligations | Keep the gitlink independent. See the submodule `CREDITS.md` and `docs/PATCH-PROVENANCE.md`. |
 | OmniCortex workbench | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex/tree/adf932704803756dd7126d66b8dcafc95187be29) `adf932704803756dd7126d66b8dcafc95187be29` | Interim rights-reserved posture; BSL 1.1 draft is not operative | Keep the gitlink independent; do not imply Apache coverage or a BSL grant. |
 
 ## Kernel and NPU candidate sources
