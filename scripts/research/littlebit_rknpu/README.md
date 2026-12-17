@@ -262,7 +262,7 @@ cd /userdata/rknn_matmul_api_demo_Linux
 export LD_LIBRARY_PATH=./lib
 uname -a
 sha256sum ./rknn_matmul_api_demo
-find ./lib -maxdepth 1 -type f -name '*.so*' -print
+find ./lib -maxdepth 1 -type f -name '*.so*' -exec sha256sum {} +
 ./rknn_matmul_api_demo 2 4 64 32 >matmul-int8-4x64x32.log 2>&1
 demo_rc=$?
 cat matmul-int8-4x64x32.log
