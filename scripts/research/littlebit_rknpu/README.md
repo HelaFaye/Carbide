@@ -329,7 +329,7 @@ user who has permission to access both accelerators:
   execute `gfx906` kernels. The test does not require rocBLAS.
 - MI50 visible through amdgpu/KFD and DRM render nodes. The test requires
   the HIP runtime to identify an AMD Instinct MI50, report gfx906 and at
-  least 30 GiB visible VRAM.
+  least 28 GiB visible VRAM.
 - Optional for the full LittleBit adapter gate: an operator-built
   `libcarbide-rknn-adapter.so` implementing the Carbide ABI. Supply it only
   after authorization for the exact vendor SDK header/API/runtime. Keep it
@@ -384,7 +384,7 @@ The runner performs, in order:
    the inventory probe.
 4. **MI50 HIP:** the runner compiles the supplied HIP source for
    `--offload-arch=gfx906`, selects a device whose HIP properties identify
-   MI50/gfx906 and at least 30 GiB VRAM, runs real device kernels, and checks
+   MI50/gfx906 and at least 28 GiB VRAM, runs real device kernels, and checks
    exact CPU parity for standalone INT8 MatMul and both LittleBit-shaped
    stages. It also checks the two-stage dequantized output against the FP32
    reference (relative RMS <= 3.5%). The process must open both `/dev/kfd`
