@@ -86,14 +86,63 @@ The current code only tests deterministic synthetic CPU parity. The actual
 checkpoint has not been downloaded or executed, no NPU operator has been
 built, and no RK3588 hardware result is claimed.
 
-## Licensing and model quality
+## Separate license conditions and model quality
 
-The official LittleBit code and target checkpoint are under CC BY-NC 4.0
-terms. This POC is for authorized non-commercial research only. Do not
-package or redistribute the checkpoint or include it in a general Carbide
-image or release. The published Qwen3-8B checkpoint is explicitly an early
-0.5-epoch artifact; this POC measures representation and backend feasibility,
-not model quality or production suitability.
+These are separate materials with separate conditions. Do not infer that the
+license on the upstream implementation or checkpoint also licenses this
+repository's POC code.
+
+### Upstream LittleBit implementation
+
+The official [SamsungLabs/LittleBit source](https://github.com/SamsungLabs/LittleBit/tree/8d119d30b64c25f8750f82cceeb7bd0044221b78)
+at the reviewed revision declares **CC BY-NC 4.0**. Any use, adaptation or
+redistribution of material actually covered by that source license must
+retain its attribution and notices and comply with its non-commercial and
+other license conditions. The source comparison is recorded in
+Carbide's `docs/THIRD_PARTY_INVENTORY.md`; it did not establish that this
+POC copied upstream implementation code.
+
+### LittleBit checkpoint
+
+The target
+[LittleBitLLM/littlebit-qwen3-8b-0.55bpw](https://huggingface.co/LittleBitLLM/littlebit-qwen3-8b-0.55bpw)
+model card identifies the checkpoint as **CC BY-NC 4.0** and states that the
+Qwen3 base-model license also applies. The checkpoint is a separate model
+artifact, not part of this source tree. This PR does not download, commit,
+package or redistribute the model weights. Record the exact Hub revision,
+file hashes, model-card version, base-model revision, tokenizer and dataset
+terms before any evaluation or redistribution. Do not include this
+checkpoint in a general Carbide image or release without separate rights
+clearance.
+
+### Carbide POC source
+
+The local files in this directory are Carbide project source. They are **not
+being declared CC BY-NC 4.0 merely because they target a LittleBit checkpoint
+or use its documented data representation**. The reviewed Carbide baseline
+has no operative root project license, and this POC PR adds no separate
+license grant. Consequently, the POC source is not currently offered under
+Apache-2.0 or another general open-source license. The proposed future
+Apache-2.0 scope in Carbide's licensing review remains conditional on
+contributor and rights-holder clearance; it is not effective yet.
+
+The phrase “authorized non-commercial research” describes the operating
+restriction for using the identified CC BY-NC upstream material and
+checkpoint. It is not a grant of rights in the local POC source and does not
+replace any other third-party conditions.
+
+### Rockchip SDK/runtime
+
+The vendor SDK headers and runtime libraries are separately controlled
+materials. The current RKNN MatMul header reviewed for this POC carries an
+express-written-permission/confidentiality notice. Keep those headers,
+libraries, SDK checkout and demo binaries external and user-supplied unless
+the exact applicable agreement authorizes the proposed use and redistribution.
+No vendor SDK source, header or library is included in this POC.
+
+The published Qwen3-8B checkpoint is explicitly an early 0.5-epoch artifact;
+this POC measures representation and backend feasibility, not model quality
+or production suitability.
 
 
 ## RKNN MatMul API feasibility review (2026-12-16)
