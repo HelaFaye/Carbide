@@ -2925,3 +2925,30 @@ executes this kernel correctly on this card.
 
 No physical hardware has been run from this environment. The test is
 authored, not hardware-qualified; its CI/helper tests are pending.
+
+
+## 2026-12-16 — dual-accelerator test host CI validation
+
+The combined Orange Pi 5 Plus + MI50 qualification runner is implemented on
+PR #7. Its source/test implementation head was
+`0a021e388769ab0a91d915105ccf669a82fe57d4`.
+
+Exact-head CI:
+- LittleBit RKNPU operator POC
+  [49998108003](https://github.com/HelaFaye/Carbide/actions/runs/49998108003):
+  passed. All 9 tests passed: five packed-factor tests, two C++ adapter/mock
+  tests, and two hardware-runner helper tests. Python compilation and
+  extractor CLI checks passed.
+- Carbide Core CI
+  [49998107934](https://github.com/HelaFaye/Carbide/actions/runs/49998107934):
+  passed, including the ARM64 Linux cross-build.
+
+These are host CI results. CI does not compile the HIP source with an
+ARM64 gfx906 ROCm toolchain and does not execute the runner on hardware.
+The MI50 HIP source, Rockchip demo, and real-adapter process remain
+operator-run physical gates. No physical board result is claimed.
+
+The first hardware run can omit `--rknn-adapter`; if the vendor demo and
+MI50 HIP checks pass it reports `PARTIAL`, explicitly leaving the Carbide
+LittleBit adapter unqualified. Full `PASS` requires an authorized external
+adapter and process-specific NPU descriptor evidence.
