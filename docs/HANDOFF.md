@@ -3493,13 +3493,16 @@ an authorized Rockchip demo and authorized external Carbide adapter:
 ```sh
 python3 scripts/research/littlebit_rknpu/run_hardware_qualification.py \
   --rknn-demo-dir /userdata/rknn_matmul_api_demo_Linux \
-  --rknn-adapter "$HOME/lib/libcarbide-rknn-adapter.so" \
   --output-dir "$HOME/carbide-hwqual-$(date -u +%Y%m%dT%H%M%SZ)"
 ```
 
-The runner checks board identity, NPU driver/node, official Rockchip MatMul,
-the Carbide real-adapter conformance path and process NPU fd, then builds and
-runs the MI50 HIP source for gfx906 with exact CPU parity, LittleBit two-stage
+The runner checks board identity, NPU driver/node, official Rockchip MatMul
+and the demo process NPU fd, then builds and runs the MI50 HIP source. The
+first run does not require a Carbide adapter and reports PARTIAL. After an
+authorized external adapter is available, rerun with
+`--rknn-adapter "$HOME/lib/libcarbide-rknn-adapter.so"` to execute the
+additional Carbide real-adapter conformance path and process NPU fd check.
+It then builds and runs the MI50 HIP source for gfx906 with exact CPU parity, LittleBit two-stage
 error threshold and process /dev/kfd + DRM render-node evidence. It saves
 logs, hashes, probe/telemetry, optional ROCm and PCIe diagnostics and a
 machine-readable report.
