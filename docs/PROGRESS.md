@@ -2894,9 +2894,13 @@ Added a combined operator-run qualification harness on PR #7:
 
 The runner requires Orange Pi 5 Plus ARM64 identity and >=12 GiB visible RAM,
 a bound RK3588 NPU driver, the official authorized Rockchip INT8xINT8->INT32
-demo, and an externally built authorized Carbide RKNPU adapter. It compiles
-and runs the existing Carbide MatMul/LittleBit conformance harness and
-samples the adapter process's open NPU device descriptors.
+demo, and optionally an externally built authorized Carbide RKNPU adapter. The
+official vendor demo itself is monitored for process-specific NPU device
+descriptors. When the adapter is supplied, the runner also compiles and runs
+the existing Carbide MatMul/LittleBit conformance harness and samples that
+process's NPU descriptors. Without an adapter, it can still complete the
+vendor-demo plus MI50 bring-up and reports PARTIAL rather than claiming
+LittleBit adapter qualification.
 
 It separately compiles an ARM64 HIP kernel for gfx906. The HIP program checks
 that the runtime identifies an MI50 with >=30 GiB VRAM, executes standalone
