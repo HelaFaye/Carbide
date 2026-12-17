@@ -17,7 +17,7 @@
 |---|---|---|---|
 | Linux kernel | Linux kernel source selected by the relevant pinned Armbian framework/kernel revision; PR-specific validation pin must be recorded | GPL-2.0-only default, with per-file exceptions | Kernel-derived patches and UAPI usage must be classified by the actual target files. |
 | Armbian build framework | PR #6 validation used `armbian/build@db15c9ea657a9723dfb62d0c862d17a33987d12a` | GPL-2.0 | Build-time input; not relicensed by Carbide. |
-| `lurenJBD/rk3588-rknn-core` | `a6bcdb120b8a21255c6520f0504a13a5d37b9045` | GPL-2.0 | PR #6 MEM_SYNC patch modifies driver code; preserve GPL provenance. |
+| `lurenJBD/rk3588-rknn-core` | `a6bcdb120b8a21255c6520f0504a13a5d37b9045`; root `LICENSE` blob `d159169d1050894d3ea3b98e1c965c4058208fe1`; `src/include/rknpu_gem.h` blob `a5a7f02dce35154bbab67a0b6651a85c9b5451c5` | GPL-2.0; header declares `SPDX-License-Identifier: GPL-2.0` | PR #6 patch modifies this exact header's validator; preserve GPL-2.0 provenance. |
 | Rockchip RKNN SDK/runtime | Exact SDK build/header/library authorization not established for PR #7 | Vendor terms; public headers include express-permission/confidentiality notices in the reviewed integration context | Keep SDK headers, libraries and binaries external until exact authorization and redistribution scope are verified. |
 
 The Linux kernel's default is GPL-2.0-only; the syscall exception is limited to qualifying UAPI headers and does not convert kernel driver patches into permissively licensed code. See the [kernel license rules](https://www.kernel.org/doc/html/latest/process/license-rules.html).
@@ -52,3 +52,23 @@ A source checkout list is not proof that every item is included in an image. Con
 ## Release readiness
 
 No complete image-rootfs SBOM, generated-license report or binary notice bundle was produced by this review. Do not treat this source register as sufficient release notices. Generate those from the exact built artifact and retain the source revision, package version, license expression, file notice and SHA-256 for each included component.
+
+
+## 2026-12-17 verification addendum — RKNPU and LittleBit source comparison
+
+### RKNPU MEM_SYNC patch (Carbide PR #6)
+
+The exact driver source pin is `lurenJBD/rk3588-rknn-core@a6bcdb120b8a21255c6520f0504a13a5d37b9045`. Its root `LICENSE` is GNU GPL version 2 (blob `d159169d1050894d3ea3b98e1c965c4058208fe1`). The patched file `src/include/rknpu_gem.h` (blob `a5a7f02dce35154bbab67a0b6651a85c9b5451c5`) contains `SPDX-License-Identifier: GPL-2.0` and identifies Rockchip copyright with a modification attribution to lurenJBD. Carbide's `patches/rknpu/0001-memsync-allow-empty-in-range.patch` changes only the empty-size rejection in that helper. Keep the patch and any extracted production-code test under the applicable GPL-2.0 provenance; do not classify them as Apache-2.0.
+
+### LittleBit source and model are separate material
+
+The official implementation source reviewed is [`SamsungLabs/LittleBit@8d119d30b64c25f8750f82cceeb7bd0044221b78`](https://github.com/SamsungLabs/LittleBit/tree/8d119d30b64c25f8750f82cceeb7bd0044221b78), whose `LICENSE` blob `c657cab45c850057a63b3605897f5195f3c4ac02` is CC BY-NC 4.0. The relevant upstream files are `quantization/modules/littlebit.py` (blob `7fd854e576475f90cf40590d7ee3b95e74a16271`) and `quantization/utils/binary_packer.py` (blob `5602b33cf45a6ff6a4e4f153b0079db85465d62`).
+
+Compared with those exact files:
+- Carbide PR #7's `scripts/research/littlebit_rknpu/littlebit_linear.py` and `extract_layer.py` use NumPy/Safetensors-oriented code and do not import the upstream LittleBit runtime.
+- The source-level exact-line screening found no shared non-empty implementation lines of 28 or more characters in the compared files. The local implementation reproduces the packed-factor layout and the scale-folded two-matrix representation, but its functions and implementation are distinct in the reviewed source.
+- This is evidence of an independent reimplementation, not proof of full copyright clearance. It does not audit all upstream history, papers, model files, checkpoint metadata or patents. Keep method/format attribution; do not label the local POC CC BY-NC solely because it implements the published representation. Original POC code remains a candidate for the proposed Apache-2.0 scope only after contributor/rightsholder clearance.
+
+The target model is a separate artifact: [`LittleBitLLM/littlebit-qwen3-8b-0.55bpw`](https://huggingface.co/LittleBitLLM/littlebit-qwen3-8b-0.55bpw) declares CC BY-NC 4.0, says it is an independent community release, and states the Qwen3 base-model license also applies. Carbide does not pin a checkpoint revision or hash and the POC does not bundle model weights. Keep that checkpoint external and non-commercial unless its exact artifact terms are separately cleared; also record the Qwen3 base model's license and the checkpoint revision/hash before extraction. The model artifact's restriction is not a blanket license for separately authored Carbide code.
+
+The POC's current README non-commercial research constraint is retained as the operating rule for work using the restricted checkpoint. It is not being interpreted as an effective license grant for the POC source itself.
