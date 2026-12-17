@@ -3477,3 +3477,42 @@ Ordered next actions:
 
 The host C++ mock and all current CI remain non-hardware evidence. PR #7 is
 still draft/unmerged; PR #6 and main are unchanged.
+
+
+## 2026-12-16 — combined Orange Pi 5 Plus + MI50 test
+
+PR #7 branch `research/littlebit-rknpu-poc` now includes the combined
+physical hardware runner:
+`scripts/research/littlebit_rknpu/run_hardware_qualification.py`.
+Its MI50 HIP source is `mi50_hip_qualification.cpp`; helper tests are in
+`test_hardware_qualification.py`.
+
+Run from the Carbide checkout on the actual Orange Pi 5 Plus after preparing
+an authorized Rockchip demo and authorized external Carbide adapter:
+
+```sh
+python3 scripts/research/littlebit_rknpu/run_hardware_qualification.py \
+  --rknn-demo-dir /userdata/rknn_matmul_api_demo_Linux \
+  --rknn-adapter "$HOME/lib/libcarbide-rknn-adapter.so" \
+  --output-dir "$HOME/carbide-hwqual-$(date -u +%Y%m%dT%H%M%SZ)"
+```
+
+The runner checks board identity, NPU driver/node, official Rockchip MatMul,
+the Carbide real-adapter conformance path and process NPU fd, then builds and
+runs the MI50 HIP source for gfx906 with exact CPU parity, LittleBit two-stage
+error threshold and process /dev/kfd + DRM render-node evidence. It saves
+logs, hashes, probe/telemetry, optional ROCm and PCIe diagnostics and a
+machine-readable report.
+
+Prerequisites and the full acceptance contract are in
+`scripts/research/littlebit_rknpu/README.md`. The test requires the exact
+Rockchip SDK use to be authorized; vendor files remain external. AMD's
+current ROCm matrix marks MI50/gfx906 unsupported in current official
+distributions, so this tests the user's custom local ARM64 gfx906 runtime
+only. No hardware result is claimed until the operator runs it.
+
+The runner is diagnostic-only if invoked on another RK3588 or without
+process-specific device descriptor evidence; those overrides cannot yield
+overall PASS. It does not alter device settings and does not test
+simultaneous accelerator contention, unified memory, full LLM inference,
+power or thermal stability.
