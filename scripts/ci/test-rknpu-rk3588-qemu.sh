@@ -57,19 +57,19 @@ path = Path(sys.argv[1])
 source = path.read_text()
 replacements = (
     (
-        "#define RK3588_UART2_BASE           0xFEB50000ULL\\n",
-        "#define RK3588_UART2_BASE           0xFEB50000ULL\\n"
-        "#define RK3588_UART9_BASE           0xFEBC0000ULL\\n",
+        "#define RK3588_UART2_BASE           0xFEB50000ULL\n",
+        "#define RK3588_UART2_BASE           0xFEB50000ULL\n"
+        "#define RK3588_UART9_BASE           0xFEBC0000ULL\n",
     ),
     (
-        "        { RK3588_UART2_BASE, 0, 333 }, /* firmware console (plat_get_uart_base) */\\n",
-        "        { RK3588_UART2_BASE, 0, 333 }, /* firmware console (plat_get_uart_base) */\\n"
-        "        { RK3588_UART9_BASE, -1, 340 }, /* Orange Pi 5 Plus UART9; no host chardev */\\n",
+        "        { RK3588_UART2_BASE, 0, 333 }, /* firmware console (plat_get_uart_base) */\n",
+        "        { RK3588_UART2_BASE, 0, 333 }, /* firmware console (plat_get_uart_base) */\n"
+        "        { RK3588_UART9_BASE, -1, 340 }, /* Orange Pi 5 Plus UART9; no host chardev */\n",
     ),
     (
-        "        Chardev *chr = serial_hd(uarts[i].serial_index);\\n",
-        "        Chardev *chr = uarts[i].serial_index >= 0\\n"
-        "                           ? serial_hd(uarts[i].serial_index) : NULL;\\n",
+        "        Chardev *chr = serial_hd(uarts[i].serial_index);\n",
+        "        Chardev *chr = uarts[i].serial_index >= 0\n"
+        "                           ? serial_hd(uarts[i].serial_index) : NULL;\n",
     ),
 )
 for old, new in replacements:
