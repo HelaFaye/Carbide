@@ -24,7 +24,6 @@ INITRD_DIR="$REPORT_DIR/rk3588-initramfs"
 INITRD="$REPORT_DIR/rk3588-rknpu-initramfs.cpio"
 SERIAL_LOG="$REPORT_DIR/rk3588-kernel-serial.log"
 QEMU_LOG="$REPORT_DIR/rk3588-kernel-qemu.log"
-QEMU_BOOT_MANIFEST="$REPORT_DIR/rk3588-qemu-manifest.json"
 
 mkdir -p "$WORK_ROOT" "$REPORT_DIR" /tmp/opencode
 
@@ -299,7 +298,6 @@ cp "$DRIVER_DIR/rknpu.ko" "$INITRD_DIR/rknpu.ko"
 
 python3 - "$QEMU_BIN" "$IMAGE" "$DTB" "$INITRD" "$REPORT_DIR" <<'PY'
 import json
-import os
 from pathlib import Path
 import socket
 import subprocess
@@ -340,59 +338,66 @@ cmd = [
 (root / "rk3588-kernel-qemu-command.json").write_text(
     json.dumps(cmd, indent=2) + "\n", encoding="utf-8"
 )
+
+def evidence_tail():
+    serial = serial_log.read_text(errors="replace") if serial_log.exists() else ""
+    stderr = host_log.read_text(errors="replace") if host_log.exists() else ""
+    return "SERIAL:\n" + serial[-12000:] + "\nQEMU STDERR:\n" + stderr[-8000:]
+
 with host_log.open("wb") as stderr:
     proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL,
                             stdout=subprocess.DEVNULL, stderr=stderr)
-    deadline = time.monotonic() + 300
-    marker = b"PASS: RK3588 Linux kernel/DTB boot, RKNPU module registration, and PCIe enumeration"
-    failure = b"FAIL:"
-    while time.monotonic() < deadline:
-        output = serial_log.read_bytes() if serial_log.exists() else b""
-        if marker in output:
-            break
-        if failure in output:
-            raise SystemExit(output.decode(errors="replace")[-12000:])
-        if proc.poll() is not None:
-            raise SystemExit(
-                f"RK3588 QEMU exited early with status {proc.returncode}:\n" +
-                output.decode(errors="replace")[-12000:]
-            )
-        time.sleep(0.5)
-    else:
-        output = serial_log.read_bytes() if serial_log.exists() else b""
-        raise SystemExit("RK3588 QEMU guest did not reach the initramfs PASS marker:\n" +
-                         output.decode(errors="replace")[-12000:])
-
-    # The guest exits init after the evidence is recorded; request host-side
-    # QEMU shutdown through HMP so the CI process does not rely on guest poweroff.
-    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
-        sock.settimeout(10)
-        for _ in range(100):
-            try:
-                sock.connect(str(monitor))
-                break
-            except (FileNotFoundError, ConnectionRefusedError):
-                time.sleep(0.05)
-        else:
-            raise SystemExit("QEMU monitor socket did not become available")
-        greeting = bytearray()
-        while b"(qemu) " not in greeting:
-            chunk = sock.recv(4096)
-            if not chunk:
-                break
-            greeting.extend(chunk)
-        sock.sendall(b"quit\n")
     try:
+        deadline = time.monotonic() + 300
+        marker = b"PASS: RK3588 Linux kernel/DTB boot, RKNPU module registration, and PCIe enumeration"
+        failure = b"FAIL:"
+        while time.monotonic() < deadline:
+            output = serial_log.read_bytes() if serial_log.exists() else b""
+            if marker in output:
+                break
+            if failure in output:
+                raise SystemExit(evidence_tail())
+            if proc.poll() is not None:
+                raise SystemExit(
+                    f"RK3588 QEMU exited early with status {proc.returncode}:\n" +
+                    evidence_tail()
+                )
+            time.sleep(0.5)
+        else:
+            raise SystemExit("RK3588 QEMU guest did not reach the initramfs PASS marker:\n" +
+                             evidence_tail())
+
+        # Stop QEMU through its monitor after all guest evidence is written.
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+            sock.settimeout(10)
+            for _ in range(100):
+                try:
+                    sock.connect(str(monitor))
+                    break
+                except (FileNotFoundError, ConnectionRefusedError):
+                    time.sleep(0.05)
+            else:
+                raise SystemExit("QEMU monitor socket did not become available:\n" +
+                                 evidence_tail())
+            greeting = bytearray()
+            while b"(qemu) " not in greeting:
+                chunk = sock.recv(4096)
+                if not chunk:
+                    raise SystemExit("QEMU monitor closed before greeting")
+                greeting.extend(chunk)
+            sock.sendall(b"quit\n")
+
         status = proc.wait(timeout=15)
-    except subprocess.TimeoutExpired:
-        proc.terminate()
-        try:
-            status = proc.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            status = proc.wait(timeout=10)
-    if status != 0:
-        raise SystemExit(f"RK3588 QEMU shutdown returned {status}")
+        if status != 0:
+            raise SystemExit(f"RK3588 QEMU shutdown returned {status}")
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=10)
 
 print("PASS: RK3588 QEMU guest reached the NPU/PCIe initramfs evidence marker")
 PY
