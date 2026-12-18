@@ -193,6 +193,9 @@ make -C "$KERNEL_DIR" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
 bash "$REPO_ROOT/scripts/ci/test-rknpu-qemu-module.sh" \
     "$KERNEL_DIR" "$DRIVER_DIR" "$REPORT_DIR"
 
+bash "$REPO_ROOT/scripts/ci/test-rknpu-rk3588-qemu.sh" \
+    "$KERNEL_DIR" "$DRIVER_DIR" "$REPORT_DIR"
+
 MODULE="$DRIVER_DIR/rknpu.ko"
 test -s "$MODULE"
 readelf -h "$MODULE" > "$REPORT_DIR/module-elf-header.txt"
@@ -206,12 +209,13 @@ PATCHER_OUTPUT_SHA256="$(sha256sum "$PATCHER_LOG" | awk '{print $1}')"
 VMLINUX_SYMVERS_SHA256="$(sha256sum "$KERNEL_DIR/vmlinux.symvers" | awk '{print $1}')"
 MODULE_SHA256="$(sha256sum "$MODULE" | awk '{print $1}')"
 QEMU_COMMAND_SHA256="$(sha256sum "$REPORT_DIR/qemu-command.txt" | awk '{print $1}')"
+RK3588_QEMU_MANIFEST_SHA256="$(sha256sum "$REPORT_DIR/rk3588-qemu-manifest.json" | awk '{print $1}')"
 MODPOST_WARNINGS="$(grep -c 'WARNING: modpost:' "$BUILD_LOG" || true)"
 
 cat > "$REPORT_DIR/build-manifest.json" <<EOF
 {
   "schema_version": 1,
-  "purpose": "External RKNPU module built against pinned Armbian current-kernel patch stack and inserted/unloaded in generic ARM64 QEMU virt; no RK3588 hardware execution",
+  "purpose": "External RKNPU module built against pinned Armbian current-kernel patch stack, inserted/unloaded in generic ARM64 QEMU virt, then exercised through the pinned RK3588 QEMU machine; no physical hardware execution",
   "armbian": {
     "repository": "https://github.com/armbian/build",
     "commit": "$actual_armbian",
@@ -262,6 +266,15 @@ cat > "$REPORT_DIR/build-manifest.json" <<EOF
     "network_devices": false,
     "implicit_default_network_disabled": true,
     "rk3588_npu_emulated": false
+  },
+  "rk3588_qemu_validation": {
+    "manifest": "rk3588-qemu-manifest.json",
+    "manifest_sha256": "$RK3588_QEMU_MANIFEST_SHA256",
+    "kernel_dtb_boot": true,
+    "npu_iommu_register_qtest": true,
+    "mi50_pci_endpoint_present": false,
+    "npu_compute_emulated": false,
+    "hip_execution": false
   }
 }
 EOF
