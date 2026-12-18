@@ -9,6 +9,8 @@ set -euo pipefail
 KERNEL_DIR="${1:?usage: test-rknpu-rk3588-qemu.sh KERNEL_DIR DRIVER_DIR REPORT_DIR}"
 DRIVER_DIR="${2:?usage: test-rknpu-rk3588-qemu.sh KERNEL_DIR DRIVER_DIR REPORT_DIR}"
 REPORT_DIR="${3:?usage: test-rknpu-rk3588-qemu.sh KERNEL_DIR DRIVER_DIR REPORT_DIR}"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+BUILD_LOG="$REPORT_DIR/build.log"
 
 RKQEMU_REPOSITORY="https://github.com/petabyt/clanker-rkqemu.git"
 RKQEMU_COMMIT="fd08bc046c7ec1871d2928fef91aa062cef8f326"
@@ -51,7 +53,8 @@ printf 'QEMU submodule commit: %s\n' "$actual_qemu"
 # set. Do not patch or modify the third-party checkout.
 make -C "$RKQEMU_DIR" qemu
 test -x "$QEMU_BIN"
-"$QEMU_BIN" -M help | grep --fixed-strings --quiet 'rk3588'
+MACHINE_LIST="$("$QEMU_BIN" -M help)"
+grep --fixed-strings --quiet 'rk3588' <<<"$MACHINE_LIST"
 
 QTEST_LOG="$REPORT_DIR/rk3588-qtest-regressions.log"
 : > "$QTEST_LOG"
