@@ -81,6 +81,15 @@ def main():
             print(f"PASS: {label} paging/stall/force-reset register protocol")
 
         print("PASS: all four RK3588 NPU IOMMU windows exercised")
+
+        # Orange Pi 5 Plus enables UART9 for onboard Bluetooth. The QEMU CI
+        # build maps it at the board's real base/IRQ using the DW-APB model.
+        uart9 = 0xFEBC0000
+        write(uart9 + 0x1C, 0x5A)  # DW UART scratch register
+        assert read(uart9 + 0x1C) == 0x5A, "UART9 scratch-register mapping"
+        write(uart9 + 0xB4, 0)    # Linux dw8250_setup_port accesses this offset
+        assert read(uart9 + 0xB4) == 0, "UART9 0xB4 register access"
+        print("PASS: Orange Pi 5 Plus UART9 MMIO mapping and dw8250 probe offset")
     finally:
         if proc.poll() is None:
             proc.terminate()
