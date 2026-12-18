@@ -6,6 +6,8 @@ on:
       - .github/workflows/rknpu-armbian-current.yml
       - scripts/ci/build-rk3588-rknpu-armbian-current.sh
       - scripts/ci/test-rknpu-qemu-module.sh
+      - scripts/ci/test-rknpu-rk3588-qemu.sh
+      - scripts/ci/test-rknpu-iommu-qtest.py
       - patches/rknpu/**
   workflow_dispatch:
 
@@ -30,13 +32,19 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
             build-essential git patch python3 python3-venv shellcheck cpio qemu-system-arm \
-            gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu libc6-dev-arm64-cross kmod
+            gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu libc6-dev-arm64-cross kmod \
+            ninja-build libglib2.0-dev libpixman-1-dev zlib1g-dev pkg-config
 
       - name: Lint the pinned-kernel build script
         run: |
           bash -n scripts/ci/build-rk3588-rknpu-armbian-current.sh
           bash -n scripts/ci/test-rknpu-qemu-module.sh
-          shellcheck --severity=warning scripts/ci/build-rk3588-rknpu-armbian-current.sh scripts/ci/test-rknpu-qemu-module.sh
+          bash -n scripts/ci/test-rknpu-rk3588-qemu.sh
+          python3 -m py_compile scripts/ci/test-rknpu-iommu-qtest.py
+          shellcheck --severity=warning \
+            scripts/ci/build-rk3588-rknpu-armbian-current.sh \
+            scripts/ci/test-rknpu-qemu-module.sh \
+            scripts/ci/test-rknpu-rk3588-qemu.sh
 
       - name: Apply pinned Armbian patch stack and build RKNPU
         run: bash scripts/ci/build-rk3588-rknpu-armbian-current.sh
