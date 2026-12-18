@@ -82,8 +82,7 @@ python3 "$REPO_ROOT/scripts/ci/test-rknpu-iommu-qtest.py" \
 # DTB. The machine model uses serial2/UART2 on ttyS2 and experimental PCIe
 # with a VirtIO PCI endpoint to exercise host enumeration. The VirtIO endpoint
 # is a bus test device, not an MI50 stand-in.
-make -C "$KERNEL_DIR" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- -j2 Image \
-    arch/arm64/boot/dts/rockchip/rk3588-orangepi-5-plus.dtb 2>&1 | tee -a "$BUILD_LOG"
+make -C "$KERNEL_DIR" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- -j2 Image dtbs 2>&1 | tee -a "$BUILD_LOG"
 test -s "$IMAGE"
 test -s "$DTB"
 
