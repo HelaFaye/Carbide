@@ -1,8 +1,15 @@
 name: RK3588 RKNPU candidate validation
 
-# Optional external driver validation. Run manually while the candidate is
-# outside the core image and its MEM_SYNC contract remains tracked in issue #4.
+# Optional external driver validation. It runs for focused candidate PRs
+# and can also be dispatched manually. The candidate remains outside the core
+# image while its MEM_SYNC contract is tracked in issue #4.
 on:
+  pull_request:
+    paths:
+      - .github/workflows/rknpu-candidate.yml
+      - patches/rknpu/**
+      - scripts/ci/test-rknpu-mem-sync.py
+      - scripts/ci/build-rk3588-rknpu-module.sh
   workflow_dispatch:
 
 permissions:
@@ -30,6 +37,14 @@ jobs:
           actual="$(git -C "$RUNNER_TEMP/rknpu-source" rev-parse HEAD)"
           test "$actual" = "$DRIVER_COMMIT"
           printf 'RKNPU driver test source: %s\n' "$actual"
+
+          patch="$GITHUB_WORKSPACE/patches/rknpu/0001-memsync-allow-empty-in-range.patch"
+          test -s "$patch"
+          git -C "$RUNNER_TEMP/rknpu-source" apply --check "$patch"
+          git -C "$RUNNER_TEMP/rknpu-source" apply "$patch"
+          git -C "$RUNNER_TEMP/rknpu-source" diff --check
+          printf 'Applied Carbide MEM_SYNC patch SHA-256: '
+          sha256sum "$patch"
       - name: Run production-helper extraction tests with host sanitizers
         env:
           DRIVER_SOURCE: ${{ runner.temp }}/rknpu-source
@@ -45,7 +60,10 @@ jobs:
             python3 "$TEST_SUITE/scripts/test-job-pc-reset-gate.py" "$DRIVER_SOURCE/src/rknpu_job.c"
             python3 "$TEST_SUITE/scripts/test-job-timeout-publication.py" "$DRIVER_SOURCE/src/rknpu_job.c"
             SANITIZE=address,undefined python3 "$TEST_SUITE/scripts/test-mmap-import-guard.py" "$DRIVER_SOURCE/src/rknpu_gem.c"
-            python3 "$TEST_SUITE/scripts/test-mem-sync-identity-empty.py" "$DRIVER_SOURCE/src/rknpu_gem.c"
+            python3 "$GITHUB_WORKSPACE/scripts/ci/test-rknpu-mem-sync.py" \
+              "$DRIVER_SOURCE/src/rknpu_gem.c" \
+              "$DRIVER_SOURCE/src/include/rknpu_gem.h" \
+              "$DRIVER_SOURCE/src/include/rknpu_ioctl.h"
           } 2>&1 | tee "$REPORT_DIR/offline-driver-tests.log"
           sha256sum "$REPORT_DIR/offline-driver-tests.log" > "$REPORT_DIR/SHA256SUMS"
       - name: Retain offline regression report

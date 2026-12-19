@@ -1,7 +1,7 @@
 # Third-party source and license inventory
 
 **Review date:** 2026-12-17  
-**Carbide baseline:** `main@3f93bb8324844a07e52ca53d98831fc3820e14c2`  
+**Carbide baseline:** `main@c487c599084f5d6ea5a1798397ac8a10a0a435d7`  
 **Purpose:** source provenance and license tracking; not a release SBOM or a complete notice bundle.
 
 ## Integrated submodules

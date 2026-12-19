@@ -2,7 +2,9 @@
 """Offline tests for read-only RK3588 NPU discovery."""
 from __future__ import annotations
 
+import contextlib
 import hashlib
+import io
 import importlib.util
 import os
 from pathlib import Path
@@ -21,6 +23,27 @@ def write(path: Path, content: bytes | str) -> None:
     if isinstance(content, str):
         content = content.encode("utf-8")
     path.write_bytes(content)
+
+
+def make_npu_platform_device(root: Path, device_name: str, driver: str | None) -> None:
+    device = root / "sys/devices/platform" / device_name
+    write(
+        device / "of_node/compatible",
+        b"rockchip,rk3588-rknn-core\x00rockchip,rk3588\x00",
+    )
+    platform_entry = root / "sys/bus/platform/devices" / device_name
+    platform_entry.parent.mkdir(parents=True, exist_ok=True)
+    platform_entry.symlink_to(
+        os.path.relpath(device, platform_entry.parent),
+        target_is_directory=True,
+    )
+    if driver:
+        driver_path = root / "sys/bus/platform/drivers" / driver
+        driver_path.mkdir(parents=True, exist_ok=True)
+        (device / "driver").symlink_to(
+            os.path.relpath(driver_path, device),
+            target_is_directory=True,
+        )
 
 
 def make_npu(root: Path, driver: str | None, class_name: str = "drm") -> Path:
@@ -167,6 +190,63 @@ class NPUProbeTests(unittest.TestCase):
             make_npu(root, None, "misc")
             result = MODULE.main(["--root", str(root), "--require-bound"])
             self.assertEqual(result, 2)
+
+    def test_all_three_rknpu_cores_have_single_vendor_driver_owner(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("fdab0000.npu", "fdac0000.npu", "fdad0000.npu"):
+                make_npu_platform_device(root, name, "rknpu")
+
+            report = MODULE.collect(root)
+            ownership = report["npu"]["driver_ownership"]
+            self.assertEqual(ownership["status"], "single-owner")
+            self.assertEqual(ownership["owners"], ["rknpu"])
+            self.assertEqual(ownership["device_count"], 3)
+            self.assertEqual(ownership["unbound_device_count"], 0)
+
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                result = MODULE.main([
+                    "--root", str(root),
+                    "--require-driver-owner", "rknpu",
+                    "--expect-device-count", "3",
+                ])
+            self.assertEqual(result, 0)
+
+    def test_mixed_rocket_rknpu_and_unbound_cores_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_npu_platform_device(root, "fdab0000.npu", "rknpu")
+            make_npu_platform_device(root, "fdac0000.npu", "rocket")
+            make_npu_platform_device(root, "fdad0000.npu", None)
+
+            report = MODULE.collect(root)
+            ownership = report["npu"]["driver_ownership"]
+            self.assertEqual(ownership["status"], "mixed")
+            self.assertEqual(ownership["owners"], ["rknpu", "rocket"])
+            self.assertEqual(ownership["unbound_device_count"], 1)
+
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                result = MODULE.main([
+                    "--root", str(root),
+                    "--require-driver-owner", "rknpu",
+                    "--expect-device-count", "3",
+                ])
+            self.assertEqual(result, 3)
+
+    def test_wrong_npu_core_count_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_npu_platform_device(root, "fdab0000.npu", "rknpu")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                result = MODULE.main([
+                    "--root", str(root),
+                    "--require-driver-owner", "rknpu",
+                    "--expect-device-count", "3",
+                ])
+            self.assertEqual(result, 4)
 
 
 

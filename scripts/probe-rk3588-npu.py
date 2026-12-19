@@ -434,6 +434,19 @@ def collect(
     npu_devices.sort(key=lambda item: item["platform_device"])
     detected = bool(npu_devices)
     bound = any(item["driver"] for item in npu_devices)
+    owner_names = sorted({item["driver"] for item in npu_devices if item["driver"]})
+    unbound_count = sum(1 for item in npu_devices if not item["driver"])
+    if not detected:
+        ownership_status = "not-detected"
+    elif not owner_names:
+        ownership_status = "unbound"
+    elif len(owner_names) > 1:
+        ownership_status = "mixed"
+    elif unbound_count:
+        ownership_status = "partially-bound"
+    else:
+        ownership_status = "single-owner"
+
     if not detected:
         status = "not-detected"
     elif bound:
@@ -454,6 +467,12 @@ def collect(
             "status": status,
             "detected": detected,
             "driver_bound": bound,
+            "driver_ownership": {
+                "status": ownership_status,
+                "owners": owner_names,
+                "unbound_device_count": unbound_count,
+                "device_count": len(npu_devices),
+            },
             "devices": npu_devices,
         },
         "userspace_runtimes": userspace_runtimes,
@@ -488,13 +507,37 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="return status 2 unless an NPU device with a bound driver is found",
     )
+    parser.add_argument(
+        "--require-driver-owner",
+        choices=("rknpu", "rocket"),
+        help="return status 3 unless every detected NPU device is bound to this driver",
+    )
+    parser.add_argument(
+        "--expect-device-count",
+        type=int,
+        help="return status 4 unless this exact number of NPU platform devices is detected",
+    )
     args = parser.parse_args(argv)
+
+    if args.expect_device_count is not None and args.expect_device_count < 1:
+        parser.error("--expect-device-count must be positive")
 
     report = collect(args.root, args.runtime_search_dir)
     json.dump(report, sys.stdout, indent=2, sort_keys=True)
     sys.stdout.write("\n")
     if args.require_bound and not report["npu"]["driver_bound"]:
         return 2
+    if args.require_driver_owner and (
+        not report["npu"]["detected"]
+        or report["npu"]["driver_ownership"]["status"] != "single-owner"
+        or report["npu"]["driver_ownership"]["owners"] != [args.require_driver_owner]
+    ):
+        return 3
+    if (
+        args.expect_device_count is not None
+        and report["npu"]["driver_ownership"]["device_count"] != args.expect_device_count
+    ):
+        return 4
     return 0
 
 
