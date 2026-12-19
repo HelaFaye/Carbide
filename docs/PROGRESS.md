@@ -3162,3 +3162,29 @@ enumeration, NPU compute/DMA, SMP/PSCI, or physical RK3588 hardware.
 Treat this as an RK3588 QEMU/kernel boot blocker, not as evidence of an
 RKNPU driver runtime defect. Keep the candidate out of production pending
 a diagnosed boot fix and a fresh exact-head run.
+
+
+## 2026-12-19 — repeat Armbian Linux 6.18.66 / RK3588 QEMU validation
+
+Armbian's pinned Linux 6.18.66 kernel build, DTBs, initramfs and external
+RKNPU module completed compilation in
+[Carbide workflow #50520419701](https://github.com/HelaFaye/Carbide/actions/runs/50520419701)
+against candidate `4f3f816cc0989832a70fbfb098100faf97701492`. The guest
+started far enough to emit early UART printk and identify the Orange Pi 5
+Plus device tree, then failed before initramfs execution with:
+
+`Internal error: synchronous external abort: 0000000096000050 [#1] SMP`
+
+The initramfs PASS marker was not reached. This repeats the earlier
+single-vCPU `paging_init()/clear_page()` panic. QEMU also identifies its
+RK3588 PCIe model as experimental with INTx, migration and reset not yet
+validated. The log does not prove whether the abort is caused by the
+emulated memory/device model, kernel handoff or some other early-boot
+interaction.
+
+This validates the source/kernel/module build path only. The boot failure
+occurs before RKNPU module insertion or PCIe enumeration and must not be
+described as a driver-runtime result. It is not evidence of physical RK3588
+failure. Keep RKNPU out of the production Carbide image until a diagnosed
+emulator/kernel fix reaches the initramfs marker and the physical board
+qualification path is complete.
