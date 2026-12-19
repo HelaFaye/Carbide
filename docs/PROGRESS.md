@@ -3137,3 +3137,28 @@ The pinned `clanker-rkqemu` direct-kernel boot path sets `rk3588_bootinfo.loader
 The smoke test is now explicitly single-vCPU: QEMU uses `-smp 1`, Linux receives `maxcpus=1 cpuidle.off=1`, and the initramfs verifies `_SC_NPROCESSORS_ONLN == 1` before testing RKNPU module registration and VirtIO PCI enumeration. This avoids asking the fork to synthesize an SMP/PSCI path it does not provide in direct-kernel mode. It does **not** validate RK3588 SMP, PSCI, CPU idle, physical NPU compute, DMA execution, or physical hardware. The production DTB and RK3588 CPU model are unchanged.
 
 The board DTB declares eight CPU nodes using `enable-method = "psci"`; the pinned emulator's own source comments state TF-A is the PSCI provider and that its PMU model handles secondary wakeup. The separate SMP/TF-A firmware path remains a follow-up qualification task; do not infer it from this single-core smoke.
+
+
+## 2026-12-19 — exact-head single-vCPU RK3588 QEMU result
+
+The single-vCPU rerun on Carbide integration candidate
+`bb5b2b20a9a40c24c014a7ccea0731c8f4bd0c30`, workflow run
+[50513748864](https://github.com/HelaFaye/Carbide/actions/runs/50513748864),
+resolved the earlier QEMU boot-ROM overlap: QEMU started the guest and
+Linux emitted early UART printk output. The Armbian Linux 6.18.66 kernel,
+Orange Pi 5 Plus DTB, initramfs, and external RKNPU module were built;
+the module reached `MODPOST` and linked as `rknpu.ko`.
+
+The new boot attempt still failed before initramfs execution. Linux panicked
+during `paging_init()` in `clear_page()`, with ESR syndrome
+`0x96000050` and a synchronous external abort. The available log does not
+establish the underlying emulator/kernel cause. The failure occurs before
+the guest can inspect its NPU platform devices, load the RKNPU module,
+or enumerate the VirtIO PCI test endpoint.
+
+Therefore this run validates the build/MODPOST path only. It does **not**
+validate kernel/userspace boot, module insertion, NPU binding, PCIe
+enumeration, NPU compute/DMA, SMP/PSCI, or physical RK3588 hardware.
+Treat this as an RK3588 QEMU/kernel boot blocker, not as evidence of an
+RKNPU driver runtime defect. Keep the candidate out of production pending
+a diagnosed boot fix and a fresh exact-head run.
