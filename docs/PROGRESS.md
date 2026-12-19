@@ -3128,3 +3128,12 @@ exactly three RK3588 NPU platform devices, all bound to `rknpu`, and at least
 JSON report records Git dirty state/diff hash, helper script hashes, HIP cache
 status and binary hash. A cache-reuse unit test was added. These are code
 changes only; exact-head CI and physical board testing remain required.
+
+
+## 2026-12-19 — RK3588 RKNPU QEMU boot ROM collision diagnosis
+
+The pinned `clanker-rkqemu` direct-kernel boot path sets `rk3588_bootinfo.loader_start = 0`, leaves `smp_loader_start` zero-initialized, and does not configure QEMU's PSCI conduit or a board-specific secondary boot handler. Generic QEMU ARM boot code therefore writes both the primary `bootloader` and default `smpboot` blobs at address zero when `-smp 8` is requested. The ROM-overlap error occurs before guest execution; the initramfs, patched kernel and RKNPU module had already been built.
+
+The smoke test is now explicitly single-vCPU: QEMU uses `-smp 1`, Linux receives `maxcpus=1 cpuidle.off=1`, and the initramfs verifies `_SC_NPROCESSORS_ONLN == 1` before testing RKNPU module registration and VirtIO PCI enumeration. This avoids asking the fork to synthesize an SMP/PSCI path it does not provide in direct-kernel mode. It does **not** validate RK3588 SMP, PSCI, CPU idle, physical NPU compute, DMA execution, or physical hardware. The production DTB and RK3588 CPU model are unchanged.
+
+The board DTB declares eight CPU nodes using `enable-method = "psci"`; the pinned emulator's own source comments state TF-A is the PSCI provider and that its PMU model handles secondary wakeup. The separate SMP/TF-A firmware path remains a follow-up qualification task; do not infer it from this single-core smoke.

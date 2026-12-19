@@ -3709,3 +3709,13 @@ ownership, a 14 GiB visible RAM floor for the 16 GB board variant, and expanded
 report provenance. A cache-reuse unit test was added. Await exact-head CI
 before calling this revision validated. The physical board, MI50 and
 authorized real adapter remain operator-run gates.
+
+
+## 2026-12-19 — RKNPU QEMU boot ROM overlap handoff
+
+- Exact candidate branch: `integration/all-open-prs-20261219`; source baseline before this fix: `9b1b177810a6885b726d82df7cf9525f50f2681d`.
+- Failure: pinned RK3588 QEMU with `-smp 8` wrote generic `bootloader` and `smpboot` ROM blobs to address zero. Root cause: `rk3588_bootinfo.loader_start = 0`, `smp_loader_start` remains zero, and no QEMU PSCI conduit/custom secondary boot hook is supplied for direct-kernel mode.
+- The guest never ran; kernel/DTB, initramfs and module artifacts were built. This is an emulator boot configuration problem, not an RKNPU MODPOST or module compilation failure.
+- Candidate fix: constrain this module/PCIe smoke to one QEMU vCPU, pass `maxcpus=1 cpuidle.off=1`, assert the guest sees exactly one online CPU, and add an explicit limitation to the generated manifest. Production image/DTB and QEMU's RK3588 model remain unchanged.
+- Exact-head workflow must rerun before claiming the revised QEMU smoke passed. This validation is not SMP, PSCI, cpuidle, physical RKNPU compute, DMA, MI50 or hardware qualification.
+- Next: run the exact candidate workflow, inspect guest serial output and manifest, then separately design a firmware-backed TF-A/PSCI secondary-core test if SMP coverage is required.

@@ -279,6 +279,16 @@ int main(void)
     if (mount("devtmpfs", "/dev", "devtmpfs", MS_NOSUID, NULL) < 0 && errno != EBUSY)
         return fail("mount devtmpfs");
 
+    long online_cpus = sysconf(_SC_NPROCESSORS_ONLN);
+    if (online_cpus != 1) {
+        dprintf(STDERR_FILENO,
+                "FAIL: expected a single online CPU in the QEMU smoke guest, got %ld\\n",
+                online_cpus);
+        return 1;
+    }
+    printf("RK3588_QEMU_ONLINE_CPUS=%ld\\n", online_cpus);
+    fflush(stdout);
+
     int npu_devices = count_npu_platform_devices();
     if (npu_devices != 3) {
         dprintf(STDERR_FILENO,
@@ -357,7 +367,7 @@ cmd = [
     qemu,
     "-M", "rk3588,pcie-experimental=on",
     "-m", "4G",
-    "-smp", "8",
+    "-smp", "1",
     "-display", "none",
     "-serial", f"file:{serial_log}",
     "-monitor", f"unix:{monitor},server,nowait",
@@ -367,7 +377,7 @@ cmd = [
     "-dtb", dtb,
     "-initrd", initrd,
     "-append",
-    "console=ttyS2,1500000n8 earlycon=uart8250,mmio32,0xfeb50000,1500000n8 rdinit=/init panic=-1 loglevel=6",
+    "console=ttyS2,1500000n8 earlycon=uart8250,mmio32,0xfeb50000,1500000n8 maxcpus=1 cpuidle.off=1 rdinit=/init panic=-1 loglevel=6",
     "-device", "virtio-gpu-pci,id=probe-gpu,bus=dw-pcie,addr=0.0",
     "-d", "guest_errors,unimp,invalid_mem",
     "-D", str(qemu_log),
@@ -386,11 +396,14 @@ with host_log.open("wb") as stderr:
                             stdout=subprocess.DEVNULL, stderr=stderr)
     try:
         deadline = time.monotonic() + 300
+        cpu_marker = b"RK3588_QEMU_ONLINE_CPUS=1"
         marker = b"PASS: RK3588 Linux kernel/DTB boot, RKNPU module registration, and PCIe enumeration"
         failure = b"FAIL:"
         while time.monotonic() < deadline:
             output = serial_log.read_bytes() if serial_log.exists() else b""
             if marker in output:
+                if cpu_marker not in output:
+                    raise SystemExit("guest passed without single-CPU evidence:\\n" + evidence_tail())
                 break
             if failure in output:
                 raise SystemExit(evidence_tail())
@@ -465,6 +478,12 @@ manifest = {
         "license_declaration": "No license declared by GitHub repository metadata; source used only for CI build/test and not redistributed."
     },
     "machine": "rk3588",
+    "cpu_topology": {
+        "qemu_vcpus": 1,
+        "linux_maxcpus": 1,
+        "cpuidle": "disabled (no TF-A/PSCI provider in direct-kernel QEMU boot)",
+        "smp_qualification": False
+    },
     "kernel": "pinned Armbian-patched Linux 6.18.66",
     "device_tree": "rk3588-orangepi-5-plus.dtb from the same pinned Linux source",
     "qemu_self_contained_regressions": [
@@ -488,7 +507,8 @@ manifest = {
     "limitations": [
         "RK3588 QEMU's NPU core MMIO aperture is a register stub; only NPU DT enumeration, module registration/probe path and modeled IOMMU register state are exercised.",
         "The modeled NPU IOMMU DMA API is not connected to an NPU compute engine.",
-        "The PCIe endpoint is VirtIO, not an AMD MI50; no MI50 VRAM, AMDGPU/KFD runtime or HIP dispatch is emulated."
+        "The PCIe endpoint is VirtIO, not an AMD MI50; no MI50 VRAM, AMDGPU/KFD runtime or HIP dispatch is emulated.",
+        "The guest is deliberately single-vCPU: the pinned RK3588 QEMU direct-kernel path has no TF-A/PSCI secondary-core provider and otherwise places its default SMP boot ROM at address 0, overlapping the primary kernel trampoline. This smoke test does not qualify SMP, PSCI, cpuidle or multicore scheduling."
     ]
 }
 (report / "rk3588-qemu-manifest.json").write_text(

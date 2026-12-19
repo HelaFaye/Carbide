@@ -1814,3 +1814,8 @@ as such. Do not promote this result to general ROCm compatibility.
 The test is read-only with respect to system configuration. It does not
 change PCIe, BAR, IOMMU, permissions, clocks, drivers or firmware. It does
 not test concurrent accelerator contention or infer unified memory.
+
+
+## RK3588 RKNPU QEMU SMP boundary
+
+The current direct-kernel RKNPU smoke uses one QEMU vCPU with Linux `maxcpus=1 cpuidle.off=1`. The pinned RK3588 emulator does not supply a QEMU PSCI conduit or a direct-kernel secondary-core boot handler; its TF-A/PMU route is a separate firmware boot path. Keep this smoke explicitly single-core until that TF-A path is independently wired and tested. Do not raise `-smp` or claim SMP/PSCI/cpuidle qualification from the module-registration test.
