@@ -2876,3 +2876,255 @@ The licensing closeout branch now makes the boundary between Carbide-owned candi
 The documentation branch head `3dbd790b9da6ea85adaaaca1adc0419f0ef02f76` passed Carbide CI run [50040006799](https://github.com/HelaFaye/Carbide/actions/runs/50040006799), including gateway tests and the ARM64 cross-build.
 
 Carbide PR #7's LittleBit README was separately clarified on head `c6e519df51a7d5f93c53b7d07d3510a58c004840`: upstream source and checkpoint CC BY-NC conditions are distinct from the local POC source, which has no operative license grant at this baseline. The PR remains draft. GitHub reported it not mergeable against current main at this check; no rebase or merge was performed. No root license or SPDX/REUSE metadata has been added.
+
+
+## 2026-12-16 — LittleBit factorized RKNPU CPU POC opened
+
+Created isolated research branch research/littlebit-rknpu-poc from Carbide
+main 9043749dd13d5e804a6d5bbeadf9f54cee7fb039, separate from RKNPU driver
+PR #6. The first implementation contains:
+
+- NumPy decoding for official LSB-first packed ±1 factors.
+- Scale-folding for the main and optional residual LittleBit paths.
+- Unfolded, folded two-matmul, and dense diagnostic CPU references.
+- A local single-layer Safetensors extractor with no Hub downloader,
+  Transformers model-code execution, or pickle loading.
+- Synthetic CPU parity tests and a dedicated lightweight GitHub Actions job.
+
+This stage does not run the actual checkpoint, create a quantized RKNN
+artifact, call an NPU runtime, or prove hardware execution. The target model
+is a non-commercial CC BY-NC 4.0 research checkpoint, described by its card as
+an early 0.5-epoch artifact. Do not bundle it into any Carbide release.
+
+Pending evidence: exact-head CI, real checkpoint extraction on an authorized
+local copy, working-set measurements, runtime/SDK licensing, INT8 operator
+mapping, and physical Orange Pi 5 Plus validation.
+
+
+## 2026-12-16 — LittleBit POC CI and RKNN MatMul review
+
+Exact LittleBit POC workflow run 49987242788 passed on head
+33a5e1d733cbac99df7734b7e4cbc8b556d2e0f2. Exact Carbide Core CI run
+49987242775 also passed, including all gateway regression tests, NPU
+discovery/probe/telemetry tests, Proxmox tests and ARM64 cross-build.
+
+Additional API review found a direct RKNN MatMul C API with RK3588 support
+and documented FP16/INT8/INT4 variants. This supports proceeding to a minimal
+C/C++ conformance harness after runtime version and licensing are verified.
+However, public issue #550 is still open and reports all-zero per-channel
+and per-group INT8 quantized outputs on RK3588 runtime 2.3.2/2.4.2a2. Do not
+depend on those modes yet. The current vendor header is explicitly marked
+confidential/proprietary; it must not be vendored or bundled without explicit
+permission. No direct MatMul runtime or board execution has occurred.
+
+
+## SDK-external RKNN MatMul conformance harness (2026-12-16)
+
+The first runtime operator gate is now represented by a Carbide-owned C ABI
+under scripts/research/littlebit_rknpu/cpp/. It loads a locally built adapter
+shared object. The repository does not include Rockchip declarations, headers
+or runtime libraries. The local bridge must only be built by an operator who
+has verified express written permission for the exact SDK material.
+
+The tested contract is signed INT8 x INT8 -> INT32, normal row-major layout,
+symmetric per-layer quantization and zero points 0. It covers standalone
+M=4/K=128/N=128 and a LittleBit-shaped two-stage path
+M=4/input=128/rank=64/output=128. Each raw INT32 accumulator is checked
+exactly against CPU dot products. The resulting quantized path is checked
+against the FP32 LittleBit reference with a 3.5% relative RMS threshold.
+
+The host CI adapter is a software mock only. It reports the HOST_MOCK flag,
+prints that it is not NPU evidence, and is rejected by the executable's
+--require-rknn guard. A real adapter must report exact runtime/target
+metadata and handle vendor context, scalar qparams, I/O buffer binding,
+synchronization and cleanup. Even real-adapter metadata is not independent
+proof of process-specific hardware execution.
+
+Upstream source was rechecked on 2026-12-16. The official airockchip/rknn-toolkit2
+v2.5.0 tag resolves to 2c723177a94fac65cbc036d722907ddbc91980cf. Its Linux
+ARM64 MatMul demo documents the RK3588 build target and INT8xINT8->INT32 mode.
+The matching Linux header path is
+rknpu2/runtime/Linux/librknn_api/include/rknn_matmul_api.h; Git blob
+7a321b32cf652582f52be51c533b7fbae7db953b. That header explicitly describes
+its contents as confidential/proprietary and prohibits use without express
+written permission. Do not copy it into Carbide or bundle the runtime.
+
+The first conformance mode uses symmetric per-layer quantization only. The
+header says A/C quantization is per-layer only and supports per-layer B
+quantization. Public issue #550 remains open, with zero comments, and reports
+broken per-channel/per-group B quantization on RK3588 runtime 2.3.2/2.4.2a2.
+The v2.5.0 release notes do not say that issue is fixed. We exclude these
+quantization modes from the first gate.
+
+No authorized bridge, runtime call or physical-board execution is included.
+The mock only validates ABI/harness logic.
+
+
+Host CI for the harness is pending at this commit. The mock adapter is
+software-only; no SDK or physical NPU evidence is inferred.
+
+
+## 2026-12-16 — SDK-external MatMul harness host gate passed
+
+Carbide PR #7 head `2b022605b7535e01f0b8354332f44d8c38c24bcc` passed the
+focused LittleBit workflow [49989437777](https://github.com/HelaFaye/Carbide/actions/runs/49989437777)
+and full Carbide Core CI [49989437807](https://github.com/HelaFaye/Carbide/actions/runs/49989437807).
+
+The focused job compiled the Python POC and C++ adapter harness with
+`g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic`, built the CPU-only
+mock shared library, and passed all seven tests: five packed-factor/
+factorization tests and two adapter conformance tests. The C++ tests check
+standalone INT8xINT8->INT32 raw accumulator equality with CPU, the
+two-stage LittleBit-shaped path against the FP32 reference under its 3.5%
+relative RMS gate, and rejection of host mock metadata by `--require-rknn`.
+
+An earlier focused attempt on commit `e05419f` failed during C++ compilation.
+Its Python subprocess wrapper had captured compiler stderr without reporting
+it, so the exact compiler diagnostic was not retained in the job log. The
+test wrapper now includes the full command/stdout/stderr in any future
+compile failure, and adjacent unbraced loops were rewritten as separate
+blocks. The subsequent exact-head compile and runtime tests passed.
+
+The full Core CI on `2b022605` passed, including Gateway/race tests, static
+analysis, systemd/source-pin/NPU probe/telemetry and Proxmox source-plan
+coverage, image/launcher checks and ARM64 cross-build.
+
+This evidence validates the Carbide adapter ABI, CPU mock, and deterministic
+numerical fixtures only. No Rockchip SDK was linked, no runtime call was
+made, no device node or NPU driver was accessed, and no Orange Pi hardware
+was tested. The next gate remains an authorized local SDK/runtime, official
+v2.5.0 Linux ARM64 demo, local vendor bridge and independent physical NPU-use
+evidence.
+
+
+## 2026-12-16 — PR #7 exact-head validation and hardware runbook
+
+Carbide PR #7 remains open and draft on branch
+`research/littlebit-rknpu-poc`, head
+`c62f73a2d79b2fd085ca06e6ff64ac6f989e1b1f`, based on main
+`9043749dd13d5e804a6d5bbeadf9f54cee7fb039`.
+
+Exact-head GitHub Actions:
+- Focused LittleBit RKNPU operator POC
+  [49989716433](https://github.com/HelaFaye/Carbide/actions/runs/49989716433):
+  completed successfully.
+- Carbide Core CI
+  [49989716429](https://github.com/HelaFaye/Carbide/actions/runs/49989716429):
+  completed successfully.
+
+The branch remains separate from driver/MEM_SYNC PR #6. No main-branch,
+MI50 or OmniCortex pin change was made by this POC. The 7 focused tests
+exercise packed-factor CPU references, C++ host-adapter conformance and
+mock rejection; the Core workflow includes the existing ARM64 cross-build.
+These are host/CI results only.
+
+The LittleBit README now records the exact official v2.5.0 Linux MatMul demo
+build and Orange Pi 5 Plus INT8xINT8->INT32 smoke commands, plus the minimum
+runtime/driver/hash/log evidence to retain. SDK material remains external.
+The official MatMul header's confidentiality notice and SDK agreement remain
+a hard authorization gate. A successful vendor demo would still not qualify
+the Carbide adapter or prove process-specific NPU placement.
+
+No SDK-backed test, physical Orange Pi run, LittleBit checkpoint extraction,
+NPU correctness/performance, power or thermal result is claimed.
+
+
+## 2026-12-16 — physical dual-accelerator qualification test authored
+
+Added a combined operator-run qualification harness on PR #7:
+- `scripts/research/littlebit_rknpu/run_hardware_qualification.py`
+- `scripts/research/littlebit_rknpu/mi50_hip_qualification.cpp`
+- `scripts/research/littlebit_rknpu/test_hardware_qualification.py`
+
+The runner requires Orange Pi 5 Plus ARM64 identity and >=12 GiB visible RAM,
+a bound RK3588 NPU driver, the official authorized Rockchip INT8xINT8->INT32
+demo, and optionally an externally built authorized Carbide RKNPU adapter. The
+official vendor demo itself is monitored for process-specific NPU device
+descriptors. When the adapter is supplied, the runner also compiles and runs
+the existing Carbide MatMul/LittleBit conformance harness and samples that
+process's NPU descriptors. Without an adapter, it can still complete the
+vendor-demo plus MI50 bring-up and reports PARTIAL rather than claiming
+LittleBit adapter qualification.
+
+It separately compiles an ARM64 HIP kernel for gfx906. The HIP program checks
+that the runtime identifies an MI50 with >=28 GiB VRAM, executes standalone
+INT8 MatMul and both LittleBit-shaped MatMuls on the GPU, and compares raw
+INT32 accumulators exactly against CPU references. It also checks the
+dequantized two-stage output against the FP32 reference at <=3.5% relative
+RMS. The runner requires the HIP process to open /dev/kfd and a DRM render
+node. No rocBLAS dependency is introduced.
+
+The runner records board/kernel inventory, NPU probe and telemetry, runtime
+and binary hashes, command/compiler logs, optional rocminfo/rocm-smi/lspci
+output, and a JSON qualification report. It does not change device settings,
+driver state, permissions, firmware, or boot configuration. It does not
+claim simultaneous accelerator operation, unified memory, full model
+performance, or thermal qualification.
+
+Important compatibility caveat checked against AMD's current ROCm system
+requirements: MI50/gfx906 is listed unsupported by current official ROCm
+distributions. The custom gfx906 ARM64 build remains experimental. The
+physical HIP test can establish only that the exact installed local stack
+executes this kernel correctly on this card.
+
+No physical hardware has been run from this environment. The test is
+authored, not hardware-qualified; its CI/helper tests are pending.
+
+
+## 2026-12-16 — dual-accelerator test host CI validation
+
+The combined Orange Pi 5 Plus + MI50 qualification runner is implemented on
+PR #7. Its source/test implementation head was
+`0a021e388769ab0a91d915105ccf669a82fe57d4`.
+
+Exact-head CI:
+- LittleBit RKNPU operator POC
+  [49998108003](https://github.com/HelaFaye/Carbide/actions/runs/49998108003):
+  passed. All 9 tests passed: five packed-factor tests, two C++ adapter/mock
+  tests, and two hardware-runner helper tests. Python compilation and
+  extractor CLI checks passed.
+- Carbide Core CI
+  [49998107934](https://github.com/HelaFaye/Carbide/actions/runs/49998107934):
+  passed, including the ARM64 Linux cross-build.
+
+These are host CI results. CI does not compile the HIP source with an
+ARM64 gfx906 ROCm toolchain and does not execute the runner on hardware.
+The MI50 HIP source, Rockchip demo, and real-adapter process remain
+operator-run physical gates. No physical board result is claimed.
+
+The first hardware run can omit `--rknn-adapter`; if the vendor demo and
+MI50 HIP checks pass it reports `PARTIAL`, explicitly leaving the Carbide
+LittleBit adapter unqualified. Full `PASS` requires an authorized external
+adapter and process-specific NPU descriptor evidence.
+
+
+## 2026-12-16 — six-character hardware test command
+
+Added `cbtest` and `install-cbtest.sh` under
+`scripts/research/littlebit_rknpu/`. One-time setup on the Orange Pi:
+
+```sh
+bash scripts/research/littlebit_rknpu/install-cbtest.sh /path/to/rknn_matmul_api_demo_Linux
+```
+
+Thereafter invoke `cbtest` (6 characters) from any terminal/current
+directory. The installer records the demo path in the user's config,
+installs the command under `~/.local/bin`, and reports if PATH setup is
+needed. The launcher accepts normal runner flags, including
+`--rknn-adapter`. It does not rebuild Carbide or the vendor demo; it
+compiles only the small HIP qualification kernel and, optionally, the
+adapter harness. GitHub Actions syntax-checks both shell scripts.
+
+
+## 2026-12-16 — hardware test repeat-run and gate hardening
+
+PR #7 follow-up: the MI50 HIP executable now uses an external content-addressed
+cache keyed by compiler identity/version, flags and source SHA-256. Matching
+binaries are reused; changed inputs rebuild. The NPU telemetry default is
+reduced from 90 to 10 seconds and is awaited only after accelerator work, so
+it no longer serializes MI50 compilation/execution. The runner requires
+exactly three RK3588 NPU platform devices, all bound to `rknpu`, and at least
+14 GiB visible system RAM for the requested 16 GB board configuration. The
+JSON report records Git dirty state/diff hash, helper script hashes, HIP cache
+status and binary hash. A cache-reuse unit test was added. These are code
+changes only; exact-head CI and physical board testing remain required.

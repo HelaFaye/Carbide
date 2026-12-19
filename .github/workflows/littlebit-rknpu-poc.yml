@@ -1,0 +1,52 @@
+name: LittleBit RKNPU operator POC
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/littlebit-rknpu-poc.yml
+      - scripts/research/littlebit_rknpu/**
+      - docs/NPU-REVIEW.md
+      - docs/PLAN.md
+      - docs/PROGRESS.md
+      - docs/HANDOFF.md
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: littlebit-rknpu-poc-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cpu-operator:
+    name: LittleBit packed-factor CPU parity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install reference math dependency
+        run: python -m pip install --disable-pip-version-check 'numpy>=1.26,<3'
+      - name: Compile POC Python tools
+        run: |
+          python -m py_compile \
+            scripts/research/littlebit_rknpu/littlebit_linear.py \
+            scripts/research/littlebit_rknpu/extract_layer.py \
+            scripts/research/littlebit_rknpu/test_littlebit_linear.py \
+            scripts/research/littlebit_rknpu/test_matmul_adapter.py \
+            scripts/research/littlebit_rknpu/run_hardware_qualification.py \
+            scripts/research/littlebit_rknpu/test_hardware_qualification.py \
+            scripts/research/littlebit_rknpu/test_cbtest_installer.py
+      - name: Test packed binary decode and factorized arithmetic
+        run: |
+          python -m unittest discover \
+            -s scripts/research/littlebit_rknpu \
+            -p 'test_*.py' -v
+      - name: Check extractor and hardware command surfaces
+        run: |
+          python scripts/research/littlebit_rknpu/extract_layer.py --help
+          bash -n scripts/research/littlebit_rknpu/cbtest
+          bash -n scripts/research/littlebit_rknpu/install-cbtest.sh

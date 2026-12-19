@@ -216,8 +216,3 @@ management guest on the same PVE machine or from another machine. It inventories
 PVE version, nodes, QEMU/LXC guests and storage over verified HTTPS using a
 dedicated protected API token. It cannot mutate guests or execute commands.
 See docs/PROXMOX-CONTROL-PLANE.md.
-
-
-## Licensing and source provenance
-
-Carbide's Apache-2.0 recommendation is limited to cleared Carbide-owned integration code; it does not cover the independent MI50 and OmniCortex submodules, kernel-derived patches, firmware, models or other upstream components. See [docs/LICENSING.md](docs/LICENSING.md) and [docs/THIRD_PARTY_INVENTORY.md](docs/THIRD_PARTY_INVENTORY.md). No root license has been adopted yet.

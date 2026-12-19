@@ -1661,3 +1661,156 @@ passed. The MI50 gitlink remains unchanged. No hardware qualification is implied
 - Source pins, candidate GPL RKNPU patch, LittleBit research branch, Rockchip SDK boundary, and optional Proxmox source build are recorded in `docs/LICENSING.md` and `docs/THIRD_PARTY_INVENTORY.md`.
 - Before adding SPDX/REUSE metadata or a root `LICENSE`, clear author/contributor rights and validate every affected source path.
 - Before image release, produce an artifact-derived SBOM and notices for firmware, OS packages, ROCm, engine, dependencies, model assets and optional Proxmox packages.
+
+
+## LittleBit factorized RKNPU proof of concept
+
+**Current phase: CPU reference and safe one-layer extraction.** Work is isolated
+on research/littlebit-rknpu-poc from main
+9043749dd13d5e804a6d5bbeadf9f54cee7fb039; do not mix it into the RKNPU
+driver/MEM_SYNC PR.
+
+1. Implement and test official LittleBit packed-binary decoding and exact
+   factor-scale folding with synthetic fixtures.
+2. Extract one selected linear layer from a locally supplied Safetensors
+   checkpoint without Hub download, model-code execution, or pickle loading.
+3. Measure expanded factor and export sizes on the real checkpoint; compare
+   folded output with the unfolded CPU reference.
+4. Review approved RKNPU2/RKNN runtime and SDK provenance/licensing. Identify
+   supported INT8 matmul shapes, quantization, intermediate activation scaling
+   and memory/workspace constraints.
+5. Only after those gates, implement a minimal NPU operator adapter and test on
+   physical Orange Pi 5 Plus with numerical parity and process-specific NPU
+   telemetry. Model-level decode/prefill and thermal tests are separate gates.
+
+Do not include the checkpoint or its generated arrays in Carbide images or
+release artifacts. The target model/code is CC BY-NC 4.0 and is research-only.
+The first checkpoint is explicitly early 0.5-epoch training, so this work
+measures backend feasibility rather than model quality.
+
+
+## RKNN direct-MatMul feasibility gate
+
+The LittleBit CPU operator parity gate passes. A direct RKNN MatMul C API is
+documented for RK3588, with FP16/INT8/INT4 datatype combinations and an
+AArch64 Linux SDK demo. This is a better research path than assuming the
+standard RKLLM converter accepts LittleBit's custom packed checkpoint.
+
+Do not assume B per-channel/per-group quantization works: public RKNN issue
+#550 documents all-zero outputs on RK3588 runtime 2.3.2/2.4.2a2 and remains
+open; v2.5.0 notes do not explicitly state a fix. Start with a minimal C/C++
+conformance test using conservative per-layer settings and exact CPU parity.
+Keep learned LittleBit scale vectors as explicit CPU operations until runtime
+scale behavior is established.
+
+The current airockchip MatMul header contains a Rockchip confidential/
+proprietary notice, while the previous rockchip-linux mirror is archived and
+unmaintained. Do not vendor the header/runtime or package the SDK until rights
+for the exact current revision are confirmed. The next POC commit should add
+only a test harness against a user-supplied SDK path, not vendor SDK assets.
+
+Reference URLs:
+- https://github.com/airockchip/rknn-toolkit2/blob/master/rknpu2/runtime/Android/librknn_api/include/rknn_matmul_api.h
+- https://github.com/airockchip/rknn-toolkit2/issues/550
+- https://github.com/airockchip/rknn-toolkit2/releases
+
+
+## First RKNN MatMul conformance gate
+
+The first direct-MatMul gate is encoded in the C++ harness under
+scripts/research/littlebit_rknpu/cpp/. It uses a Carbide-owned ABI to load an
+operator-built local adapter; no Rockchip headers or SDK binaries are vendored.
+
+Test mode: INT8xINT8->INT32, normal row-major layout, symmetric per-layer
+quantization, zero points 0. Shapes are M=4/K=128/N=128 and the LittleBit
+two-stage M=4/input=128/rank=64/output=128. The harness compares both raw
+accumulator matrices exactly with CPU references and requires at most 3.5%
+relative RMS output error against the FP32 factorized LittleBit reference.
+
+CI builds and tests a software-only mock and asserts that --require-rknn
+rejects it. This validates the harness only. After express written SDK use
+permission is verified, the hardware sequence is: build/run the official
+v2.5.0 AArch64 Linux MatMul demo on RK3588, build the external adapter, run
+the conformance harness, then collect independent process-specific NPU
+execution evidence. Avoid per-channel/per-group quantization until issue
+#550 is retested on the selected runtime.
+
+
+## MatMul harness host CI passed; hardware runtime gate remains
+
+The first Carbide-owned adapter/harness is implemented and passed exact-head
+host CI. It tests INT8xINT8->INT32 per-layer symmetric quantization, raw
+accumulator parity, and a deterministic LittleBit two-stage path. The mock
+adapter is not NPU evidence and `--require-rknn` rejects it.
+
+The next acceptance step is no longer more host-side harness scaffolding:
+verify written permission and exact local SDK/runtime provenance, run the
+official v2.5.0 RK3588 AArch64 Linux MatMul demo on the Orange Pi 5 Plus,
+then build a local authorized adapter and perform physical-device parity.
+Keep the POC out of the production image/runtime until those gates pass.
+
+
+## Physical RK3588 MatMul smoke-test procedure
+
+The SDK-independent C++ harness is implemented and its exact-head host tests
+passed. Do not add more host scaffolding as a substitute for the first device
+test. The next gate is the official Rockchip v2.5.0 AArch64 Linux MatMul demo
+on the physical Orange Pi 5 Plus, following the operator procedure in
+`scripts/research/littlebit_rknpu/README.md`.
+
+Order:
+1. Verify the SDK agreement and obtain the required written authorization for
+   the exact MatMul header/API/runtime use. Keep the SDK checkout and build
+   outputs outside Carbide.
+2. Build the official demo for `rk3588` / `aarch64` using the documented
+   `build-linux.sh -t rk3588 -a aarch64 -b Release` command.
+3. Run the documented INT8xINT8->INT32 static smoke shape M=4/K=64/N=32 on
+   the Orange Pi 5 Plus and retain its output, exit status, binary/runtime
+   hashes, board/kernel and bound-driver/runtime versions.
+4. Only after that succeeds, build an operator-maintained local adapter for
+   the Carbide ABI, then run the existing harness with `--require-rknn`.
+5. Require exact raw INT32 parity, the existing FP32-relative two-stage
+   LittleBit threshold, and separate process-specific NPU execution evidence.
+6. Extract one selected layer from an authorized local checkpoint only after
+   the adapter gate passes; measure expanded memory and numerical parity.
+7. Treat model-level prefill/decode, memory, power and thermal characterization
+   as later independent gates.
+
+Issue #550 still blocks relying on per-channel/per-group INT8 quantization.
+Stay with symmetric per-layer quantization for this first experiment. No
+physical-board test or vendor runtime call has yet been performed.
+
+
+## Physical dual-accelerator qualification — Orange Pi 5 Plus + MI50
+
+A single operator-run hardware test is now provided at
+`scripts/research/littlebit_rknpu/run_hardware_qualification.py`, with the
+gfx906 HIP kernel in `mi50_hip_qualification.cpp`. It is intentionally not
+a routine CI test. It requires the official authorized Rockchip MatMul demo
+and a working ARM64 HIP toolchain/runtime that can target gfx906. An
+authorized external Carbide RKNPU adapter is optional for the first bring-up
+and required only for the full LittleBit operator gate.
+
+Acceptance is conjunctive:
+1. Exact Orange Pi 5 Plus / ARM64 identity and >=12 GiB RAM.
+2. Bound RK3588 NPU driver and inventory-associated character node.
+3. Official Rockchip INT8xINT8->INT32 demo passes at M=4/K=64/N=32.
+4. Official demo process opens the inventoried NPU character node.
+5. If an authorized adapter is supplied, it passes raw INT32 parity and
+   LittleBit two-stage <=3.5% relative RMS; the adapter process must open the
+   inventoried NPU character node. Without it, report bring-up PARTIAL.
+6. HIP compiles for gfx906, runtime identifies MI50 with >=28 GiB visible
+   VRAM, standalone and LittleBit-shaped kernels pass exact INT32 CPU parity
+   and <=3.5% FP32-relative RMS, and its process opens /dev/kfd plus a DRM
+   render node.
+7. Full logs, hashes, inventory and telemetry are retained.
+
+The MI50 path is deliberately a direct HIP kernel test, not rocBLAS or a
+full inference-engine test. AMD's current ROCm compatibility matrix marks
+MI50/gfx906 unsupported in current official distributions; the project's
+custom gfx906 ARM64 runtime is an experimental target and must be reported
+as such. Do not promote this result to general ROCm compatibility.
+
+The test is read-only with respect to system configuration. It does not
+change PCIe, BAR, IOMMU, permissions, clocks, drivers or firmware. It does
+not test concurrent accelerator contention or infer unified memory.
