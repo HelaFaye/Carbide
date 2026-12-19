@@ -1,12 +1,20 @@
 # Integration plan
 
-Updated: 2026-12-13
+Updated: 2026-12-16
 
 ## Golden integration branch — 2026-12-13
 
 Carbide `main` is the sole integration destination, and the aggregate platform-image, diagnostics, service, launcher and Proxmox integration stack was merged in PR #3 at `6bb4408451ce7e2dd9e94fc317c5160000b04361`. The exact PR-head core workflow passed. Retain the MI50 source pin `6810a56500001575faf5e8deee8e5e76aedd1774`. OmniCortex pin update to `adf932704803756dd7126d66b8dcafc95187be29` merged in Carbide PR #5 at `da52af1f6e1e1ef0b9be9d84c9884d73de3bc843`. The 88-commit upstream range passed OmniCortex's full exact-main workflow, and Carbide's PR-head and post-merge integration workflows passed.
 
-The external RKNPU MEM_SYNC sanitizer remains a separate known failure: cases 14–16 return `-EINVAL` (`ret=-22`) for the unresolved empty-range contract. Its validation is now manual-only and issue #4 remains open. The core Carbide workflow passed after this isolation. Image assembly, Orange Pi boot, and physical MI50/KFD/HIP qualification remain outstanding.
+The RKNPU candidate remains separate from the MI50 core image. Carbide has
+added a local patch candidate for the pinned driver's zero-length MEM_SYNC
+regression: valid empty ranges are no-ops only when flags are valid and
+`offset <= object_size`; nonempty over-range requests remain `-EINVAL`.
+The patch is applied only in the focused candidate workflow and module build,
+not to the third-party repository or the production image. Exact-head
+sanitizer/MODPOST CI is the next validation gate; the candidate remains
+unapproved and hardware-unqualified. Image assembly, Orange Pi boot, and
+physical MI50/KFD/HIP qualification remain outstanding.
 
 This plan is the single ordering for the Carbide monorepo. Detailed source-
 component plans remain in their submodules and are not copied here.
@@ -107,6 +115,24 @@ telemetry, output correctness and measured performance. Report full
 acceleration, partial offload and CPU fallback distinctly. Never silently
 convert model formats or quantization. Discover actual device nodes on the
 target; do not assume an RKNPU node name from documentation alone.
+
+### RKNPU driver ownership gate
+
+The Orange Pi 5 Plus RK3588 device tree exposes three NPU core nodes with
+`rockchip,rk3588-rknn-core`. The external vendor RKNPU candidate and mainline
+Rocket both match this compatible, while the pinned Armbian current config
+builds Rocket as a module. A target image choosing one stack must ensure the
+other does not bind the same nodes. Before runtime qualification, require
+one exclusive owner across all three cores with:
+
+```bash
+python3 scripts/probe-rk3588-npu.py \
+  --require-driver-owner rknpu --expect-device-count 3
+```
+
+This is a read-only post-boot binding assertion. It does not load modules or
+change the system. Image configuration must separately disable/blacklist
+the competing driver and then verify the actual driver symlinks.
 
 ## Phase 0 — establish the integration repository
 
@@ -978,18 +1004,45 @@ MODPOST without warning suppression. This strengthens symbol validation,
 but it remains upstream v6.18 rather than the exact Armbian patched kernel.
 
 
-#### RKNPU MODPOST and exact-kernel source follow-up
+#### RKNPU MODPOST and exact Orange Pi 5 Plus current-kernel validation
 
 After `make vmlinux`, Linux emits `vmlinux.symvers`, not the external
-module build's `Module.symvers` filename. Use the built-in export table for
-external module MODPOST, but keep its scope explicit: exports from loadable
-in-tree modules are excluded. The next image-compatibility gate is Armbian's
-immutable Linux 6.18.66 commit
-`2c7bb1d0212c23234a9f85123eb7a36eecc76776` plus the pinned framework's 114
-active `rockchip-6.18/series.conf` patches and two root patch files. Do not
-describe a plain upstream v6.18 tag build as the exact Armbian-patched kernel.
+module build's `Module.symvers` filename. The current module workflow uses
+the built-in export table for external-module MODPOST; its symbol scope
+excludes exports from loadable in-tree modules.
+
+**Correction to the earlier patch-source note:** Orange Pi 5 Plus
+`current` selects `LINUXFAMILY=rockchip64` and
+`KERNEL_MAJOR_MINOR=6.18` from the pinned Armbian framework. Its actual
+kernel patch directory is `archive/rockchip64-6.18`, which at framework
+commit `db15c9ea657a9723dfb62d0c862d17a33987d12a` contains 217 regular
+`.patch` files plus bare `dt/` and `overlay/` inputs and no
+`series.conf`. The previously cited 114-entry `rockchip-6.18` series is
+a different patch directory and is not the Orange Pi 5 Plus current stack.
+
+The exact-stack CI gate uses stable Linux
+`gregkh/linux@2c7bb1d0212c23234a9f85123eb7a36eecc76776` (6.18.66) as an
+explicit immutable test baseline and Armbian's own pinned
+`lib/tools/patching.py` to apply `archive/rockchip64-6.18`. Armbian's
+`linux-6.18.y` branch is rolling and had advanced to 6.18.68 by
+2026-12-14; 6.18.66 is the reproducible validation pin, not an assertion
+about a fresh floating-branch build. The new exact-stack workflow is pending.
 
 
+#### Generic ARM64 QEMU module insertion/removal smoke test
+
+The exact Armbian current-kernel candidate workflow builds the pinned Linux 6.18
+kernel/vmlinux and external GPL RKNPU module with strict MODPOST, then boots
+the kernel under generic QEMU `virt` with an initramfs that inserts and removes
+the module. This validates module init/exit and ABI linkage only; it does not
+emulate RK3588 NPU hardware or test physical IOMMU/DMA/runtime behavior.
+
+The initramfs uses a serial console and no networking. The QEMU invocation
+must pass `-nic none` to suppress QEMU's implicit default user-mode network
+device; otherwise a runner without `efi-virtio.rom` fails before guest boot.
+The updated exact-head run must confirm both insertion and unload PASS lines
+before this smoke gate is marked complete. See
+[QEMU network options](https://www.qemu.org/docs/master/system/qemu-manpage.html#network-options).
 
 #### NPU physical-test policy
 
@@ -1599,7 +1652,6 @@ Carbide PR-head CI
 and post-merge CI
 [49114979828](https://github.com/HelaFaye/Carbide/actions/runs/49114979828)
 passed. The MI50 gitlink remains unchanged. No hardware qualification is implied.
-
 
 ## Phase 7 — licensing and source-provenance clearance
 

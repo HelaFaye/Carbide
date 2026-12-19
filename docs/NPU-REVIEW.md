@@ -1,6 +1,6 @@
 # RK3588 NPU backend and driver review
 
-Updated: 2026-12-05
+Updated: 2026-12-16
 
 ## Status
 
@@ -16,6 +16,86 @@ CPU processes, workbench services, graphics/display and host-side MI50
 allocations compete for SoC DRAM. Reserved memory and runtime workspaces
 reduce what is actually available for model weights.
 
+## MEM_SYNC empty-range regression — Carbide candidate fix (2026-12-16)
+
+The zero-length regression is understood at the pinned source revision
+`lurenJBD/rk3588-rknn-core@a6bcdb120b8a21255c6520f0504a13a5d37b9045`.
+
+- Upstream PR #8 documents the intended contract: valid empty ranges succeed
+  as no-ops, including `offset == object_size`; they perform no DMA or
+  exporter operation.
+- Upstream PR #12 removed the compatibility fallback that also normalized
+  zero-length ranges while restoring strict rejection of oversized requests.
+  The inline `rknpu_gem_sync_is_valid()` helper still rejects `size == 0`,
+  making the ioctl's existing validated-empty-range early return unreachable.
+- The old stress test labels the object-end/zero-length case informational
+  (`must = -1`); it does not assert that this case must fail.
+
+Carbide now carries a narrowly scoped local patch candidate at
+`patches/rknpu/0001-memsync-allow-empty-in-range.patch`. It removes only the
+`!size` rejection from the helper. The existing overflow-safe expression
+`offset <= object_size && size <= object_size - offset` then accepts empty
+ranges at either boundary, rejects offsets beyond the object, and continues
+to reject every nonempty over-range request. No oversized-range clamping is
+restored, and the third-party driver repository is not modified.
+
+The candidate CI harness,
+`scripts/ci/test-rknpu-mem-sync.py`, extracts the actual production ioctl
+body, the actual inline validator from `rknpu_gem.h`, and the sync/memory
+enums from the pinned UAPI header. It does not maintain a duplicate validator.
+It exercises the 19 original ioctl control-flow cases, one added strict-overrange ioctl
+case, and eight direct validator boundary cases under ASan/UBSan. The manual/focused-PR candidate
+workflow applies the same patch before both sanitizer testing and the
+separate Linux 6.18 AArch64 module/MODPOST build, and records the patch hash
+in the module manifest.
+
+This is a Carbide integration patch candidate, not an upstream-accepted fix.
+CI and hardware results must be recorded separately; it does not qualify a
+loaded module or physical NPU execution.
+
+## Armbian Orange Pi 5 Plus current-kernel build target — 2026-12-17
+
+The correct mainline `current` patch directory for the Orange Pi 5 Plus is
+`patch/kernel/archive/rockchip64-6.18`, not
+`patch/kernel/archive/rockchip-6.18`.
+
+This was re-derived from Armbian build framework commit
+`db15c9ea657a9723dfb62d0c862d17a33987d12a`:
+
+- `config/boards/orangepi5-plus.conf` selects
+  `BOARDFAMILY=rockchip-rk3588` and advertises the current target.
+- `config/sources/families/rockchip-rk3588.conf` uses
+  `rockchip64_common.inc`.
+- For `BRANCH=current`, that include selects
+  `LINUXFAMILY=rockchip64`, `KERNEL_MAJOR_MINOR=6.18`, and the default
+  kernel patch path therefore resolves to `archive/rockchip64-6.18`.
+- At that immutable framework ref, the directory contains 217 non-empty
+  root-level `.patch` files, no `series.conf`, and separate `dt/` and
+  `overlay/` directories. Armbian's `patching.py` applies regular patches
+  sorted by filename, then performs the declared DTS/overlay copying and
+  device-tree Makefile auto-patching.
+
+An earlier handoff cited the distinct `rockchip-6.18/series.conf` stack
+(114 active entries). That is not the path selected by Orange Pi 5 Plus
+`current`; do not use its entry count or patch list as evidence for this
+board.
+
+The reproducible kernel input selected for the exact-stack validation is
+`gregkh/linux@2c7bb1d0212c23234a9f85123eb7a36eecc76776`, Linux 6.18.66
+(committed 2026-11-30). The framework's normal `linux-6.18.y` selection is
+a moving stable branch; it had advanced to 6.18.68 by 2026-12-14. Therefore
+6.18.66 is an explicit, immutable validation baseline, not a claim that a
+fresh Armbian build today would automatically resolve to the same kernel
+commit. Record the resolved kernel commit in every image manifest.
+
+Carbide now has a separate CI workflow,
+`.github/workflows/rknpu-armbian-current.yml`, which invokes the pinned
+Armbian `lib/tools/patching.py` against that framework and kernel commit,
+then builds the patched RKNPU module with strict MODPOST. It records the
+framework, patch-set, patcher-log, config, kernel, driver and module hashes.
+The workflow is pending exact-head validation; no patched-kernel pass is
+claimed yet. It still does not load the module or execute an NPU workload.
+
 ## Driver stacks are not interchangeable
 
 ### Mainline Rocket
@@ -26,6 +106,31 @@ driver does not establish compatibility with Rockchip librknnrt or librkllmrt,
 or with a backend written for the vendor RKNPU2 interface.
 
 Reference: https://docs.kernel.org/next/accel/rocket/index.html
+
+#### Exclusive driver ownership on the Orange Pi 5 Plus current DT
+
+The pinned Linux 6.18.66 source
+`gregkh/linux@2c7bb1d0212c23234a9f85123eb7a36eecc76776` already has the
+OPI5 Plus board DTS include the common Orange Pi 5 DTSI, and that DTSI
+enables `rknn_core_0`, `rknn_core_1`, `rknn_core_2` plus their three
+MMU nodes. The common RK3588 DTSI declares all three cores with
+`compatible = "rockchip,rk3588-rknn-core"` and connects each to its
+corresponding IOMMU.
+
+Both the external candidate's `rknpu_drv.c` and mainline's
+`drivers/accel/rocket/rocket_drv.c` match that same compatible. The pinned
+Armbian `linux-rockchip64-current.config` also builds
+`CONFIG_DRM_ACCEL_ROCKET=m`. Consequently, both driver modules can be
+present in the filesystem, but they must not compete to bind the same
+platform devices. The board image must select exactly one NPU driver owner:
+for the vendor RKNPU2/RKNN path, disable or blacklist Rocket and verify the
+actual `/sys/bus/platform/devices/*/driver` symlinks after boot. A successful
+external-module build does not resolve this binding policy.
+
+The exact-stack CI job currently checks source/build compatibility only; it
+does not yet build a final boot image or prove which driver binds on hardware.
+The single-owner decision must be reflected in the eventual Armbian kernel
+configuration and module blacklist policy before NPU userspace integration.
 
 ### Rockchip RKNPU / RKNN / RKLLM
 
@@ -153,16 +258,31 @@ the result to the latest inspected head or to Carbide.
 
 ## Carbide discovery helper
 
-Run on the board:
+Run the board inventory without imposing an owner policy:
 
     python3 scripts/probe-rk3588-npu.py
 
-The optional --require-bound switch returns status 2 unless an NPU device
-with a bound driver is found. The helper reports board model/DT compatibles, kernel release, MemTotal, NPU
-platform device, bound driver/module, associated accel/DRM/misc interfaces,
+For the Orange Pi 5 Plus RK3588's three NPU cores, the stricter vendor-RKNPU
+preflight is:
+
+    python3 scripts/probe-rk3588-npu.py \
+      --require-driver-owner rknpu --expect-device-count 3
+
+Use `--require-driver-owner rocket` only when intentionally testing the
+mainline Rocket path. The helper reports per-device bound driver/module,
+summarizes the owner set, and labels the NPU as `single-owner`, `mixed`,
+`partially-bound`, `unbound` or `not-detected`. Exit status 2 from
+`--require-bound` means no device is bound; status 3 means the expected
+single driver does not own every detected NPU device; status 4 means the
+detected NPU platform-device count differs from the requested count.
+The original `--require-bound` remains useful for general inventory.
+
+The helper reports board model/DT compatibles, kernel release, MemTotal, NPU
+platform devices, bound drivers/modules, associated accel/DRM/misc interfaces,
 and matching device-node metadata. It also fingerprints discovered
-librknnrt.so and librkllmrt.so candidates with paths, sizes and SHA-256 hashes.
-Use repeatable --runtime-search-dir arguments for SDK-specific directories.
+`librknnrt.so` and `librkllmrt.so` candidates with paths, sizes and SHA-256
+hashes. Use repeatable `--runtime-search-dir` arguments for SDK-specific
+directories.
 
 The helper is strictly read-only. It does not open devices, load modules,
 change permissions/governors, load runtime libraries or call RKNN/RKLLM APIs.
@@ -172,8 +292,9 @@ performance. A sysfs node, driver binding or render node is not a successful
 inference test.
 
 CI runs synthetic fixtures for vendor RKNPU, mainline Rocket, unbound/no NPU,
-unrelated class devices, RKNN/RKLLM library discovery, symlink resolution and
-SHA-256 calculation. That validates read-only inventory logic only.
+unrelated class devices, RKNN/RKLLM library discovery, symlink resolution,
+SHA-256 calculation and three-core exclusive-owner enforcement (including a
+mixed RKNPU/Rocket binding that must fail the strict preflight). That validates read-only inventory logic only.
 
 ## Read-only NPU telemetry sampler
 
