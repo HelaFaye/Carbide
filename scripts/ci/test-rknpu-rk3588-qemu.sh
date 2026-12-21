@@ -363,10 +363,36 @@ for path in (serial_log, qemu_log, host_log, monitor):
     except FileNotFoundError:
         pass
 
+# The RK3588 machine has a low-device aperture at 0xF0000000.
+# Its generic direct-kernel DTB loader advertises one contiguous RAM range
+# sized from -m, while the machine maps any RAM above that aperture at >=4 GiB.
+# Keep this kernel/module smoke within the low contiguous bank so Linux cannot
+# allocate page tables from the unbacked MMIO hole. This does not model the
+# high-RAM remap or the physical 16 GiB board's complete memory topology.
+guest_ram_mib = 3800
+guest_ram_bytes = guest_ram_mib * 1024 * 1024
+mmio_aperture_base = 0xF0000000
+if guest_ram_bytes >= mmio_aperture_base:
+    raise SystemExit("RK3588 direct-kernel guest RAM overlaps the device MMIO aperture")
+memory_layout = {
+    "qemu_ram_mib": guest_ram_mib,
+    "qemu_ram_bytes": guest_ram_bytes,
+    "ram_start": "0x00000000",
+    "ram_end_exclusive": f"0x{guest_ram_bytes:08X}",
+    "mmio_aperture_start": f"0x{mmio_aperture_base:08X}",
+    "headroom_before_mmio_bytes": mmio_aperture_base - guest_ram_bytes,
+    "linux_memory_topology": "single low contiguous RAM bank only",
+    "high_rk3588_ram_remap_exposed_to_linux": False,
+    "reason": "generic arm_load_dtb replaces root memory nodes with one contiguous range sized from ram_size",
+}
+(root / "rk3588-qemu-memory-layout.json").write_text(
+    json.dumps(memory_layout, indent=2) + "\\n", encoding="utf-8"
+)
+
 cmd = [
     qemu,
     "-M", "rk3588,pcie-experimental=on",
-    "-m", "4G",
+    "-m", f"{guest_ram_mib}M",
     "-smp", "1",
     "-display", "none",
     "-serial", f"file:{serial_log}",
@@ -469,8 +495,13 @@ def number(pattern):
         raise SystemExit(f"missing QEMU guest evidence: {pattern}")
     return int(match.group(1))
 
+memory_layout = json.loads(
+    (report / "rk3588-qemu-memory-layout.json").read_text(encoding="utf-8")
+)
+
 manifest = {
     "schema_version": 1,
+    "memory_layout": memory_layout,
     "emulator": {
         "repository": "https://github.com/petabyt/clanker-rkqemu",
         "commit": sys.argv[2],
