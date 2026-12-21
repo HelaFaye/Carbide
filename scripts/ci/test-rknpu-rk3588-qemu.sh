@@ -386,7 +386,7 @@ memory_layout = {
     "reason": "generic arm_load_dtb replaces root memory nodes with one contiguous range sized from ram_size",
 }
 (root / "rk3588-qemu-memory-layout.json").write_text(
-    json.dumps(memory_layout, indent=2) + "\\n", encoding="utf-8"
+    json.dumps(memory_layout, indent=2) + "\n", encoding="utf-8"
 )
 
 cmd = [
