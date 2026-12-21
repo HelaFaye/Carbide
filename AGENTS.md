@@ -188,3 +188,11 @@ security policy, and qualification.
 - Open a focused Carbide pin-update PR for release commits that advance the current pin. Never downgrade a pin to an older release tag, and do not update automatically across divergent histories; flag those cases for manual review.
 - The pin-update PR must run the relevant Carbide CI and component-level source/build checks. Merge only after the exact candidate pin passes review. Record the release tag, commit SHA, source diff, test evidence, and any deferred changes in `docs/PROGRESS.md` and `docs/HANDOFF.md`.
 - A release notification or tag alone is not evidence of ARM64 buildability, MI50 compatibility, or physical hardware qualification.
+
+## Tool economy and cost control
+
+- Before choosing a tool or external service, assess whether it consumes a finite quota, metered credits, paid compute, or other billable resources. Prefer methods that avoid recurring or finite usage costs when they can achieve the same result reliably.
+- Prefer existing local capabilities, cached artifacts, built-in integrations, direct APIs, and free/public resources where appropriate. Use metered browser automation or paid external services only when the required interaction or capability is genuinely unavailable through lower-cost methods.
+- Do not use a costly or quota-limited capability for routine work when an equivalent lower-cost method is available. Batch related read operations, avoid redundant polling and searches, reuse verified results, and keep test matrices and validation runs proportionate to the question being answered.
+- Do not incur charges, purchase credits, enable paid services, start paid compute, or change billing plans without the repository owner's explicit approval. If a required operation has a material or uncertain cost, stop and explain the cost/benefit before proceeding.
+- Never trade away correctness, security, provenance, or required validation merely to save cost. Record when a lower-cost check is only partial, synthetic, or otherwise weaker than the required qualification.
