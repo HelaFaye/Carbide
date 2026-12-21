@@ -3210,3 +3210,25 @@ Exact-head checks on the synchronized candidate:
 The preceding Armbian run [#50524372368](https://github.com/HelaFaye/Carbide/actions/runs/50524372368) compiled Linux 6.18.66 and linked `rknpu.ko`, then failed before initramfs with a synchronous external abort at `clear_page+0x30`, called from `__create_pgd_mapping_locked` during `paging_init()`. This is an RK3588 QEMU/kernel boot blocker before module insertion or device inspection; it is not an RKNPU runtime result and does not establish physical-board failure.
 
 Keep PR #15 draft. Preserve the production MI50 core-only path, resolve issue #4's MEM_SYNC contract, diagnose the QEMU fault, and complete physical NPU/MI50 qualification separately.
+
+
+## 2026-12-21 — RK3588 direct-kernel DTB memory-range diagnosis
+
+The preceding Armbian/QEMU run [#50524372368](https://github.com/HelaFaye/Carbide/actions/runs/50524372368) failed in early ARM64 page-table initialization, before initramfs. The saved register dump identifies `clear_page+0x30` executing `DC ZVA`, called from `__create_pgd_mapping_locked` during `paging_init()`. The destination pointer in x0 is a **virtual address** (`0xffffffffff32d000`); its suffix is not a decoded physical address and must not be reported as one.
+
+Source inspection established a concrete memory-map hypothesis:
+
+- Pinned RK3588 QEMU machine source `petabyt/clanker-rkqemu@fd08bc046c7ec1871d2928fef91aa062cef8f326` maps low RAM below `0xF0000000`, reserves `0xF0000000–0xFFFFFFFF` for devices, and maps any remaining RAM from `0x100000000` upward.
+- The same machine's direct-kernel boot calls generic QEMU `arm_load_dtb()`.
+- Pinned QEMU source `qemu/qemu@f9587d4045c67cd0d8d8bdcd5d0bb5b6b395b63c`, `hw/arm/boot.c`, removes root `/memory*` nodes and, without NUMA, creates one contiguous `/memory@0` range sized to `binfo->ram_size`.
+- With `-m 4G`, that generic DTB describes a contiguous 4 GiB bank even though the RK3588 machine has the 256 MiB low device aperture. This can let Linux's early memblock/page-table allocator choose a page from the hole, producing the observed external abort. The trace does not independently prove the physical address, so this remains a tested hypothesis rather than a confirmed root cause.
+
+The test-only RK3588 QEMU smoke now requests 3,800 MiB, which is a single contiguous low bank ending at `0xED800000`, 40 MiB below the `0xF0000000` device aperture. The machine and generic DTB loader therefore describe the same low RAM range. The QEMU manifest now retains the requested byte count, range end, aperture start, headroom and explicit limitation: high RK3588 remapped RAM is not exposed to Linux in this smoke. The production kernel, Armbian DTB, image and emulator source are unchanged.
+
+Exact-head validation after this correction:
+- Carbide core CI [#50769756459](https://github.com/HelaFaye/Carbide/actions/runs/50769756459): queued at this update.
+- LittleBit RKNPU operator POC [#50769756456](https://github.com/HelaFaye/Carbide/actions/runs/50769756456): queued at this update.
+- RKNPU candidate validation [#50769756340](https://github.com/HelaFaye/Carbide/actions/runs/50769756340): queued at this update.
+- Armbian current-kernel/RK3588 boot [#50769756590](https://github.com/HelaFaye/Carbide/actions/runs/50769756590): pending at this update.
+
+Do not call the change a fix until the exact-head guest reaches its initramfs PASS marker and the manifest reports the constrained memory layout. Even then this validates only the limited synthetic single-core boot/module-registration path, not full 16 GiB RK3588 memory topology, hardware NPU compute/DMA, SMP/PSCI or physical-board behavior.

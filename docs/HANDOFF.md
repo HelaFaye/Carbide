@@ -3736,3 +3736,33 @@ The branch now includes current `main` at `c2723d29d868efcab112512f919e36419839e
 3. Resolve Carbide issue #4 against the actual upstream MEM_SYNC contract and legacy stress-test expectations. Keep the patch GPL-scoped and the RKNPU module out of the production MI50 image.
 4. Review MI50 gitlink `6ba8629...` and OmniCortex gitlink `adf93270...` in separate pin-update reviews. Do not move them to branch heads merely to reduce commit counts.
 5. Keep physical Orange Pi boot, MI50 PCIe/BAR/AMDGPU/KFD/HIP, Rockchip NPU, LittleBit adapter and inference qualification as separate hardware gates.
+
+
+## 2026-12-21 — RK3588 QEMU direct-boot memory-map investigation
+
+**Current candidate:** `integration/all-open-prs-20261219@0d6ad3865be6ae87f0dd9dcd54eb13d88421fbab` (Carbide PR #15).
+
+### Diagnosis
+
+The last failed boot [#50524372368](https://github.com/HelaFaye/Carbide/actions/runs/50524372368) faulted at `clear_page+0x30` executing `DC ZVA`, called from `__create_pgd_mapping_locked` during `paging_init()`. The x0 value is a virtual pointer (`0xffffffffff32d000`), not a physical address. Do not infer a physical location by truncating it.
+
+The pinned emulator maps RAM below `0xF0000000`, reserves `0xF0000000–0xFFFFFFFF` for devices, and maps any remaining RAM above 4 GiB. Its direct-kernel boot hands off to generic QEMU `arm_load_dtb()`, which drops the DTB root memory nodes and creates one contiguous memory bank of `ram_size`. A 4 GiB QEMU configuration therefore advertises the low device hole as RAM even though the emulator does not map it as RAM. This is the leading cause of the early allocation fault; the physical address of the failed ZVA has not been independently decoded.
+
+### Candidate experiment
+
+The RKNPU QEMU smoke now uses `-m 3800M` (3,800 MiB), so the generated contiguous DTB range ends at `0xED800000`, 40 MiB below the `0xF0000000` device aperture. This is intentionally a limited low-RAM boot test. High RK3588 remapped RAM and the full 16 GiB board memory topology are not advertised. The candidate also retains a JSON memory-layout record in the QEMU evidence manifest. No production kernel, DTB, image, or upstream QEMU source was changed.
+
+Exact-head runs to inspect:
+- [Carbide CI #50769756459](https://github.com/HelaFaye/Carbide/actions/runs/50769756459)
+- [LittleBit POC #50769756456](https://github.com/HelaFaye/Carbide/actions/runs/50769756456)
+- [RKNPU candidate #50769756340](https://github.com/HelaFaye/Carbide/actions/runs/50769756340)
+- [Armbian current-kernel/QEMU #50769756590](https://github.com/HelaFaye/Carbide/actions/runs/50769756590)
+
+These were queued/pending at handoff. Inspect the serial log, QEMU command, memory-layout JSON and exact image/kernel/DTB/module hashes. Count the test as successful only if it reaches the initramfs PASS marker and the expected module/device evidence is present. If it advances past `paging_init()` but later fails, diagnose the next earliest failure independently; do not loosen the gate.
+
+### Next steps
+
+1. Review exact-head run #50769756590 and artifact before any follow-up change.
+2. If boot passes, retain the limitation that only 3,800 MiB low contiguous RAM is visible; do not claim full RK3588 memory or SMP/PSCI qualification.
+3. If boot still faults, decode the virtual x0 through the active early page-table mapping before proposing another memory change.
+4. Keep the RKNPU module out of the production MI50 image until physical NPU runtime and hardware gates pass.

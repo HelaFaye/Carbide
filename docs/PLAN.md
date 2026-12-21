@@ -1819,3 +1819,12 @@ not test concurrent accelerator contention or infer unified memory.
 ## RK3588 RKNPU QEMU SMP boundary
 
 The current direct-kernel RKNPU smoke uses one QEMU vCPU with Linux `maxcpus=1 cpuidle.off=1`. The pinned RK3588 emulator does not supply a QEMU PSCI conduit or a direct-kernel secondary-core boot handler; its TF-A/PMU route is a separate firmware boot path. Keep this smoke explicitly single-core until that TF-A path is independently wired and tested. Do not raise `-smp` or claim SMP/PSCI/cpuidle qualification from the module-registration test.
+
+
+## 2026-12-21 — constrain RK3588 direct-kernel smoke to real low-RAM window
+
+The pinned RK3588 QEMU machine maps low RAM below `0xF0000000`, reserves `0xF0000000–0xFFFFFFFF` for device apertures, and maps additional RAM at/above 4 GiB. Generic QEMU `arm_load_dtb()` replaces root memory nodes with a single contiguous range sized to `ram_size`. A 4 GiB direct-kernel configuration therefore gives Linux a DTB memory range that includes the low device hole.
+
+The RKNPU smoke now limits the synthetic guest to 3,800 MiB (end-exclusive `0xED800000`), 40 MiB below the device aperture, and records that limited memory topology in the QEMU manifest. This is a test-only environment change. It does not modify the production kernel, Orange Pi DTB, image or upstream emulator, and it does not expose the RK3588 high-memory remap or prove the full 16 GiB memory topology.
+
+Exact-head run [#50769756590](https://github.com/HelaFaye/Carbide/actions/runs/50769756590) is the validation gate for the experiment. Do not mark the QEMU boot issue resolved until the initramfs PASS marker, module registration and PCIe test evidence all appear at the exact head. The x0 value from the earlier `DC ZVA` fault is a virtual address and is not, by itself, proof of the physical address involved.
