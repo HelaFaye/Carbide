@@ -3188,3 +3188,25 @@ described as a driver-runtime result. It is not evidence of physical RK3588
 failure. Keep RKNPU out of the production Carbide image until a diagnosed
 emulator/kernel fix reaches the initramfs marker and the physical board
 qualification path is complete.
+
+
+## 2026-12-21 — integration candidate synchronized with current main
+
+Carbide PR #15 branch `integration/all-open-prs-20261219` was forward-synchronized with current `main` by a two-parent merge commit:
+
+- Previous candidate first parent: `047341a5233e6b82c636872de96c25b1e88cd761`.
+- Current `main` second parent: `c2723d29d868efcab112512f919e36419839eef4`.
+- New exact head: `ebbcb12c72976c9bebad66432ecb8ea7227d0bc7`.
+- Compare against current `main`: 43 commits ahead, zero behind. No production `main` or component gitlink was changed.
+- Merged the latest root `AGENTS.md` tool/cost-control guidance without dropping the RKNPU and integration-specific repository instructions.
+- Corrected stale MI50 pin references in this README: Carbide's actual gitlink is `6ba8629ca3b32f0c9fbafc56a79c9eb2625786b5`, not `6810a565...`. The MI50 and OmniCortex pin-update decisions remain separate review items.
+
+Exact-head checks on the synchronized candidate:
+- [Carbide CI #50765874319](https://github.com/HelaFaye/Carbide/actions/runs/50765874319): passed.
+- [LittleBit RKNPU operator POC #50765874408](https://github.com/HelaFaye/Carbide/actions/runs/50765874408): passed CPU parity.
+- [RKNPU candidate validation #50765874316](https://github.com/HelaFaye/Carbide/actions/runs/50765874316): in progress at this update.
+- [Armbian current-kernel validation #50765874522](https://github.com/HelaFaye/Carbide/actions/runs/50765874522): in progress at this update.
+
+The preceding Armbian run [#50524372368](https://github.com/HelaFaye/Carbide/actions/runs/50524372368) compiled Linux 6.18.66 and linked `rknpu.ko`, then failed before initramfs with a synchronous external abort at `clear_page+0x30`, called from `__create_pgd_mapping_locked` during `paging_init()`. This is an RK3588 QEMU/kernel boot blocker before module insertion or device inspection; it is not an RKNPU runtime result and does not establish physical-board failure.
+
+Keep PR #15 draft. Preserve the production MI50 core-only path, resolve issue #4's MEM_SYNC contract, diagnose the QEMU fault, and complete physical NPU/MI50 qualification separately.
