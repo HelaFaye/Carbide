@@ -3719,3 +3719,20 @@ authorized real adapter remain operator-run gates.
 - Candidate fix: constrain this module/PCIe smoke to one QEMU vCPU, pass `maxcpus=1 cpuidle.off=1`, assert the guest sees exactly one online CPU, and add an explicit limitation to the generated manifest. Production image/DTB and QEMU's RK3588 model remain unchanged.
 - Exact-head workflow must rerun before claiming the revised QEMU smoke passed. This validation is not SMP, PSCI, cpuidle, physical RKNPU compute, DMA, MI50 or hardware qualification.
 - Next: run the exact candidate workflow, inspect guest serial output and manifest, then separately design a firmware-backed TF-A/PSCI secondary-core test if SMP coverage is required.
+
+
+## 2026-12-21 — synchronized aggregate candidate handoff
+
+**Exact candidate:** `integration/all-open-prs-20261219@ebbcb12c72976c9bebad66432ecb8ea7227d0bc7` (Carbide PR #15).
+
+The branch now includes current `main` at `c2723d29d868efcab112512f919e36419839eef4` as its second merge parent. Compare reports 43 ahead / 0 behind. MI50 and OmniCortex gitlinks were not changed. The README pin mismatch was corrected to the actual MI50 gitlink `6ba8629ca3b32f0c9fbafc56a79c9eb2625786b5`.
+
+**Exact-head evidence:** Carbide CI [#50765874319](https://github.com/HelaFaye/Carbide/actions/runs/50765874319) passed; LittleBit CPU operator POC [#50765874408](https://github.com/HelaFaye/Carbide/actions/runs/50765874408) passed; RKNPU candidate [#50765874316](https://github.com/HelaFaye/Carbide/actions/runs/50765874316) and Armbian current-kernel validation [#50765874522](https://github.com/HelaFaye/Carbide/actions/runs/50765874522) were still running at handoff.
+
+### Next steps
+
+1. Inspect the completed exact-head RKNPU and Armbian workflow jobs and artifacts. MODPOST and offline sanitizer success do not prove module load, NPU binding, DMA or compute.
+2. Diagnose the QEMU external abort: the prior Linux 6.18.66 guest faulted at `clear_page+0x30` from `__create_pgd_mapping_locked` during `paging_init()`, before initramfs. Compare emulator memory/translation behavior against a known-good RK3588 kernel handoff; do not change production kernel or DTB based on an unlocalized guess.
+3. Resolve Carbide issue #4 against the actual upstream MEM_SYNC contract and legacy stress-test expectations. Keep the patch GPL-scoped and the RKNPU module out of the production MI50 image.
+4. Review MI50 gitlink `6ba8629...` and OmniCortex gitlink `adf93270...` in separate pin-update reviews. Do not move them to branch heads merely to reduce commit counts.
+5. Keep physical Orange Pi boot, MI50 PCIe/BAR/AMDGPU/KFD/HIP, Rockchip NPU, LittleBit adapter and inference qualification as separate hardware gates.
