@@ -45,6 +45,23 @@ jobs:
           git -C "$RUNNER_TEMP/rknpu-source" diff --check
           printf 'Applied Carbide MEM_SYNC patch SHA-256: '
           sha256sum "$patch"
+
+          # Test-suite only (not part of the module build): strict MEM_SYNC
+          # expectations and rknpu render-node selection for ./test memsync.
+          test_patch="$GITHUB_WORKSPACE/patches/rknpu/0002-test-suite-mem-sync-strict-expectations.patch"
+          test -s "$test_patch"
+          git -C "$RUNNER_TEMP/rknpu-source" apply --check "$test_patch"
+          git -C "$RUNNER_TEMP/rknpu-source" apply "$test_patch"
+          git -C "$RUNNER_TEMP/rknpu-source" diff --check
+          printf 'Applied Carbide MEM_SYNC test-suite patch SHA-256: '
+          sha256sum "$test_patch"
+      - name: Build the board-side MEM_SYNC stress test used by ./test memsync
+        run: |
+          gcc -std=gnu11 -O2 -Wall -Wextra -Werror -pthread \
+            -I "$RUNNER_TEMP/rknpu-source/src/include" \
+            "$RUNNER_TEMP/rknpu-source/test-suite/src/mem_sync_stress_test.c" \
+            -o "$RUNNER_TEMP/mem_sync_stress_test"
+          test -x "$RUNNER_TEMP/mem_sync_stress_test"
       - name: Run production-helper extraction tests with host sanitizers
         env:
           DRIVER_SOURCE: ${{ runner.temp }}/rknpu-source

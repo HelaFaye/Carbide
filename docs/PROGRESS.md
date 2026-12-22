@@ -3269,3 +3269,26 @@ Emulation-only diagnosis. A local copy of the CI init dumped `/sys/kernel/debug/
   - Tests: 5 new cases in `tests/test_rk3588_npu_probe.py` (17 pass) and 7 in the new `tests/test_check_entrypoint.py` (7 pass), using fake sysfs roots. CI runs both.
 
 Not verified: physical binding, the real RK8602/SCMI path, and NPU execution. These are for `sudo ./check npu` on an Orange Pi 5 Plus after the full image build.
+
+## 2026-12-22 — Issue #4 MEM_SYNC: upstream state, test-suite patch, `./test memsync`
+
+- **Upstream state (checked 2026-12-22):** `lurenJBD/rk3588-rknn-core` default branch is still the pinned `a6bcdb120b8a21255c6520f0504a13a5d37b9045`, and `rknpu_gem_sync_is_valid()` still rejects `size == 0`. The zero-length regression is live upstream; Carbide's `patches/rknpu/0001-memsync-allow-empty-in-range.patch` remains the only fix. On PR #15 head `b710440` it passes 28/28 ASan/UBSan cases in CI.
+- **Contract:** upstream's own `test-suite/src/mem_sync_stress_test.c` requires `zero-length (offset 0)` to succeed (`must=1`), which matches PR #8 and the Carbide patch. The same test is stale in another way:
+  - its three over-range rows still require success, and its worker loop counts an over-range rejection as a failure, though `a6bcdb1` deliberately returns `-EINVAL` there;
+  - it opens the first openable `renderD128`/`renderD129`, which on RK3588 can be the Mali GPU rather than the NPU.
+- **New `patches/rknpu/0002-test-suite-mem-sync-strict-expectations.patch` (test-suite only; not applied to either module build):**
+  - over-range syncs are expected to fail;
+  - `offset == object size` is a required no-op for size 0 and a required rejection for size > 0;
+  - the worker flags an unexpected over-range success;
+  - the test selects the render node whose DRM driver name is `rknpu`.
+
+  Applied on top of the pin, it is identical to the prepared upstream branch. `rknpu-candidate.yml` applies it and builds the test with `-Werror`.
+- **Upstream contribution:** branch `memsync-zero-length-noop` (commits `73c479f` validator fix, `45a88e2` test-suite update, on `a6bcdb1`) is prepared locally. Opening the PR needs a `HelaFaye/rk3588-rknn-core` fork, which must be created on GitHub by the account owner.
+- **`./test memsync` (new active test command, separate from read-only `./check`):**
+  - **Precheck:** requires bound RKNPU cores, else points to `./check npu`.
+  - **Build:** fetches the pinned driver source, applies 0001 and 0002, and builds the stress test with `gcc`.
+  - **Run:** runs it against the loaded module and writes `carbide-test-memsync-<UTC>.log`.
+  - **Drift check:** `tests/test_test_entrypoint.py` (7 pass) requires its driver commit to equal every other `DRIVER_COMMIT` pin.
+  - **Local run without NPU hardware:** both patches applied, the test compiled and ran, then failed as designed with `no rknpu render node found`.
+
+Not verified: MEM_SYNC behaviour on hardware, cache-coherency and numerical correctness. Run `sudo ./check npu`, then `sudo ./test memsync`, on the Orange Pi 5 Plus after the full image build. Issue #4 stays open until that passes.

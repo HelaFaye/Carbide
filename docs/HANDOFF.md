@@ -3782,3 +3782,4 @@ These were queued/pending at handoff. Inspect the serial log, QEMU command, memo
 2. `RK3588_RKNPU_BOUND_CORES=0/3` is diagnosed (2026-12-22, `docs/PROGRESS.md`): the cores defer on the RK8602 `vdd_npu_s0` regulator at i2c1 `0x42`, which the emulator does not model, and their SCMI clock has no SCMI server in direct-kernel mode. It stays a known emulation limitation. Verify binding on the board with `sudo ./check npu` after the full image build.
 3. Keep the smoke single-core. Do not claim TF-A, SMP, PSCI, CPU-idle or physical-NPU qualification.
 4. Physical Orange Pi 5 Plus verification of real PMU parent-gating behaviour remains open.
+5. Issue #4 (MEM_SYNC): fixed in Carbide by patch 0001 (28/28 CI) with test-suite patch 0002; upstream unchanged at `a6bcdb1`. Open the prepared upstream PR once the `HelaFaye/rk3588-rknn-core` fork exists. On the board, run `sudo ./test memsync` after `sudo ./check npu` passes; close issue #4 only after that passes.

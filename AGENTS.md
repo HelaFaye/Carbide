@@ -107,7 +107,9 @@ security policy, and qualification.
   `sudo ./check` (all), `sudo ./check npu`, `sudo ./check mi50` from the
   repository root. Keep `./check` read-only, add new hardware gates as
   subcommands, and cover them with fake-root tests in
-  `tests/test_check_entrypoint.py`. When an emulator cannot model a path,
+  `tests/test_check_entrypoint.py`. Tests that open device nodes or allocate
+  driver buffers go in `./test <name>` instead (tests in
+  `tests/test_test_entrypoint.py`); never load/unload modules or flash there. When an emulator cannot model a path,
   state the limitation and route its verification to `./check` on the
   board after the full image build; do not invent emulator behaviour.
 

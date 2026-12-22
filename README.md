@@ -92,6 +92,7 @@ On the board, from a fresh image install:
     sudo ./check          # every check; saves carbide-check-<UTC time>.log
     sudo ./check npu      # RK3588 NPU: all 3 cores bound, or why not
     sudo ./check mi50     # MI50 checks from the pinned platform/mi50-arm
+    sudo ./test memsync   # active: RKNPU MEM_SYNC edge cases + stress (needs gcc, git, network)
 
 `./check` is read-only and prints PASS/WARN/FAIL per check, then
 `RESULT: PASS` or `RESULT: FAIL`; work through the first FAIL. For an
@@ -99,6 +100,12 @@ unbound NPU it lists each core's deferred-probe reason, the NPU supply
 regulator and the SCMI clock driver state (debugfs must be mounted:
 `sudo mount -t debugfs none /sys/kernel/debug`). A pass shows enumeration
 and driver binding only, not NPU job submission or inference.
+
+`./test` holds active tests that open device nodes and allocate or sync
+driver buffers; run them after `./check` passes. `sudo ./test memsync`
+fetches the pinned RKNPU driver source, applies Carbide's MEM_SYNC
+patches, builds the upstream stress test and runs it against the loaded
+module (issue #4). It writes `carbide-test-memsync-<UTC time>.log`.
 
 ## Heterogeneous accelerator policy
 

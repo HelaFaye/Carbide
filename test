@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Carbide active on-device tests. Unlike ./check these exercise hardware: they
+# open device nodes and allocate/sync driver buffers. They do not load or
+# unload modules, flash firmware or change persistent settings.
+#
+#   sudo ./test memsync [threads] [iters]   RKNPU MEM_SYNC edge cases + stress
+#   ./test help
+#
+# Exit status: 0 = PASS, 1 = FAIL, 64 = usage error.
+# Testing: CARBIDE_CHECK_ROOT=/fake/root for the NPU binding precheck;
+# CARBIDE_RKNPU_SOURCE=DIR uses an existing driver checkout instead of fetching.
+# shellcheck disable=SC2329 # tests are dispatched indirectly as test_$name
+set -u
+set -o pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+CHECK_ROOT=${CARBIDE_CHECK_ROOT:-/}
+# Must equal DRIVER_COMMIT in scripts/ci/build-rk3588-rknpu-module.sh (checked
+# by tests/test_test_entrypoint.py): the stress test's UAPI must match the
+# module that the image builds.
+DRIVER_REPOSITORY="https://github.com/lurenJBD/rk3588-rknn-core.git"
+DRIVER_COMMIT="a6bcdb120b8a21255c6520f0504a13a5d37b9045"
+PATCHES=(
+  "patches/rknpu/0001-memsync-allow-empty-in-range.patch"
+  "patches/rknpu/0002-test-suite-mem-sync-strict-expectations.patch"
+)
+
+usage() {
+  sed -n '2,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+}
+
+fail() {
+  printf 'FAIL %s\n' "$*"
+  return 1
+}
+
+prepare_source() {
+  local work=$1
+  if [ -n "${CARBIDE_RKNPU_SOURCE:-}" ]; then
+    cp -a "$CARBIDE_RKNPU_SOURCE/." "$work/" || return 1
+  else
+    git clone --quiet --filter=blob:none --no-checkout "$DRIVER_REPOSITORY" "$work" || return 1
+    git -C "$work" fetch --quiet --depth 1 origin "$DRIVER_COMMIT" || return 1
+    git -C "$work" checkout --quiet --detach FETCH_HEAD || return 1
+  fi
+  [ "$(git -C "$work" rev-parse HEAD 2>/dev/null)" = "$DRIVER_COMMIT" ] \
+    || { printf 'driver source is not at %s\n' "$DRIVER_COMMIT"; return 1; }
+  local patch
+  for patch in "${PATCHES[@]}"; do
+    git -C "$work" apply "$ROOT/$patch" || { printf 'could not apply %s\n' "$patch"; return 1; }
+    printf 'applied %s sha256 %s\n' "$patch" "$(sha256sum "$ROOT/$patch" | awk '{print $1}')"
+  done
+}
+
+test_memsync() {
+  local threads=${1:-8} iters=${2:-4000}
+  printf '== RKNPU MEM_SYNC (driver %s) ==\n' "${DRIVER_COMMIT:0:12}"
+  case "$threads$iters" in *[!0-9]*|'') fail "memsync: threads and iters must be positive integers"; return 1 ;; esac
+
+  if ! python3 "$ROOT/scripts/probe-rk3588-npu.py" --root "$CHECK_ROOT" --require-bound \
+      >/dev/null; then
+    fail "memsync: no bound RKNPU driver; run 'sudo ./check npu' for the reason"
+    return 1
+  fi
+  local tool cc=${CC:-gcc}
+  for tool in "$cc" git; do
+    command -v "$tool" >/dev/null 2>&1 \
+      || { fail "memsync: '$tool' is missing; install it with: sudo apt install gcc git"; return 1; }
+  done
+  if command -v modinfo >/dev/null 2>&1; then
+    printf 'loaded rknpu: %s\n' "$(modinfo -F version rknpu 2>/dev/null || echo unknown) $(modinfo -F srcversion rknpu 2>/dev/null)"
+  fi
+
+  local work
+  work=$(mktemp -d) || return 1
+  # shellcheck disable=SC2064 # expand $work now
+  trap "rm -rf -- '$work'" RETURN
+  prepare_source "$work/src" || { fail "memsync: could not prepare the pinned driver test source"; return 1; }
+  "$cc" -std=gnu11 -O2 -Wall -Wextra -pthread -I "$work/src/src/include" \
+    "$work/src/test-suite/src/mem_sync_stress_test.c" -o "$work/memsync" \
+    || { fail "memsync: stress test did not compile"; return 1; }
+
+  "$work/memsync" "$threads" "$iters"
+  local status=$?
+  case "$status" in
+    0) printf 'PASS memsync: edge cases and %s x %s stress iterations\n' "$threads" "$iters"; return 0 ;;
+    2) fail "memsync: no rknpu render node could be opened (run as root?)" ;;
+    *) fail "memsync: stress test exit status $status" ;;
+  esac
+}
+
+target=${1:-help}
+case "$target" in
+  help|-h|--help) usage; exit 0 ;;
+  memsync) shift ;;
+  *) printf 'Unknown test: %s\n\n' "$target" >&2; usage >&2; exit 64 ;;
+esac
+
+report="carbide-test-$target-$(date -u +%Y%m%dT%H%M%SZ).log"
+{
+  printf 'Carbide hardware test %s, %s UTC, Carbide %s\n' "$target" \
+    "$(date -u +%Y-%m-%dT%H:%M:%S)" \
+    "$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+  if [ "$(id -u)" -ne 0 ] && [ "$CHECK_ROOT" = / ]; then
+    printf 'WARN not running as root: device nodes may be unreadable; use sudo ./test %s\n' "$target"
+  fi
+  if "test_$target" "$@"; then printf 'RESULT: PASS\n'; else printf 'RESULT: FAIL\n'; false; fi
+} 2>&1 | tee "$report"
+status=${PIPESTATUS[0]}
+printf 'Report saved to %s\n' "$PWD/$report"
+exit "$status"
