@@ -213,6 +213,27 @@ class NPUProbeTests(unittest.TestCase):
                 ])
             self.assertEqual(result, 0)
 
+    def test_require_driver_owner_matches_uppercase_platform_driver(self):
+        # rknpu.ko registers its platform driver as "RKNPU"; the documented
+        # board command passes --require-driver-owner rknpu.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("fdab0000.npu", "fdac0000.npu", "fdad0000.npu"):
+                make_npu_platform_device(root, name, "RKNPU")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                result = MODULE.main([
+                    "--root", str(root),
+                    "--require-driver-owner", "rknpu",
+                    "--expect-device-count", "3",
+                ])
+            self.assertEqual(result, 0)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(MODULE.main([
+                    "--root", str(root),
+                    "--require-driver-owner", "rocket",
+                ]), 3)
+
     def test_mixed_rocket_rknpu_and_unbound_cores_are_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

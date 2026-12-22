@@ -3273,7 +3273,7 @@ Not verified: physical binding, the real RK8602/SCMI path, and NPU execution. Th
 ## 2026-12-22 — Issue #4 MEM_SYNC: upstream state, test-suite patch, `./test memsync`
 
 - **Upstream state (checked 2026-12-22):** `lurenJBD/rk3588-rknn-core` default branch is still the pinned `a6bcdb120b8a21255c6520f0504a13a5d37b9045`, and `rknpu_gem_sync_is_valid()` still rejects `size == 0`. The zero-length regression is live upstream; Carbide's `patches/rknpu/0001-memsync-allow-empty-in-range.patch` remains the only fix. On PR #15 head `b710440` it passes 28/28 ASan/UBSan cases in CI.
-- **Contract:** upstream's own `test-suite/src/mem_sync_stress_test.c` requires `zero-length (offset 0)` to succeed (`must=1`), which matches PR #8 and the Carbide patch. The same test is stale in another way:
+- **Contract:** upstream's own `test-suite/src/mem_sync_stress_test.c` requires `zero-length (offset 0)` to succeed (`must=1`), which matches upstream `6ba570b` (closes upstream issue #6) and the Carbide patch. The same test is stale in another way:
   - its three over-range rows still require success, and its worker loop counts an over-range rejection as a failure, though `a6bcdb1` deliberately returns `-EINVAL` there;
   - it opens the first openable `renderD128`/`renderD129`, which on RK3588 can be the Mali GPU rather than the NPU.
 - **New `patches/rknpu/0002-test-suite-mem-sync-strict-expectations.patch` (test-suite only; not applied to either module build):**
@@ -3283,7 +3283,7 @@ Not verified: physical binding, the real RK8602/SCMI path, and NPU execution. Th
   - the test selects the render node whose DRM driver name is `rknpu`.
 
   Applied on top of the pin, it is identical to the prepared upstream branch. `rknpu-candidate.yml` applies it and builds the test with `-Werror`.
-- **Upstream contribution:** branch `memsync-zero-length-noop` (commits `73c479f` validator fix, `45a88e2` test-suite update, on `a6bcdb1`) is prepared locally. Opening the PR needs a `HelaFaye/rk3588-rknn-core` fork, which must be created on GitHub by the account owner.
+- **Upstream contribution:** superseded; see the next section for the pushed branch.
 - **`./test memsync` (new active test command, separate from read-only `./check`):**
   - **Precheck:** requires bound RKNPU cores, else points to `./check npu`.
   - **Build:** fetches the pinned driver source, applies 0001 and 0002, and builds the stress test with `gcc`.
@@ -3292,3 +3292,22 @@ Not verified: physical binding, the real RK8602/SCMI path, and NPU execution. Th
   - **Local run without NPU hardware:** both patches applied, the test compiled and ran, then failed as designed with `no rknpu render node found`.
 
 Not verified: MEM_SYNC behaviour on hardware, cache-coherency and numerical correctness. Run `sudo ./check npu`, then `sudo ./test memsync`, on the Orange Pi 5 Plus after the full image build. Issue #4 stays open until that passes.
+
+## 2026-12-22 — MEM_SYNC upstream branch verification; probe owner-case fix
+
+- **Upstream branch:** `HelaFaye/rk3588-rknn-core` `memsync-zero-length-noop` at `d092d87`, on `a6bcdb1`. It has three commits: `5509331` (validator fix, identical to patch 0001), `c6bb115` (stress-test update) and `d092d87` (`test-mem-sync-identity-empty.py` now extracts the production validator). The upstream PR is opened by the account owner from the compare page; no PR exists yet.
+- **Regression evidence:** upstream's unmodified `test-mem-sync-identity-empty.py` gives 19/19 at `6ba570b` and at `a743c1d` (parent of `a6bcdb1`), and 16/19 at `a6bcdb1`.
+- **Patch 0002 regenerated** from `5509331..c6bb115`. The stress-test comment now cites `6ba570b` and says the no-op contract applies to cacheable or imported mapped objects; the earlier "PR #8" reference could not be verified. It applies after 0001 on the pin, and the stress test builds with `-Wall -Wextra -Werror`.
+- **Host verification of the branch (no hardware):**
+  - validator differential under clang ASan/UBSan: 20,016,848 cases, 0 failures, and 5 injected mutants caught;
+  - randomized ioctl-model fuzz, 2M operations: 0 invariant violations on the branch versus 160,399 on `main` (all the zero-length contract);
+  - `sparse` and `W=1` module builds against 6.18.66: no new warnings.
+- **QEMU runtime (emulation only, test-only DTB, not committed):**
+  - Setup: the DTB replaces the board's `vdd_npu_s0` with a fixed 750 mV regulator and the SCMI NPU clock with a fixed 200 MHz clock. With it, `rknpu.ko` binds 3/3 cores in the pinned gated emulator. This only bypasses the two dependencies diagnosed above and does not change the emulator.
+  - Patched module: `memsync_stress` passes all edge cases, with 10,000 operations and an 8×4000 soak (160,000 operations), and 0 failures.
+  - Unpatched module: fails exactly the two zero-length edge cases (2002 failed operations).
+  - Six other upstream test-suite binaries give identical output on both. Their `SUBMIT` cases fail because the emulator executes no NPU jobs.
+  - The CI smoke keeps the board DTB, so its `0/3` limitation still stands.
+- **Bug fix:** `probe-rk3588-npu.py --require-driver-owner rknpu` compared raw platform driver names case-sensitively. `rknpu.ko` registers its platform driver as `RKNPU`, so the documented board command would have exited 3 on a correctly bound board. The comparison is now case-insensitive. A new test with an `RKNPU` fixture fails before the fix and passes after; `tests/test_rk3588_npu_probe.py` has 18 passing tests. `./check npu` was unaffected.
+
+Not verified: hardware MEM_SYNC behaviour and cache maintenance (QEMU does not model coherency), and the owner check on a real board.

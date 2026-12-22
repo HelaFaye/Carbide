@@ -12,21 +12,22 @@ index aea84e6..033c0cc 100644
  | `src/rknn_create_mem_demo.cpp` | Source of the `rknn_create_mem_demo` graph workload |
  
 diff --git a/test-suite/src/mem_sync_stress_test.c b/test-suite/src/mem_sync_stress_test.c
-index 7bea080..b6ce712 100644
+index 7bea080..577291f 100644
 --- a/test-suite/src/mem_sync_stress_test.c
 +++ b/test-suite/src/mem_sync_stress_test.c
-@@ -1,5 +1,9 @@
+@@ -1,5 +1,10 @@
  /*
 - * MEM_SYNC tolerance + concurrency stress for RKNPU (PR #5 / merged 5d65058).
 + * MEM_SYNC validation + concurrency stress for RKNPU.
 + *
-+ * Contract since a6bcdb1 (strict validation) and PR #8 (empty ranges):
-+ * a nonempty range must lie inside the object; a zero-length range with valid
-+ * flags and offset <= object size is a successful no-op.
++ * Contract since a6bcdb1 (strict validation) and 6ba570b (empty ranges):
++ * a nonempty range must lie inside the object. On a cacheable (or imported)
++ * mapped object, a zero-length range with valid flags and offset <= object
++ * size is a successful no-op. The objects created here are cacheable.
   *
   * Edge cases:
   *   must=1  -> call must return 0
-@@ -31,19 +35,30 @@
+@@ -31,19 +36,30 @@
  static atomic_int failures;
  static atomic_long ops_done;
  
@@ -63,7 +64,7 @@ index 7bea080..b6ce712 100644
  	return -1;
  }
  
-@@ -96,12 +111,12 @@ static void run_edges(int fd, uint32_t obj_size)
+@@ -96,12 +112,12 @@ static void run_edges(int fd, uint32_t obj_size)
  	const struct edge edges[] = {
  		{ "valid TO_DEVICE", RKNPU_MEM_SYNC_TO_DEVICE, 0, obj_size, 1 },
  		{ "valid TO|FROM", RKNPU_MEM_SYNC_TO_DEVICE | RKNPU_MEM_SYNC_FROM_DEVICE, 0, obj_size, 1 },
@@ -81,7 +82,7 @@ index 7bea080..b6ce712 100644
  		{ "offset beyond size", RKNPU_MEM_SYNC_TO_DEVICE, obj_size + 0x1000, 0x1000, 0 },
  		{ "flags==0", 0, 0, obj_size, 0 },
  		{ "invalid flags bit", 0x8, 0, obj_size, 0 },
-@@ -167,8 +182,9 @@ static void *hammer(void *p)
+@@ -167,8 +183,9 @@ static void *hammer(void *p)
  		}
  		if (sync_obj(a->fd, c.obj_addr, RKNPU_MEM_SYNC_TO_DEVICE, 0, size))
  			note("sync-valid", errno);

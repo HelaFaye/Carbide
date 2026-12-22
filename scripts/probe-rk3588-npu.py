@@ -658,7 +658,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.require_driver_owner and (
         not report["npu"]["detected"]
         or report["npu"]["driver_ownership"]["status"] != "single-owner"
-        or report["npu"]["driver_ownership"]["owners"] != [args.require_driver_owner]
+        # Platform driver names differ in case from the module name
+        # (rknpu.ko registers "RKNPU"), so compare case-insensitively.
+        or [o.lower() for o in report["npu"]["driver_ownership"]["owners"]]
+        != [args.require_driver_owner.lower()]
     ):
         return 3
     if (
