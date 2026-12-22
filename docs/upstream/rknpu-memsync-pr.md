@@ -46,7 +46,14 @@ a6bcdb1 restored strict `-EINVAL` validation for over-range `MEM_SYNC`, which is
 
 Pre-existing on both `main` and this branch, and not touched here: `test-domain-reclaim.py` and `test-mmap-import-guard.py` stop with `IndexError` (source extraction no longer matches).
 
-**Not established:** whether `librknnrt` actually issues zero-length syncs in practice. The case for the fix is the documented contract (6ba570b / #6) and the regression above, not an observed runtime failure.
+**Compatibility with Rockchip's vendor driver:** `rknpu_gem_sync_ioctl()` in Rockchip's own `rknpu` 0.9.8 (`rockchip-linux/kernel`, `drivers/rknpu/rknpu_gem.c`, identical on `develop-6.1` @ `77168c8d` and `develop-5.10` @ `95a3ad83`, checked 2026-12-22) never checks `size`:
+- a zero-length request on a contiguous object reaches `dma_sync_single_range_for_{device,cpu}` with length 0;
+- on a non-contiguous object it leaves the scatterlist loop at once;
+- either way the ioctl returns 0.
+
+Non-cacheable objects are rejected with `-EINVAL`, as here. So with this branch a zero-length sync behaves as it does under the driver `librknnrt` was built against. Since a6bcdb1 it returns `-EINVAL` instead. The vendor driver also has no range checks at all, so the strict over-range rejection from a6bcdb1 is a deliberate hardening beyond the vendor behaviour, and this branch keeps it.
+
+**Not established:** whether `librknnrt` actually issues zero-length syncs in practice. The case for the fix is the documented contract (6ba570b / #6), the regression above and vendor-driver compatibility, not an observed runtime failure.
 
 **QEMU note:** with the stock Orange Pi 5 Plus device tree the NPU cores never bind in QEMU, because they wait on the RK8602 `vdd_npu_s0` regulator and the SCMI NPU clock, and neither is emulated. The QEMU runs above use a test-only DTB that replaces those two with a fixed 750 mV regulator and a fixed 200 MHz clock. With it all three cores bind and `rknpu 0.9.8` initializes. The emulator has no NPU job execution, so the QEMU runs cover only the GEM/IOMMU/MEM_SYNC paths. Every `SUBMIT` times out, and some lifecycle/multicore cases still expect `-EOPNOTSUPP`; those failures are identical on `main` and this branch. QEMU does not model cache coherency, so it shows the return codes and that nothing crashes or warns, not that the cache maintenance is correct.
 

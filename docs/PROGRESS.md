@@ -3311,3 +3311,9 @@ Not verified: MEM_SYNC behaviour on hardware, cache-coherency and numerical corr
 - **Bug fix:** `probe-rk3588-npu.py --require-driver-owner rknpu` compared raw platform driver names case-sensitively. `rknpu.ko` registers its platform driver as `RKNPU`, so the documented board command would have exited 3 on a correctly bound board. The comparison is now case-insensitive. A new test with an `RKNPU` fixture fails before the fix and passes after; `tests/test_rk3588_npu_probe.py` has 18 passing tests. `./check npu` was unaffected.
 
 Not verified: hardware MEM_SYNC behaviour and cache maintenance (QEMU does not model coherency), and the owner check on a real board.
+
+## 2026-12-22 — MEM_SYNC: vendor-driver compatibility evidence
+
+- Rockchip's vendor `rknpu` 0.9.8 `rknpu_gem_sync_ioctl()` (`rockchip-linux/kernel` `drivers/rknpu/rknpu_gem.c`; same code on `develop-6.1` @ `77168c8d5ab8` and `develop-5.10` @ `95a3ad83f7f9`) never checks `size`. A zero-length sync on a cacheable object returns 0, and a non-cacheable object gets `-EINVAL`. This matches the patched candidate's behaviour.
+- The vendor driver has no range checks, so `a6bcdb1`'s over-range rejection is hardening beyond the vendor behaviour; the patch keeps it.
+- Recorded in `docs/upstream/rknpu-memsync-pr.md`. It is source reading only; `librknnrt`'s actual use of zero-length syncs is still not established.
