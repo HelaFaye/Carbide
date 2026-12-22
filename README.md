@@ -82,6 +82,24 @@ only for the optional Proxmox profile. Carbide may later integrate PVE
 lifecycle management through a separately authenticated, least-privilege PVE
 API; do not add PVE administration to the OpenAI-compatible inference API.
 
+## Hardware checks on a fresh install
+
+On the board, from a fresh image install:
+
+    git clone https://github.com/HelaFaye/Carbide.git
+    cd Carbide
+    git submodule update --init platform/mi50-arm
+    sudo ./check          # every check; saves carbide-check-<UTC time>.log
+    sudo ./check npu      # RK3588 NPU: all 3 cores bound, or why not
+    sudo ./check mi50     # MI50 checks from the pinned platform/mi50-arm
+
+`./check` is read-only and prints PASS/WARN/FAIL per check, then
+`RESULT: PASS` or `RESULT: FAIL`; work through the first FAIL. For an
+unbound NPU it lists each core's deferred-probe reason, the NPU supply
+regulator and the SCMI clock driver state (debugfs must be mounted:
+`sudo mount -t debugfs none /sys/kernel/debug`). A pass shows enumeration
+and driver binding only, not NPU job submission or inference.
+
 ## Heterogeneous accelerator policy
 
 MI50, RK3588 Mali and RK3588 NPU are distinct devices, not one pooled GPU.

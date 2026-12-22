@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Carbide on-device hardware checks. Read-only: nothing is loaded, unloaded,
+# mounted, flashed or reconfigured.
+#
+#   sudo ./check          run every check and save a report
+#   sudo ./check npu      RK3588 NPU: 3/3 cores bound, and why not if unbound
+#   sudo ./check mi50     AMD MI50 checks from the pinned platform/mi50-arm
+#   ./check help
+#
+# Exit status: 0 = no FAIL, 1 = at least one FAIL, 64 = usage error.
+# Testing: CARBIDE_CHECK_ROOT=/fake/root inspects that tree instead of /.
+set -u
+set -o pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+CHECK_ROOT=${CARBIDE_CHECK_ROOT:-/}
+NPU_CORES=3
+
+usage() {
+  sed -n '2,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+}
+
+# shellcheck disable=SC2329 # invoked indirectly as check_$name
+check_npu() {
+  printf '== NPU (RK3588) ==\n'
+  python3 "$ROOT/scripts/probe-rk3588-npu.py" --root "$CHECK_ROOT" --format text \
+    --require-bound --expect-device-count "$NPU_CORES"
+  local status=$?
+  if [ "$status" -ne 0 ]; then
+    printf 'FAIL npu: probe exit status %s\n' "$status"
+    return 1
+  fi
+  return 0
+}
+
+# shellcheck disable=SC2329 # invoked indirectly as check_$name
+check_mi50() {
+  printf '== MI50 (AMD gfx906) ==\n'
+  local script="$ROOT/platform/mi50-arm/scripts/check-mi50.sh"
+  if [ ! -f "$script" ]; then
+    printf 'FAIL mi50: platform/mi50-arm is not checked out; run:\n'
+    printf '  git -C %s submodule update --init platform/mi50-arm\n' "$ROOT"
+    return 1
+  fi
+  local status
+  if [ "$CHECK_ROOT" = / ]; then
+    bash "$script"
+    status=$?
+  else
+    CHECK_ROOT="$CHECK_ROOT" bash "$script"
+    status=$?
+  fi
+  case "$status" in
+    0) return 0 ;;
+    2) printf 'FAIL mi50: no MI50 GPU found\n'; return 1 ;;
+    *) printf 'FAIL mi50: check-mi50.sh exit status %s\n' "$status"; return 1 ;;
+  esac
+}
+
+run_checks() {
+  local failed=0 name
+  printf 'Carbide hardware check, %s UTC, Carbide %s\n' \
+    "$(date -u +%Y-%m-%dT%H:%M:%S)" \
+    "$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+  if [ "$(id -u)" -ne 0 ] && [ "$CHECK_ROOT" = / ]; then
+    printf 'WARN not running as root: some kernel state is unreadable; use sudo ./check\n'
+  fi
+  for name in "$@"; do
+    "check_$name" || failed=1
+  done
+  if [ "$failed" -eq 0 ]; then
+    printf 'RESULT: PASS\n'
+  else
+    printf 'RESULT: FAIL (work through the first FAIL above)\n'
+  fi
+  return "$failed"
+}
+
+target=${1:-all}
+case "$target" in
+  help|-h|--help) usage; exit 0 ;;
+  all) checks=(npu mi50) ;;
+  npu|mi50) checks=("$target") ;;
+  *) printf 'Unknown check: %s\n\n' "$target" >&2; usage >&2; exit 64 ;;
+esac
+
+report="carbide-check-$(date -u +%Y%m%dT%H%M%SZ).log"
+run_checks "${checks[@]}" 2>&1 | tee "$report"
+status=${PIPESTATUS[0]}
+printf 'Report saved to %s\n' "$PWD/$report"
+exit "$status"

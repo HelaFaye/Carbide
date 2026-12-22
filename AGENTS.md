@@ -103,6 +103,13 @@ security policy, and qualification.
   State exactly which level each result proves.
 - Hardware, timing, thermal, PCIe, DMA/coherency, and GPU stability claims
   remain unverified until tested on the actual target.
+- Board-side checks must run from a fresh install with short commands:
+  `sudo ./check` (all), `sudo ./check npu`, `sudo ./check mi50` from the
+  repository root. Keep `./check` read-only, add new hardware gates as
+  subcommands, and cover them with fake-root tests in
+  `tests/test_check_entrypoint.py`. When an emulator cannot model a path,
+  state the limitation and route its verification to `./check` on the
+  board after the full image build; do not invent emulator behaviour.
 
 ## 5. Image and runtime reproducibility
 

@@ -330,5 +330,89 @@ class NPUProbeTests(unittest.TestCase):
                 hashlib.sha256(library_bytes).hexdigest(),
             )
 
+CORES = ("fdab0000.npu", "fdac0000.npu", "fdad0000.npu")
+
+
+class NPUBindingDiagnosisTests(unittest.TestCase):
+    """Unbound-core diagnosis from deferred probe, NPU supply and SCMI state."""
+
+    def make_unbound_board(self, root: Path) -> None:
+        for name in CORES:
+            make_npu_platform_device(root, name, None)
+        write(root / "proc/device-tree/model", "Xunlong Orange Pi 5 Plus\x00")
+        deferred = "".join(f"{name}\tplatform: supplier 1-0042 not ready\n" for name in CORES)
+        write(root / "sys/kernel/debug/devices_deferred",
+              deferred + "fe2c0000.mmc\tdwmmc_rockchip: failed to add to PM domain sdmmc\n")
+        scmi = root / "sys/bus/platform/drivers/arm-scmi"
+        scmi.mkdir(parents=True)
+        (scmi / "module").symlink_to("../../../../module/scmi", target_is_directory=True)
+
+    def test_unbound_cores_report_deferral_supply_and_scmi(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_unbound_board(root)
+            report = MODULE.collect(root)
+            diagnosis = report["npu"]["binding_diagnosis"]
+            self.assertTrue(diagnosis["deferred_probe_readable"])
+            self.assertEqual(
+                [item["device"] for item in diagnosis["npu_deferred"]], list(CORES))
+            self.assertEqual(
+                {item["reason"] for item in diagnosis["npu_deferred"]},
+                {"platform: supplier 1-0042 not ready"})
+            self.assertEqual(len(diagnosis["all_deferred"]), 4)
+            self.assertEqual(diagnosis["npu_regulators"], [])
+            # A driver directory holding only its module link has no bound device.
+            self.assertIs(diagnosis["scmi_driver_bound"], False)
+
+            text = MODULE.format_text(report, 3)
+            self.assertIn("FAIL npu: 0/3 cores bound (driver: none)", text)
+            self.assertIn("deferred fdab0000.npu: platform: supplier 1-0042 not ready", text)
+            self.assertIn("no NPU supply registered", text)
+            self.assertIn("arm-scmi driver present but unbound", text)
+
+    def test_registered_npu_regulator_is_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_unbound_board(root)
+            write(root / "sys/class/regulator/regulator.7/name", "vdd_npu_s0\n")
+            write(root / "sys/class/regulator/regulator.7/state", "enabled\n")
+            write(root / "sys/class/regulator/regulator.3/name", "vdd_cpu_big0_s0\n")
+            diagnosis = MODULE.collect(root)["npu"]["binding_diagnosis"]
+            self.assertEqual([item["name"] for item in diagnosis["npu_regulators"]], ["vdd_npu_s0"])
+            self.assertEqual(diagnosis["npu_regulators"][0]["state"], "enabled")
+
+    def test_unreadable_debugfs_is_reported_not_guessed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in CORES:
+                make_npu_platform_device(root, name, None)
+            report = MODULE.collect(root)
+            diagnosis = report["npu"]["binding_diagnosis"]
+            self.assertFalse(diagnosis["deferred_probe_readable"])
+            self.assertIsNone(diagnosis["npu_deferred"])
+            self.assertIsNone(diagnosis["scmi_driver_bound"])
+            self.assertIn("deferred-probe list unreadable", MODULE.format_text(report, 3))
+
+    def test_all_cores_bound_passes_without_diagnosis(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in CORES:
+                make_npu_platform_device(root, name, "rknpu")
+            report = MODULE.collect(root)
+            self.assertIsNone(report["npu"]["binding_diagnosis"])
+            self.assertIn("PASS npu: 3/3 cores bound (driver: rknpu)", MODULE.format_text(report, 3))
+
+    def test_text_format_and_exit_status(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_unbound_board(root)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                status = MODULE.main(["--root", str(root), "--format", "text",
+                                      "--require-bound", "--expect-device-count", "3"])
+            self.assertEqual(status, 2)
+            self.assertIn("FAIL npu: 0/3 cores bound", out.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

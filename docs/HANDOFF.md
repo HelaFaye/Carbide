@@ -3779,6 +3779,6 @@ These were queued/pending at handoff. Inspect the serial log, QEMU command, memo
 ### Next steps
 
 1. Done: exact-head Armbian/QEMU run #50944459621 passed. Re-check the same evidence after any later emulator, kernel or harness change.
-2. `RK3588_RKNPU_BOUND_CORES=0/3`: the module loads but does not bind the cores in emulation. Diagnose this separately; do not relax the gate to hide it.
+2. `RK3588_RKNPU_BOUND_CORES=0/3` is diagnosed (2026-12-22, `docs/PROGRESS.md`): the cores defer on the RK8602 `vdd_npu_s0` regulator at i2c1 `0x42`, which the emulator does not model, and their SCMI clock has no SCMI server in direct-kernel mode. It stays a known emulation limitation. Verify binding on the board with `sudo ./check npu` after the full image build.
 3. Keep the smoke single-core. Do not claim TF-A, SMP, PSCI, CPU-idle or physical-NPU qualification.
 4. Physical Orange Pi 5 Plus verification of real PMU parent-gating behaviour remains open.
