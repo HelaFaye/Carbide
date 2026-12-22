@@ -43,11 +43,19 @@ Mainline Rocket (`CONFIG_DRM_ACCEL_ROCKET=m` in the pinned Armbian current confi
 
 Steps 1 (`npu`), 2 and 4 need `rknpu` as the single owner. Never let both drivers bind, and never switch drivers while an NPU process is running (`docs/NPU-REVIEW.md`).
 
-`rknpu.ko` must be built for this image's exact kernel: the release in `uname -r`, built against that kernel's `linux-headers` package from the same Armbian build. Its `vermagic` must equal `uname -r`. Check before loading:
+`rknpu.ko` must be built for this image's exact kernel: the release in `uname -r`, built against that kernel's `linux-headers` package from the same Armbian build. Copy that package from the build host's `build-mi50-clean/output/debs/`: `linux-headers-current-rockchip64_*_arm64__<kernel>-<hash>.deb`, with the same kernel version and hash as the image's `linux-image` package. Then build on the board:
 
 ```bash
-modinfo -F vermagic ./rknpu.ko; uname -r
+sudo apt install ./linux-headers-current-rockchip64_*.deb build-essential git
+git clone https://github.com/lurenJBD/rk3588-rknn-core.git rknpu-src
+git -C rknpu-src checkout --detach a6bcdb120b8a21255c6520f0504a13a5d37b9045
+git -C rknpu-src apply "$PWD/patches/rknpu/0001-memsync-allow-empty-in-range.patch"
+make -C rknpu-src      # builds against /lib/modules/$(uname -r)/build
+cp rknpu-src/rknpu.ko .
+modinfo -F vermagic ./rknpu.ko; uname -r   # must match
 ```
+
+Run this from the Carbide checkout, so `patches/` resolves. The kernel was built with GCC 14.2.0 (`CONFIG_CC_VERSION_TEXT` in the headers package). If the board's default `gcc` is a different major version, Kbuild prints a compiler-mismatch warning. Record it, and use `make -C rknpu-src CC=gcc-14` if `gcc-14` is installed.
 
 Then:
 
@@ -116,7 +124,7 @@ Needs `gcc`, `git` and network access. It first checks that the NPU cores are
 bound. It then fetches the pinned driver source, applies
 `patches/rknpu/0001` and `0002`, builds upstream's stress test and runs it
 against the loaded module. Optional arguments: `[threads] [iters]` (default
-4 × 500; the QEMU soak used 8 × 4000).
+8 × 4000, the same as the QEMU soak; the shorter QEMU run used 4 × 500).
 
 Pass: every edge case says `PASS`, `edge cases: PASS`, `failures=0`, and
 `RESULT: PASS`. The log is `carbide-test-memsync-<UTC>.log`.
