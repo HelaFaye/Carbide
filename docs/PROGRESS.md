@@ -3331,3 +3331,7 @@ Not verified: hardware MEM_SYNC behaviour and cache maintenance (QEMU does not m
   - a `vermagic` check, then `insmod` of a `rknpu.ko` built against the image's own `linux-headers` package;
   - recovery: delete the file and reboot.
 - **Not done yet:** building that `rknpu.ko` for the 6.18.68 image kernel. It needs the headers package from the running local image build.
+
+## 2026-12-22 — Plan: Rocket compiler/scheduler research option
+
+- Added to `docs/PLAN.md` as a planned research option alongside the vendor RKNPU path: a Carbide-owned compiler and scheduler on the mainline Rocket interface (four ioctls; Mesa Teflon as the CNN-only reference). It covers ordered work items, a Rocket-only boot profile, and the shared NPU qualification gates. Nothing implemented.
