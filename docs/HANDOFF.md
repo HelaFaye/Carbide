@@ -3774,11 +3774,11 @@ These were queued/pending at handoff. Inspect the serial log, QEMU command, memo
 
 - **Root cause of the post-earlycon stall in run [#50769756590](https://github.com/HelaFaye/Carbide/actions/runs/50769756590):** the PSCI SMC traps into empty EL3 vectors because direct-kernel mode has no TF-A. The CI script now patches the pinned emulator, test-only, to use QEMU's built-in PSCI SMC conduit.
 - **Next failure:** genpd `-EINVAL` on npu and vcodec sub-domains, because the PMU stub doesn't model parent gating. The CI script now patches the stub, test-only, so a gated parent reports its children's repair status as off. This is a modelling assumption, not measured silicon behaviour.
-- **Local emulation result:** the edited CI script passed end to end locally (exit 0, guest PASS marker, `RK3588_VIRTIO_PCI_ENDPOINTS=1`, patch SHA-256 `04b4fa04…`). The GitHub Actions exact-head run is still pending.
+- **Local emulation result:** the edited CI script passed end to end locally (exit 0, guest PASS marker, `RK3588_VIRTIO_PCI_ENDPOINTS=1`, patch SHA-256 `04b4fa04…`). Exact-head CI run [#50944459621](https://github.com/HelaFaye/Carbide/actions/runs/50944459621) at `efb1c0e` passed with the same patch SHA-256.
 
 ### Next steps
 
-1. Inspect the exact-head Armbian/QEMU run for the pushed commit. Require the initramfs PASS marker, `RK3588_VIRTIO_PCI_ENDPOINTS=1`, the three patch PASS lines and the emulator-patch SHA-256 in `emulator-pins.txt`.
+1. Done: exact-head Armbian/QEMU run #50944459621 passed. Re-check the same evidence after any later emulator, kernel or harness change.
 2. `RK3588_RKNPU_BOUND_CORES=0/3`: the module loads but does not bind the cores in emulation. Diagnose this separately; do not relax the gate to hide it.
 3. Keep the smoke single-core. Do not claim TF-A, SMP, PSCI, CPU-idle or physical-NPU qualification.
 4. Physical Orange Pi 5 Plus verification of real PMU parent-gating behaviour remains open.
