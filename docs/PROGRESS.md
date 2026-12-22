@@ -3321,3 +3321,13 @@ Not verified: hardware MEM_SYNC behaviour and cache maintenance (QEMU does not m
   - `892d403` (2026-10-02) added the MEM_SYNC tolerance after a live capture showed `librknnrt` 2.3.2 syncing 0x40000 bytes of a 0x20000-byte cacheable object, which broke an embedding API. That commit also made zero-length syncs succeed.
   - `a6bcdb1` (2026-10-21) removed the tolerance because `librknnrt` 2.5.0 no longer sends over-range syncs (98k syncs checked). Its message mentions only over-range, so dropping the zero-length allowance was a side effect.
   - Consequence for Carbide: with `librknnrt` 2.3.2, over-range syncs fail on the current driver with or without patch 0001. `docs/HARDWARE-TESTS.md` now asks for 2.5.0 or later and for the runtime version to be recorded.
+
+## 2026-12-22 — Board NPU driver selection added to the hardware test page
+
+- **Finding:** the pinned Armbian current config (`db15c9ea6`) builds Rocket as `CONFIG_DRM_ACCEL_ROCKET=m`. Rocket and the RKNPU candidate both match `rockchip,rk3588-rknn-core`, and the image ships no `rknpu.ko`. So on a fresh board, Rocket is expected to own the NPU cores, the strict owner probe would exit 3, and `./test memsync` would find no `rknpu` node. `docs/NPU-REVIEW.md` already required a single explicit owner, but `docs/HARDWARE-TESTS.md` had no step for it.
+- **Change:** new step 0b, test-only and reversible:
+  - a modprobe blacklist file for Rocket, then a reboot;
+  - a check that Rocket is not loaded;
+  - a `vermagic` check, then `insmod` of a `rknpu.ko` built against the image's own `linux-headers` package;
+  - recovery: delete the file and reboot.
+- **Not done yet:** building that `rknpu.ko` for the 6.18.68 image kernel. It needs the headers package from the running local image build.

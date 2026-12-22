@@ -5,13 +5,15 @@ with the MI50 attached. Run them in the order below, and stop at the first
 failure: later steps depend on earlier ones. Keep every log file. This page
 lists the commands only; the linked docs explain them.
 
-None of these steps flashes firmware, loads or unloads modules, or changes
-persistent settings. Steps 1–3 and 5 are read-only. Step 4 and the MI50
+None of these steps flashes firmware. Step 0b alone loads a module and adds a
+reversible modprobe blacklist file; the other steps do not load or unload
+modules or change persistent settings. Steps 1–3 and 5 are read-only. Step 4 and the MI50
 parity and benchmark steps run work on the device.
 
 | # | Test | Command | Pass looks like | Where it came from |
 |---|------|---------|-----------------|--------------------|
 | 0 | Record the image | see below | file saved | — |
+| 0b | Select the NPU driver (test-only) | see below | `rknpu` owns the cores; Rocket not loaded | `docs/NPU-REVIEW.md` |
 | 1 | All read-only checks | `sudo ./check` | `RESULT: PASS` | README, issue #4 work |
 | 2 | NPU strict driver owner | `python3 scripts/probe-rk3588-npu.py --require-driver-owner rknpu --expect-device-count 3` | exit 0 | `docs/NPU-REVIEW.md` |
 | 3 | PMU power-domain state | see below | no genpd errors for NPU/vcodec domains | Carbide QEMU PMU model |
@@ -31,6 +33,35 @@ sudo mount -t debugfs none /sys/kernel/debug 2>/dev/null   # step 1 diagnostics 
 ```
 
 **Record the RKNN runtime version too.** `librknnrt` 2.3.2 is known to send over-range `MEM_SYNC` requests: upstream commit `892d403` captured a 0x40000-byte sync on a 0x20000-byte buffer, which made an embedding API fail with a 500. Since `a6bcdb1` the driver rejects those with `-EINVAL`, and patch 0001 keeps that rejection. Upstream reports that `librknnrt` 2.5.0 no longer sends them (`a6bcdb1`). Use 2.5.0 or later. Record the version with `python3 scripts/probe-rk3588-npu.py`, which hashes every `librknnrt.so` it finds.
+
+## 0b. Select the NPU driver (test-only, reversible)
+
+Mainline Rocket (`CONFIG_DRM_ACCEL_ROCKET=m` in the pinned Armbian current config) and the RKNPU candidate both match `rockchip,rk3588-rknn-core`. The board image ships Rocket and no `rknpu.ko` (RKNPU stays out of the production MI50 image). Udev therefore normally loads Rocket at boot, and it claims the NPU cores. In that state:
+- step 1's `./check npu` reports Rocket as the owner;
+- step 2 exits 3;
+- step 4 finds no `rknpu` render node.
+
+Steps 1 (`npu`), 2 and 4 need `rknpu` as the single owner. Never let both drivers bind, and never switch drivers while an NPU process is running (`docs/NPU-REVIEW.md`).
+
+`rknpu.ko` must be built for this image's exact kernel: the release in `uname -r`, built against that kernel's `linux-headers` package from the same Armbian build. Its `vermagic` must equal `uname -r`. Check before loading:
+
+```bash
+modinfo -F vermagic ./rknpu.ko; uname -r
+```
+
+Then:
+
+```bash
+# Test-only: keep Rocket from loading at boot. Remove this file to undo.
+echo 'blacklist rocket' | sudo tee /etc/modprobe.d/carbide-npu-test.conf
+sudo reboot
+# After the reboot:
+lsmod | grep -w rocket && echo 'Rocket is still loaded: stop here'
+sudo insmod ./rknpu.ko
+python3 scripts/probe-rk3588-npu.py --require-driver-owner rknpu --expect-device-count 3
+```
+
+The `insmod` lasts until the next reboot. **Recovery:** `sudo rm /etc/modprobe.d/carbide-npu-test.conf && sudo reboot` returns the board to the image's Rocket default. If `lsmod` still shows Rocket after the blacklist, the initramfs may be loading it. Stop there and record `lsinitramfs /boot/initrd.img-$(uname -r) | grep -i rocket` instead of forcing an unload.
 
 ## 1. Read-only checks: `sudo ./check`
 
