@@ -3321,3 +3321,10 @@ Not verified: hardware MEM_SYNC behaviour and cache maintenance (QEMU does not m
   - `892d403` (2026-10-02) added the MEM_SYNC tolerance after a live capture showed `librknnrt` 2.3.2 syncing 0x40000 bytes of a 0x20000-byte cacheable object, which broke an embedding API. That commit also made zero-length syncs succeed.
   - `a6bcdb1` (2026-10-21) removed the tolerance because `librknnrt` 2.5.0 no longer sends over-range syncs (98k syncs checked). Its message mentions only over-range, so dropping the zero-length allowance was a side effect.
   - Consequence for Carbide: with `librknnrt` 2.3.2, over-range syncs fail on the current driver with or without patch 0001. `docs/HARDWARE-TESTS.md` now asks for 2.5.0 or later and for the runtime version to be recorded.
+
+## 2026-12-22 — MI50 pin moved to the 6.18.68 rebuild line (separate pin-update branch)
+
+- **Change:** `platform/mi50-arm` moves from `6ba8629ca3b3` (Linux 6.18.67) to `448b0c8347d6` on MI50 branch `rebuild/6.18.68-rocm-6.3.3-pins` (Linux 6.18.68, ROCm 6.3.3). `448b0c8` contains `6ba8629` plus 34 commits (hipBLAS Fortran and Noble sysroot link fixes and tests). It is the exact commit of the 2026-12-18 local 6.18.68 image build. The branch head (`bbd058e`) is not used.
+- **Why:** the local image build from Carbide PR #15 (`878be00`) passed the pre-build gate (31/31). The MI50 builder then stopped before image assembly: `build-mi50-clean` still held the 6.18.68 family config from that rebuild, and the builder refuses to overwrite a config that differs from the pin. The maintainer chose to build the 6.18.68 line.
+- **Policy:** a separate pin-update branch (`pin/mi50-arm-448b0c8-20261222`), stacked on PR #15, as the README requires for MI50 pin changes.
+- **Not verified yet:** the local image build at this pin, CI on this branch, and any physical MI50 or Orange Pi qualification.
