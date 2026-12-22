@@ -171,6 +171,18 @@ class LocalBuildLauncherTests(unittest.TestCase):
             switcher = bin_dir / "docker-armbian"
             switcher.write_text(f"#!/usr/bin/env bash\nprintf called > '{switch_marker}'\n")
             switcher.chmod(0o755)
+            # docker-armbian requires root: the launcher must call it through
+            # non-interactive sudo.
+            sudo_log = tmp / "sudo-calls"
+            sudo = bin_dir / "sudo"
+            sudo.write_text(
+                "#!/usr/bin/env bash\n"
+                f"printf '%s\\n' \"$*\" >> '{sudo_log}'\n"
+                '[ "$1" = -n ] || exit 1\n'
+                "shift\n"
+                'exec "$@"\n'
+            )
+            sudo.chmod(0o755)
             env = os.environ.copy()
             env["PATH"] = f"{bin_dir}:{env['PATH']}"
             env["TEST_CONTAINERD_ROOT"] = str(containerd_root.resolve())
@@ -186,6 +198,7 @@ class LocalBuildLauncherTests(unittest.TestCase):
                 containerd_root.chmod(0o700)
             self.assertIn("verified active", result.stdout)
             self.assertTrue(switch_marker.exists())
+            self.assertIn("-n docker-armbian", sudo_log.read_text())
 
     def test_test_mode_runs_the_pinned_source_gate_without_building(self):
         with tempfile.TemporaryDirectory() as raw:

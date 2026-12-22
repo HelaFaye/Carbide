@@ -171,7 +171,10 @@ verify_containerd_root() {
   if [ "$SWITCH_DOCKER" -eq 1 ]; then
     command -v docker-armbian >/dev/null 2>&1 || fail 'docker-armbian is not in PATH.'
     log 'Switching Docker to the external Armbian containerd store.'
-    docker-armbian || fail 'docker-armbian reported a failure.'
+    # docker-armbian refuses to run without root. Use the sudo ticket from the
+    # documented `sudo -v`; -n never prompts for a password here.
+    sudo -n true 2>/dev/null || fail 'docker-armbian needs root: run sudo -v first, then retry.'
+    sudo -n docker-armbian || fail 'docker-armbian reported a failure.'
     ready=0
     for ((attempt=1; attempt<=60; attempt++)); do
       if docker info --format '{{.DockerRootDir}}' >/dev/null 2>&1; then ready=1; break; fi
