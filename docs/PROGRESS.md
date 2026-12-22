@@ -3232,3 +3232,27 @@ Exact-head validation after this correction:
 - Armbian current-kernel/RK3588 boot [#50769756590](https://github.com/HelaFaye/Carbide/actions/runs/50769756590): pending at this update.
 
 Do not call the change a fix until the exact-head guest reaches its initramfs PASS marker and the manifest reports the constrained memory layout. Even then this validates only the limited synthetic single-core boot/module-registration path, not full 16 GiB RK3588 memory topology, hardware NPU compute/DMA, SMP/PSCI or physical-board behavior.
+
+
+## 2026-12-22 — RK3588 direct-kernel PSCI stall and PMU parent gating
+
+The exact-head Armbian/QEMU run [#50769756590](https://github.com/HelaFaye/Carbide/actions/runs/50769756590) at `0d6ad3865be6ae87f0dd9dcd54eb13d88421fbab` got past the earlier `paging_init()` external abort. It then printed no serial output after `printk: legacy bootconsole [uart8250] enabled` until the 300 s harness timeout. The follow-up runs at `36ade4e2eaedc9770f8671f007025adf9b7c4664` were cancelled, apart from the RK3588 RKNPU candidate validation, which passed.
+
+Local reproduction (emulation only, same pinned kernel, driver and emulator; x86-64 container):
+
+- **Stall:** a QEMU monitor register dump at the stall showed the CPU at EL3 PC `0x200` with `X0=0x84000000` (PSCI_VERSION) and `X30` resolving to `__invoke_psci_fn_smc+0x40`. With no TF-A in direct-kernel mode, Linux's first PSCI SMC traps into empty EL3 vectors.
+- **Fix 1, PSCI (test-only):** when `-kernel` is given without `-bios`, set `rk3588_bootinfo.psci_conduit = QEMU_PSCI_CONDUIT_SMC`. QEMU's `arm_load_kernel()` then boots below EL3 and provides its built-in PSCI. The guest then proceeds to device probe.
+- **Next failure, pm-domain probe:** the guest reported `npu failed to add subdomain nputop: -22`, then `vcodec failed to add subdomain rkvdec0: -22`. Linux 6.18.66's Rockchip pm-domain driver powers off the regulator-backed npu and vcodec domains at probe. The pinned PMU stub derives each child's repair status (`0x8290`) from the child's own power bit only, so the children read as on. genpd rejects an on child under an off parent, the power controller fails to probe, and the dependent PCIe host never enumerates the VirtIO endpoint.
+- **Fix 2, PMU parent gating (test-only):** while npu (word 0 bit 1) is off, report nputop/npu1/npu2 (bits 2–4) off. While vcodec (bit 2) is off, report venc0/venc1/rkvdec0/rkvdec1 (bits 5–8) off. **This is an emulator modelling assumption, not a measured RK3588 register behaviour.**
+- **Diagnostics:**
+  - A harness timeout now appends the QEMU `-d` log tail plus a monitor register dump. PC, X30 and ELR_EL1/2/3 are mapped through `System.map` into `rk3588-qemu-stall-registers.txt`.
+  - The initramfs drains the console at exit, so its `FAIL:` line is no longer lost at panic.
+  - Two literal `\\n` escapes in the generated init program were corrected.
+- **Shutdown race (latent harness bug, first reached now that the guest passes):** after the PASS marker, init exits, Linux panics, `panic=-1` resets at once and `-no-reboot` makes QEMU exit, which removes the monitor socket before the harness can send `quit`. The harness now accepts QEMU exiting on its own after the marker, still requiring status 0; otherwise it quits through the monitor as before.
+- **Saved patch:** the CI emulator patch is now saved as `rk3588-ci-emulator.patch`, covering `src/rk3588.c` and `src/rk3588-stubs.c`, and its SHA-256 is recorded in `emulator-pins.txt`.
+
+Local result with both fixes, hand-applied first: the guest reached the PASS marker in about 6 s with `RK3588_QEMU_ONLINE_CPUS=1`, `RK3588_RKNPU_PLATFORM_DEVICES=3`, `RK3588_RKNPU_MODULE=loaded`, `RK3588_RKNPU_BOUND_CORES=0/3`, `RK3588_VIRTIO_PCI_ENDPOINTS=1` and `RK3588_MI50_1002_66A1_ENDPOINTS=0`. `Failed to enable supply: -517` lines are probe deferrals.
+
+Full CI-script rerun (fresh `RUNNER_TEMP`, fresh emulator clone and build, same local kernel/driver build): exit 0. All three `PASS: test-only` patch lines printed. The guest reached the initramfs PASS marker, and the script printed `PASS: RK3588 QEMU guest reached the NPU/PCIe initramfs evidence marker` and its final completion line. Emulator patch SHA-256 `04b4fa0472607c24332bc669be5986db8f6b8ef024b55f1ee59b6ac9139ebfaa`. The exact-head GitHub Actions run is still required before calling the CI lane fixed.
+
+Scope: this validates only the single-core synthetic boot, RKNPU module registration and emulated PCIe enumeration in QEMU. The three RKNPU cores are not bound (`0/3`). QEMU's built-in PSCI is not TF-A. Nothing here qualifies SMP, CPU idle, suspend, NPU compute/DMA, real PMU power sequencing or physical Orange Pi 5 Plus behaviour. The production kernel, DTB, image and upstream emulator checkout are unchanged.

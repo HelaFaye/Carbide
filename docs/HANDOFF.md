@@ -3766,3 +3766,19 @@ These were queued/pending at handoff. Inspect the serial log, QEMU command, memo
 2. If boot passes, retain the limitation that only 3,800 MiB low contiguous RAM is visible; do not claim full RK3588 memory or SMP/PSCI qualification.
 3. If boot still faults, decode the virtual x0 through the active early page-table mapping before proposing another memory change.
 4. Keep the RKNPU module out of the production MI50 image until physical NPU runtime and hardware gates pass.
+
+
+## 2026-12-22 — RK3588 QEMU PSCI stall and PMU parent gating
+
+**Candidate:** `integration/all-open-prs-20261219` (Carbide PR #15), on top of `36ade4e2eaedc9770f8671f007025adf9b7c4664`. Details are in `docs/PROGRESS.md` under the same date.
+
+- **Root cause of the post-earlycon stall in run [#50769756590](https://github.com/HelaFaye/Carbide/actions/runs/50769756590):** the PSCI SMC traps into empty EL3 vectors because direct-kernel mode has no TF-A. The CI script now patches the pinned emulator, test-only, to use QEMU's built-in PSCI SMC conduit.
+- **Next failure:** genpd `-EINVAL` on npu and vcodec sub-domains, because the PMU stub doesn't model parent gating. The CI script now patches the stub, test-only, so a gated parent reports its children's repair status as off. This is a modelling assumption, not measured silicon behaviour.
+- **Local emulation result:** the edited CI script passed end to end locally (exit 0, guest PASS marker, `RK3588_VIRTIO_PCI_ENDPOINTS=1`, patch SHA-256 `04b4fa04…`). The GitHub Actions exact-head run is still pending.
+
+### Next steps
+
+1. Inspect the exact-head Armbian/QEMU run for the pushed commit. Require the initramfs PASS marker, `RK3588_VIRTIO_PCI_ENDPOINTS=1`, the three patch PASS lines and the emulator-patch SHA-256 in `emulator-pins.txt`.
+2. `RK3588_RKNPU_BOUND_CORES=0/3`: the module loads but does not bind the cores in emulation. Diagnose this separately; do not relax the gate to hide it.
+3. Keep the smoke single-core. Do not claim TF-A, SMP, PSCI, CPU-idle or physical-NPU qualification.
+4. Physical Orange Pi 5 Plus verification of real PMU parent-gating behaviour remains open.

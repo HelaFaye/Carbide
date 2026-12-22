@@ -1820,6 +1820,8 @@ not test concurrent accelerator contention or infer unified memory.
 
 The current direct-kernel RKNPU smoke uses one QEMU vCPU with Linux `maxcpus=1 cpuidle.off=1`. The pinned RK3588 emulator does not supply a QEMU PSCI conduit or a direct-kernel secondary-core boot handler; its TF-A/PMU route is a separate firmware boot path. Keep this smoke explicitly single-core until that TF-A path is independently wired and tested. Do not raise `-smp` or claim SMP/PSCI/cpuidle qualification from the module-registration test.
 
+Update 2026-12-22: the pinned emulator also supplies no PSCI conduit for the boot CPU in direct-kernel mode, so Linux's first PSCI SMC traps into empty EL3 vectors. The CI script now applies a labelled test-only patch that selects QEMU's built-in PSCI SMC conduit when `-kernel` is used without `-bios`. It also models PMU parent gating: npu gates nputop/npu1/npu2, and vcodec gates venc0/venc1/rkvdec0/rkvdec1. Both are emulator modelling assumptions, not RK3588 silicon or TF-A behaviour. The smoke stays single-core; QEMU's built-in PSCI is not a qualification of TF-A, SMP, CPU idle or suspend.
+
 
 ## 2026-12-21 — constrain RK3588 direct-kernel smoke to real low-RAM window
 

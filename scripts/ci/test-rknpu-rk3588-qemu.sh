@@ -71,23 +71,65 @@ replacements = (
         "        Chardev *chr = uarts[i].serial_index >= 0\n"
         "                           ? serial_hd(uarts[i].serial_index) : NULL;\n",
     ),
+    (
+        # Direct -kernel boot loads no TF-A, so Linux's first PSCI SMC
+        # (__invoke_psci_fn_smc, PSCI_VERSION) traps into empty EL3 vectors
+        # and spins at PC 0x200. Let QEMU answer PSCI on the SMC conduit, as
+        # its virt board does; arm_load_kernel() then boots Linux below EL3
+        # and replaces the DTB /psci node with QEMU's own.
+        "    rk3588_bootinfo.firmware_loaded = ms->firmware != NULL;\n",
+        "    rk3588_bootinfo.firmware_loaded = ms->firmware != NULL;\n"
+        "    if (ms->kernel_filename && !ms->firmware) {\n"
+        "        rk3588_bootinfo.psci_conduit = QEMU_PSCI_CONDUIT_SMC;\n"
+        "    }\n",
+    ),
 )
 for old, new in replacements:
     if source.count(old) != 1:
-        raise SystemExit(f"RKQEMU UART9 patch anchor mismatch: {old!r}")
+        raise SystemExit(f"RKQEMU CI patch anchor mismatch: {old!r}")
     source = source.replace(old, new, 1)
 path.write_text(source)
 print("PASS: test-only Orange Pi 5 Plus UART9 mapping at 0xFEBC0000 / IRQ 340")
+print("PASS: test-only QEMU PSCI SMC conduit for direct-kernel boot without TF-A")
+PY
+# The pinned PMU stub derives each power domain's repair status (0x8290)
+# from that domain's own power bit only. Linux powers off the regulator-backed
+# npu and vcodec domains at probe, then reads their sub-domains as still on;
+# genpd rejects an on child under an off parent (-EINVAL), so the power
+# controller and every dependent device, PCIe included, never probes.
+# Test-only modelling assumption, not measured on RK3588 silicon: a gated
+# parent gates its sub-domains (npu: nputop/npu1/npu2; vcodec: venc0/venc1/
+# rkvdec0/rkvdec1).
+python3 - "$RKQEMU_DIR/src/rk3588-stubs.c" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+source = path.read_text()
+old = "        return 0xffffffffu & ~(off0 | off1);\n"
+new = (
+    "        if (rk_pd_power[0] & 0x2) {\n"
+    "            off0 |= 0x1c;    /* npu gates nputop/npu1/npu2 */\n"
+    "        }\n"
+    "        if (rk_pd_power[0] & 0x4) {\n"
+    "            off0 |= 0x1e0;   /* vcodec gates venc0/venc1/rkvdec0/rkvdec1 */\n"
+    "        }\n"
+) + old
+if source.count(old) != 1:
+    raise SystemExit(f"RKQEMU PMU parent-gating patch anchor mismatch: {old!r}")
+path.write_text(source.replace(old, new, 1))
+print("PASS: test-only RK3588 PMU parent gating for npu and vcodec sub-domain repair status")
 PY
 git -C "$RKQEMU_DIR" diff --check
-git -C "$RKQEMU_DIR" diff -- src/rk3588.c > "$REPORT_DIR/rk3588-opi5plus-uart9-ci.patch"
-UART9_PATCH_SHA="$(sha256sum "$REPORT_DIR/rk3588-opi5plus-uart9-ci.patch" | awk '{print $1}')"
-printf 'RK3588 UART9 CI patch SHA-256: %s\\n' "$UART9_PATCH_SHA" | tee -a "$REPORT_DIR/emulator-pins.txt"
+git -C "$RKQEMU_DIR" diff -- src/rk3588.c src/rk3588-stubs.c > "$REPORT_DIR/rk3588-ci-emulator.patch"
+EMULATOR_PATCH_SHA="$(sha256sum "$REPORT_DIR/rk3588-ci-emulator.patch" | awk '{print $1}')"
+printf 'RK3588 CI emulator patch (UART9, PSCI conduit, PMU parent gating) SHA-256: %s\n' "$EMULATOR_PATCH_SHA" | tee -a "$REPORT_DIR/emulator-pins.txt"
 printf 'RK3588 QEMU machine commit: %s\n' "$actual_rkqemu"
 printf 'QEMU submodule commit: %s\n' "$actual_qemu"
 
 # The upstream repository's own CI uses this same build target and regression
-# set. Do not patch or modify the third-party checkout.
+# set. Apart from the labelled test-only patches above, do not modify the
+# third-party checkout.
 make -C "$RKQEMU_DIR" qemu
 test -x "$QEMU_BIN"
 MACHINE_LIST="$("$QEMU_BIN" -M help)"
@@ -145,6 +187,7 @@ cat > "$REPORT_DIR/rk3588-qemu-init.c" <<'EOF'
 #include <sys/mount.h>
 #include <sys/syscall.h>
 #include <sys/types.h>
+#include <termios.h>
 #include <unistd.h>
 
 static int read_small_file(const char *path, char *buffer, size_t capacity)
@@ -264,6 +307,14 @@ static int count_pci_devices(unsigned long wanted_vendor,
     return count;
 }
 
+/* Let queued console output (including FAIL lines) reach the UART before
+ * init exits and the kernel panics. */
+static void drain_console(void)
+{
+    tcdrain(STDOUT_FILENO);
+    tcdrain(STDERR_FILENO);
+}
+
 static int fail(const char *message)
 {
     dprintf(STDERR_FILENO, "FAIL: %s (errno=%d)\n", message, errno);
@@ -272,6 +323,7 @@ static int fail(const char *message)
 
 int main(void)
 {
+    atexit(drain_console);
     if (mount("proc", "/proc", "proc", MS_NOSUID | MS_NODEV | MS_NOEXEC, NULL) < 0)
         return fail("mount proc");
     if (mount("sysfs", "/sys", "sysfs", MS_NOSUID | MS_NODEV | MS_NOEXEC, NULL) < 0)
@@ -282,11 +334,11 @@ int main(void)
     long online_cpus = sysconf(_SC_NPROCESSORS_ONLN);
     if (online_cpus != 1) {
         dprintf(STDERR_FILENO,
-                "FAIL: expected a single online CPU in the QEMU smoke guest, got %ld\\n",
+                "FAIL: expected a single online CPU in the QEMU smoke guest, got %ld\n",
                 online_cpus);
         return 1;
     }
-    printf("RK3588_QEMU_ONLINE_CPUS=%ld\\n", online_cpus);
+    printf("RK3588_QEMU_ONLINE_CPUS=%ld\n", online_cpus);
     fflush(stdout);
 
     int npu_devices = count_npu_platform_devices();
@@ -343,15 +395,17 @@ cp "$DRIVER_DIR/rknpu.ko" "$INITRD_DIR/rknpu.ko"
     find . -print0 | cpio --null -o --format=newc > "$INITRD"
 )
 
-python3 - "$QEMU_BIN" "$IMAGE" "$DTB" "$INITRD" "$REPORT_DIR" <<'PY'
+python3 - "$QEMU_BIN" "$IMAGE" "$DTB" "$INITRD" "$REPORT_DIR" "$KERNEL_DIR/System.map" <<'PY'
+import bisect
 import json
 from pathlib import Path
+import re
 import socket
 import subprocess
 import sys
 import time
 
-qemu, image, dtb, initrd, report = map(str, sys.argv[1:])
+qemu, image, dtb, initrd, report, system_map = map(str, sys.argv[1:])
 root = Path(report)
 serial_log = root / "rk3588-kernel-serial.log"
 qemu_log = root / "rk3588-kernel-qemu.log"
@@ -415,7 +469,68 @@ cmd = [
 def evidence_tail():
     serial = serial_log.read_text(errors="replace") if serial_log.exists() else ""
     stderr = host_log.read_text(errors="replace") if host_log.exists() else ""
-    return "SERIAL:\n" + serial[-12000:] + "\nQEMU STDERR:\n" + stderr[-8000:]
+    guest = qemu_log.read_text(errors="replace") if qemu_log.exists() else ""
+    return ("SERIAL:\n" + serial[-12000:] + "\nQEMU STDERR:\n" + stderr[-8000:] +
+            "\nQEMU -d guest_errors,unimp,invalid_mem LOG (tail):\n" + guest[-8000:])
+
+
+def monitor_commands(commands):
+    """Run HMP commands on the live QEMU monitor and return their raw output."""
+    out = []
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+        sock.settimeout(10)
+        sock.connect(str(monitor))
+        buf = bytearray()
+        while b"(qemu) " not in buf:
+            chunk = sock.recv(4096)
+            if not chunk:
+                raise OSError("QEMU monitor closed before greeting")
+            buf.extend(chunk)
+        for command in commands:
+            sock.sendall(command.encode() + b"\n")
+            buf = bytearray()
+            while not buf.endswith(b"(qemu) "):
+                chunk = sock.recv(65536)
+                if not chunk:
+                    break
+                buf.extend(chunk)
+            out.append(f"(qemu) {command}\n" + buf.decode(errors="replace").replace("\r", ""))
+    return "\n".join(out)
+
+
+def kernel_symbol(address):
+    """Map a kernel virtual address to symbol+offset using System.map."""
+    try:
+        entries = []
+        for line in Path(system_map).read_text().splitlines():
+            parts = line.split()
+            if len(parts) == 3 and parts[1] in "tTwW":
+                entries.append((int(parts[0], 16), parts[2]))
+    except (OSError, ValueError):
+        return "System.map unavailable"
+    entries.sort()
+    index = bisect.bisect_right([entry[0] for entry in entries], address) - 1
+    if index < 0:
+        return "before the first text symbol"
+    start, name = entries[index]
+    return f"{name}+0x{address - start:x}"
+
+
+def stall_diagnostics():
+    """Capture where the stalled guest CPU is, without changing the boot configuration."""
+    try:
+        raw = monitor_commands(["info registers", "x /8i $pc"])
+    except OSError as exc:
+        return f"\nSTALL DIAGNOSTICS UNAVAILABLE: {exc}\n"
+    lines = [raw]
+    for name in ("PC", "X30", "ELR_EL1", "ELR_EL2", "ELR_EL3"):
+        match = re.search(rf"\b{name}=([0-9a-fA-F]+)", raw)
+        if match:
+            value = int(match.group(1), 16)
+            lines.append(f"{name}=0x{value:016x} -> {kernel_symbol(value)}")
+    text = "\n".join(lines) + "\n"
+    (root / "rk3588-qemu-stall-registers.txt").write_text(text, encoding="utf-8")
+    return "\nSTALL DIAGNOSTICS (QEMU monitor at timeout):\n" + text
 
 with host_log.open("wb") as stderr:
     proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL,
@@ -429,7 +544,7 @@ with host_log.open("wb") as stderr:
             output = serial_log.read_bytes() if serial_log.exists() else b""
             if marker in output:
                 if cpu_marker not in output:
-                    raise SystemExit("guest passed without single-CPU evidence:\\n" + evidence_tail())
+                    raise SystemExit("guest passed without single-CPU evidence:\n" + evidence_tail())
                 break
             if failure in output:
                 raise SystemExit(evidence_tail())
@@ -441,12 +556,19 @@ with host_log.open("wb") as stderr:
             time.sleep(0.5)
         else:
             raise SystemExit("RK3588 QEMU guest did not reach the initramfs PASS marker:\n" +
-                             evidence_tail())
+                             evidence_tail() + stall_diagnostics())
 
         # Stop QEMU through its monitor after all guest evidence is written.
+        # After the marker, init exits, Linux panics, panic=-1 requests an
+        # immediate reset and -no-reboot turns that into a QEMU exit. QEMU can
+        # therefore be gone (with its monitor socket) before we connect; that
+        # exit is expected and is accepted only with status 0 below.
+        quit_sent = False
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
             sock.settimeout(10)
             for _ in range(100):
+                if proc.poll() is not None:
+                    break
                 try:
                     sock.connect(str(monitor))
                     break
@@ -455,13 +577,23 @@ with host_log.open("wb") as stderr:
             else:
                 raise SystemExit("QEMU monitor socket did not become available:\n" +
                                  evidence_tail())
-            greeting = bytearray()
-            while b"(qemu) " not in greeting:
-                chunk = sock.recv(4096)
-                if not chunk:
-                    raise SystemExit("QEMU monitor closed before greeting")
-                greeting.extend(chunk)
-            sock.sendall(b"quit\n")
+            if proc.poll() is None:
+                greeting = bytearray()
+                try:
+                    while b"(qemu) " not in greeting:
+                        chunk = sock.recv(4096)
+                        if not chunk:
+                            break
+                        greeting.extend(chunk)
+                    if b"(qemu) " in greeting:
+                        sock.sendall(b"quit\n")
+                        quit_sent = True
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+                if not quit_sent and proc.poll() is None:
+                    time.sleep(1)
+                    if proc.poll() is None:
+                        raise SystemExit("QEMU monitor closed before greeting")
 
         status = proc.wait(timeout=15)
         if status != 0:
