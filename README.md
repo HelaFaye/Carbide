@@ -84,7 +84,8 @@ API; do not add PVE administration to the OpenAI-compatible inference API.
 
 ## Hardware checks on a fresh install
 
-On the board, from a fresh image install:
+The full on-hardware test sequence, with pass criteria, is in
+[docs/HARDWARE-TESTS.md](docs/HARDWARE-TESTS.md). On the board, from a fresh image install:
 
     git clone https://github.com/HelaFaye/Carbide.git
     cd Carbide

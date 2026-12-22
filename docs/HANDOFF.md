@@ -145,6 +145,10 @@ all passed.
 
 ## Hardware and release gates
 
+After each build and flash, run the on-hardware sequence in
+`docs/HARDWARE-TESTS.md` (read-only checks, NPU owner, PMU domains,
+`./test memsync`, MI50 parity) and record the results.
+
 Do not flash U-Boot, change DDR timings, enable the optional memory guard
 overlay, or run destructive hardware tests from a cloud environment.
 

@@ -1,0 +1,128 @@
+# On-hardware tests: quick reference
+
+Run these after each image build and flash, on the Orange Pi 5 Plus (RK3588)
+with the MI50 attached. Run them in the order below, and stop at the first
+failure: later steps depend on earlier ones. Keep every log file. This page
+lists the commands only; the linked docs explain them.
+
+None of these steps flashes firmware, loads or unloads modules, or changes
+persistent settings. Steps 1–3 and 5 are read-only. Step 4 and the MI50
+parity and benchmark steps run work on the device.
+
+| # | Test | Command | Pass looks like | Where it came from |
+|---|------|---------|-----------------|--------------------|
+| 0 | Record the image | see below | file saved | — |
+| 1 | All read-only checks | `sudo ./check` | `RESULT: PASS` | README, issue #4 work |
+| 2 | NPU strict driver owner | `python3 scripts/probe-rk3588-npu.py --require-driver-owner rknpu --expect-device-count 3` | exit 0 | `docs/NPU-REVIEW.md` |
+| 3 | PMU power-domain state | see below | no genpd errors for NPU/vcodec domains | Carbide QEMU PMU model |
+| 4 | RKNPU MEM_SYNC | `sudo ./test memsync` | `edge cases: PASS` and `RESULT: PASS` | issue #4 |
+| 5 | MI50 | `sudo ./check mi50` (part of step 1) | no `[FAIL]` | `platform/mi50-arm` |
+| 6 | MI50 numerics | `gpu-parity.sh -b ROCm0` (see below) | exit 0 | `platform/mi50-arm` |
+
+## 0. Setup and image identity
+
+```bash
+git clone https://github.com/HelaFaye/Carbide.git
+cd Carbide
+git submodule update --init platform/mi50-arm
+sudo mount -t debugfs none /sys/kernel/debug 2>/dev/null   # step 1 diagnostics and step 3 read debugfs
+{ date -u; uname -a; cat /etc/os-release; git rev-parse HEAD; modinfo rknpu 2>&1 | head -5; } \
+  | tee "carbide-image-$(date -u +%Y%m%dT%H%M%SZ).txt"
+```
+
+## 1. Read-only checks: `sudo ./check`
+
+`sudo ./check` runs `npu` and `mi50` and saves `carbide-check-<UTC>.log`. Run
+`sudo ./check npu` or `sudo ./check mi50` for one part only.
+
+- **npu:** all 3 cores must be bound. When they are not, the output shows each
+  core's deferred-probe reason, the `vdd_npu_s0` supply regulator and whether
+  `arm-scmi` is bound. In QEMU the cores defer on the RK8602 regulator and the
+  SCMI clock, so `0/3` is a known emulator limitation. On the board, `0/3` is
+  a real failure.
+- **mi50:** runs the pinned `platform/mi50-arm/scripts/check-mi50.sh`. Fix the
+  first `[FAIL]` and run it again.
+
+A pass shows only that the hardware is enumerated and the drivers are bound.
+It is not evidence of NPU job submission or GPU inference.
+
+## 2. NPU strict driver owner
+
+```bash
+python3 scripts/probe-rk3588-npu.py --require-driver-owner rknpu --expect-device-count 3
+```
+
+Exit status: 0 = pass; 2 = nothing bound; 3 = some core is not owned by
+`rknpu` alone (for example Rocket, or a mix); 4 = not exactly 3 NPU devices.
+The owner comparison is case-insensitive because `rknpu.ko` registers its
+platform driver as `RKNPU` (fixed 2026-12-22).
+
+Optional, while a workload runs: `python3 scripts/sample-rk3588-npu.py
+--duration 30 --interval 1` collects read-only NPU load, devfreq, IRQ and
+thermal samples.
+
+## 3. PMU power-domain state (NPU and vcodec)
+
+The CI emulator patch assumes that when a parent domain is gated, its
+children's repair status reads as off. This is a modelling choice, not a
+measurement. The board run is the check:
+
+```bash
+sudo cat /sys/kernel/debug/pm_genpd/pm_genpd_summary | tee carbide-genpd.txt
+sudo dmesg | grep -iE 'genpd|pm_domain|power-domain|rknpu|vcodec|vdpu|vepu|rkvdec|rkvenc' | tee carbide-genpd-dmesg.txt
+```
+
+Pass: the NPU and vcodec domains are listed, and `dmesg` shows no `-EINVAL`
+(or other probe error) for them. Save both files. If a failure shows up, compare
+it with the QEMU model before changing anything: see "RK3588 QEMU PSCI stall
+and PMU parent gating" in `docs/HANDOFF.md`.
+
+## 4. RKNPU MEM_SYNC: `sudo ./test memsync`
+
+Needs `gcc`, `git` and network access. It first checks that the NPU cores are
+bound. It then fetches the pinned driver source, applies
+`patches/rknpu/0001` and `0002`, builds upstream's stress test and runs it
+against the loaded module. Optional arguments: `[threads] [iters]` (default
+4 × 500; the QEMU soak used 8 × 4000).
+
+Pass: every edge case says `PASS`, `edge cases: PASS`, `failures=0`, and
+`RESULT: PASS`. The log is `carbide-test-memsync-<UTC>.log`.
+
+For reference, in QEMU the unpatched module fails exactly `zero-length
+(offset 0)` and `offset==size, size 0` with `errno=22`. If the board shows
+the same failures, the loaded module lacks patch 0001.
+
+**After it passes:**
+1. Add the board result to `docs/upstream/rknpu-memsync-pr.md`.
+2. The account owner opens the upstream PR from the compare link in that file.
+3. Close issue #4.
+
+Do not run the driver repository's `test-suite/run-official-demo.sh`
+unchanged. It switches the CPU and NPU governors to `performance` and never
+restores them (see `docs/NPU-REVIEW.md`).
+
+## 5–6. MI50 (pinned `platform/mi50-arm`)
+
+```bash
+cd platform/mi50-arm
+sudo ./scripts/check-mi50.sh                        # same as ./check mi50
+./scripts/arm-cpu.sh --check-build ~/llama.cpp/build-hip   # build uses only instructions these cores have
+. ./scripts/rocm-env.sh && rocminfo | grep gfx906
+LLAMA_BIN=~/llama.cpp/build-hip/bin ./scripts/gpu-parity.sh -b ROCm0
+```
+
+`gpu-parity.sh` must pass before any model inference counts. RK3588 PCIe is
+not cache-coherent, and a missing coherency patch shows up as wrong numbers,
+not as a crash. Exit status 0 = every operation matched the CPU, 3 = no GPU
+backend found.
+
+Performance comes after correctness and is a separate, longer run:
+`./scripts/cpu-threads-bench.sh MODEL.gguf -- -ngl 99`. Record the exact
+model, build and settings with each result.
+
+## After the run
+
+Write down what passed, what failed and what was skipped, and attach the logs
+in `docs/PROGRESS.md` and `docs/HANDOFF.md`. Steps 1–4 being green still does
+not qualify NPU inference or MI50 HIP inference. Those need the gates in
+`docs/NPU-REVIEW.md` ("Qualification gates") and in `platform/mi50-arm`.

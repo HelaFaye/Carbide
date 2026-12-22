@@ -112,6 +112,9 @@ security policy, and qualification.
   `tests/test_test_entrypoint.py`); never load/unload modules or flash there. When an emulator cannot model a path,
   state the limitation and route its verification to `./check` on the
   board after the full image build; do not invent emulator behaviour.
+- `docs/HARDWARE-TESTS.md` is the single on-hardware run sequence. When a
+  board-side command, hardware gate or pass criterion is added or changed,
+  update it in the same change.
 
 ## 5. Image and runtime reproducibility
 
