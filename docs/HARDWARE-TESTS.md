@@ -30,6 +30,8 @@ sudo mount -t debugfs none /sys/kernel/debug 2>/dev/null   # step 1 diagnostics 
   | tee "carbide-image-$(date -u +%Y%m%dT%H%M%SZ).txt"
 ```
 
+**Record the RKNN runtime version too.** `librknnrt` 2.3.2 is known to send over-range `MEM_SYNC` requests: upstream commit `892d403` captured a 0x40000-byte sync on a 0x20000-byte buffer, which made an embedding API fail with a 500. Since `a6bcdb1` the driver rejects those with `-EINVAL`, and patch 0001 keeps that rejection. Upstream reports that `librknnrt` 2.5.0 no longer sends them (`a6bcdb1`). Use 2.5.0 or later. Record the version with `python3 scripts/probe-rk3588-npu.py`, which hashes every `librknnrt.so` it finds.
+
 ## 1. Read-only checks: `sudo ./check`
 
 `sudo ./check` runs `npu` and `mi50` and saves `carbide-check-<UTC>.log`. Run

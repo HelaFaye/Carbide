@@ -3317,3 +3317,7 @@ Not verified: hardware MEM_SYNC behaviour and cache maintenance (QEMU does not m
 - Rockchip's vendor `rknpu` 0.9.8 `rknpu_gem_sync_ioctl()` (`rockchip-linux/kernel` `drivers/rknpu/rknpu_gem.c`; same code on `develop-6.1` @ `77168c8d5ab8` and `develop-5.10` @ `95a3ad83f7f9`) never checks `size`. A zero-length sync on a cacheable object returns 0, and a non-cacheable object gets `-EINVAL`. This matches the patched candidate's behaviour.
 - The vendor driver has no range checks, so `a6bcdb1`'s over-range rejection is hardening beyond the vendor behaviour; the patch keeps it.
 - Recorded in `docs/upstream/rknpu-memsync-pr.md`. It is source reading only; `librknnrt`'s actual use of zero-length syncs is still not established.
+- Driver history (local clone of `lurenJBD/rk3588-rknn-core`):
+  - `892d403` (2026-10-02) added the MEM_SYNC tolerance after a live capture showed `librknnrt` 2.3.2 syncing 0x40000 bytes of a 0x20000-byte cacheable object, which broke an embedding API. That commit also made zero-length syncs succeed.
+  - `a6bcdb1` (2026-10-21) removed the tolerance because `librknnrt` 2.5.0 no longer sends over-range syncs (98k syncs checked). Its message mentions only over-range, so dropping the zero-length allowance was a side effect.
+  - Consequence for Carbide: with `librknnrt` 2.3.2, over-range syncs fail on the current driver with or without patch 0001. `docs/HARDWARE-TESTS.md` now asks for 2.5.0 or later and for the runtime version to be recorded.
