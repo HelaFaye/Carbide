@@ -73,6 +73,7 @@ resources; do not combine their memory into one pool.
 | --- | --- | --- |
 | AMD MI50 / gfx906 | ROCm/HIP with a reviewed gfx906 engine; Vulkan/RADV separately qualified | Main high-memory inference and suitable GPU compute |
 | RK3588 NPU | Rockchip RKNPU driver with RKLLM, or reviewed RKNPU2 llama.cpp backend | Small/medium converted LLMs and operations proven on NPU |
+| RK3588 NPU (research option) | Mainline Rocket with a Carbide-owned compiler and scheduler (see below) | Open-source, mainline-only path; no workload qualified yet |
 | RK3588 Mali GPU | Mesa graphics/Vulkan/OpenCL as provided by the actual stack | Display/graphics; compute only after workload-specific measurement |
 | RK3588 CPU | Native CPU backend | Control services, orchestration, fallback and suitable CPU workloads |
 
@@ -133,6 +134,31 @@ python3 scripts/probe-rk3588-npu.py \
 This is a read-only post-boot binding assertion. It does not load modules or
 change the system. Image configuration must separately disable/blacklist
 the competing driver and then verify the actual driver symlinks.
+
+### Research option: own compiler and scheduler on mainline Rocket (planned, 2026-12-22)
+
+An additional NPU path, alongside the vendor RKNPU route, not instead of it. Status: **planned**. Nothing is implemented or measured yet.
+
+**Why:**
+- it runs on a mainline kernel driver (Rocket, `drivers/accel/rocket`, `CONFIG_DRM_ACCEL_ROCKET=m` in the pinned Armbian config);
+- it needs no out-of-tree module;
+- it needs no proprietary `librknnrt`/`librkllmrt`, which avoids their redistribution limits (see `docs/NPU-REVIEW.md`).
+
+**What exists today:**
+- **Rocket's interface** has four ioctls: `CREATE_BO`, `SUBMIT`, `PREP_BO`, `FINI_BO` (`include/uapi/drm/rocket_accel.h`). It is not the `rknpu` interface, so none of the vendor runtimes or the RKNPU2 llama.cpp backend can use it.
+- **Reference userspace:** Mesa Teflon (a TensorFlow Lite external delegate). Its documented RK3588 workloads are CNNs such as MobileNet and SSDLite. No transformer or LLM support is documented. Use Mesa's Rocket driver as the reference for building the NPU's job buffers. Record the exact Mesa revision and licence before copying or deriving anything.
+
+**Work, in order:**
+1. **Source study:** pin the Rocket kernel source (matching the image kernel) and a Mesa revision. Document job submission, buffer-object lifetime, cache maintenance (`PREP_BO`/`FINI_BO`) and multi-core use from that source. Label facts taken from source separately from hypotheses.
+2. **Rocket-only boot profile:** test-only and reversible, the mirror image of step 0b in `docs/HARDWARE-TESTS.md`. Rocket must own all three cores (`probe-rk3588-npu.py --require-driver-owner rocket --expect-device-count 3`), and `rknpu` must not be loaded. The two paths never run in the same boot.
+3. **First operator:** one INT8 matrix multiply submitted through Rocket. Check it bit-exactly against a CPU reference, reusing the shapes and thresholds of the existing MatMul conformance harness (`scripts/research/littlebit_rknpu/`).
+4. **Scheduler:** split work across the three cores, overlap transfers, and enforce cache maintenance. Add a Rocket-only fault/timeout test.
+5. **Transformer pieces:** MatMul-heavy layers first, then attention or other parts only where the hardware supports them; everything else falls back to the CPU. Count operations offloaded, CPU fallbacks and errors explicitly.
+6. **Integration:** an engine backend behind the same gateway and device-permission model as the other backends.
+
+**Gates:** the same as every NPU path (`docs/NPU-REVIEW.md`, "Qualification gates"): output correctness against a corpus, proof of real NPU activity, latency, throughput, memory and thermal measurements, and repeated load and restart. Rocket enumerating or binding is not evidence of correctness or performance.
+
+**Not established:** whether the RK3588 NPU's operator set and memory model can run LLM layers efficiently through Rocket at all.
 
 ## Phase 0 — establish the integration repository
 

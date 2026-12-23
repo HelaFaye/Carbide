@@ -3346,3 +3346,16 @@ Not verified: hardware MEM_SYNC behaviour and cache maintenance (QEMU does not m
 - **Not in the image:** `rknpu.ko`, by design. Follow `docs/HARDWARE-TESTS.md` step 0b on the board.
 - **Fixes found during the build:** the launcher called `docker-armbian` without sudo (fixed in `878be00`); the builder refused the stale 6.18.68 family config under the 6.18.67 pin (resolved by this pin change).
 - **Not verified:** board boot, MI50 PCIe/KFD/HIP, NPU binding and MEM_SYNC on hardware.
+## 2026-12-22 — Board NPU driver selection added to the hardware test page
+
+- **Finding:** the pinned Armbian current config (`db15c9ea6`) builds Rocket as `CONFIG_DRM_ACCEL_ROCKET=m`. Rocket and the RKNPU candidate both match `rockchip,rk3588-rknn-core`, and the image ships no `rknpu.ko`. So on a fresh board, Rocket is expected to own the NPU cores, the strict owner probe would exit 3, and `./test memsync` would find no `rknpu` node. `docs/NPU-REVIEW.md` already required a single explicit owner, but `docs/HARDWARE-TESTS.md` had no step for it.
+- **Change:** new step 0b, test-only and reversible:
+  - a modprobe blacklist file for Rocket, then a reboot;
+  - a check that Rocket is not loaded;
+  - a `vermagic` check, then `insmod` of a `rknpu.ko` built against the image's own `linux-headers` package;
+  - recovery: delete the file and reboot.
+- **Not done yet:** building that `rknpu.ko` for the 6.18.68 image kernel. It needs the headers package from the running local image build.
+
+## 2026-12-22 — Plan: Rocket compiler/scheduler research option
+
+- Added to `docs/PLAN.md` as a planned research option alongside the vendor RKNPU path: a Carbide-owned compiler and scheduler on the mainline Rocket interface (four ioctls; Mesa Teflon as the CNN-only reference). It covers ordered work items, a Rocket-only boot profile, and the shared NPU qualification gates. Nothing implemented.
