@@ -3359,3 +3359,11 @@ Not verified: hardware MEM_SYNC behaviour and cache maintenance (QEMU does not m
 ## 2026-12-22 — Plan: Rocket compiler/scheduler research option
 
 - Added to `docs/PLAN.md` as a planned research option alongside the vendor RKNPU path: a Carbide-owned compiler and scheduler on the mainline Rocket interface (four ioctls; Mesa Teflon as the CNN-only reference). It covers ordered work items, a Rocket-only boot profile, and the shared NPU qualification gates. Nothing implemented.
+
+## 2026-12-23 — OmniCortex pin moved to `2eac309` (separate pin-update branch)
+
+- **Change:** `workbench/omnicortex` moves from `adf932704803` to `2eac3096261695051538b2dd29f40ec64caa7312`, OmniCortex `main` at the merge of OmniCortex PR #56. The range has 118 files changed. It brings the licensing source register and contributor-rights audit (#52/#53), the paired SWE-bench Lite prediction pilot (#57), the macOS native-tool architecture fix (#59), the audit fixes (#58: cross-site guard, real sandbox, scikit-learn 1.10, Studio live-stat test race) and the LittleBit GGUF CPU throughput A/B (#56). OmniCortex licence files are unchanged, so `docs/LICENSING.md` keeps its status text.
+- **Evidence before the pin:** OmniCortex `main` CI passed at the #58 and #56 merges, except that the #56 macOS ARM64 installer job never got a runner (cancelled three times). Local suites: 1,265 passed on the #58 merge tree; 1,276 passed and ruff passed on the #56 + #58 tree.
+- **Policy:** a separate pin-update branch (`pin/omnicortex-2eac309-20261223`), stacked on the MI50 pin branch `pin/mi50-arm-448b0c8-20261222`. The HANDOFF current-pin list also now names the MI50 pin `448b0c8` (it still showed `6810a56`).
+- **Not verified yet:** Carbide CI on this branch, an image build at this pin (the 2026-12-22 image used `adf9327`), and any hardware run.
+
