@@ -3371,3 +3371,12 @@ Not verified: hardware MEM_SYNC behaviour and cache maintenance (QEMU does not m
 ## 2026-12-23 — Board clone instructions point at `main` again
 
 - PRs #15, #16 and #17 merged, so `main` pins `platform/mi50-arm` at `448b0c8`, the MI50 commit of the 2026-12-22 image. The board clone commands in `README.md` and `docs/HARDWARE-TESTS.md` no longer need `-b pin/mi50-arm-448b0c8-20261222`.
+
+## 2026-12-23 — MI50 pin aligned with VexRock at mi50-arm `main` `71efc86` (separate pin-update branch)
+
+- **Change:** `platform/mi50-arm` moves from `448b0c8347d6` to `71efc86f96f71ccf0111afc75b8e862789069aad`, mi50-arm `main` after PR #23 (combined platform candidate, Linux 6.18.68) and PR #24 (hash-verified downstream payloads) merged on 2026-12-23. `448b0c8` is an ancestor. VexRock pins the same commit (VexRock PR #22).
+- **Image-relevant difference:** no kernel, kernel-config or patch change. The image customizer changes one log message. New build-time pieces are SBOM/notice-bundle generation and the downstream hook/payload contracts, which Carbide does not configure. `scripts/tune-rk3588-pcie.sh` is opt-in and dry-run by default. The ROCm prefix is reused when its input digest matches.
+- **Why:** the maintainer chose to align both distributions on one MI50 core and rebuild both images.
+- **Also:** `docs/LICENSING.md` still named an older MI50 pin (`b4a122a`); it now names this one.
+- **Not verified yet:** a Carbide image build at this pin, and any physical MI50 or Orange Pi qualification. The 2026-12-22 local image was built from `448b0c8`.
+
