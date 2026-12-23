@@ -87,7 +87,7 @@ API; do not add PVE administration to the OpenAI-compatible inference API.
 The full on-hardware test sequence, with pass criteria, is in
 [docs/HARDWARE-TESTS.md](docs/HARDWARE-TESTS.md). On the board, from a fresh image install:
 
-    git clone https://github.com/HelaFaye/Carbide.git
+    git clone -b pin/mi50-arm-448b0c8-20261222 https://github.com/HelaFaye/Carbide.git   # until merged into main
     cd Carbide
     git submodule update --init platform/mi50-arm
     sudo ./check          # every check; saves carbide-check-<UTC time>.log
