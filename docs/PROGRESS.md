@@ -3322,6 +3322,30 @@ Not verified: hardware MEM_SYNC behaviour and cache maintenance (QEMU does not m
   - `a6bcdb1` (2026-10-21) removed the tolerance because `librknnrt` 2.5.0 no longer sends over-range syncs (98k syncs checked). Its message mentions only over-range, so dropping the zero-length allowance was a side effect.
   - Consequence for Carbide: with `librknnrt` 2.3.2, over-range syncs fail on the current driver with or without patch 0001. `docs/HARDWARE-TESTS.md` now asks for 2.5.0 or later and for the runtime version to be recorded.
 
+## 2026-12-22 — MI50 pin moved to the 6.18.68 rebuild line (separate pin-update branch)
+
+- **Change:** `platform/mi50-arm` moves from `6ba8629ca3b3` (Linux 6.18.67) to `448b0c8347d6` on MI50 branch `rebuild/6.18.68-rocm-6.3.3-pins` (Linux 6.18.68, ROCm 6.3.3). `448b0c8` contains `6ba8629` plus 34 commits (hipBLAS Fortran and Noble sysroot link fixes and tests). It is the exact commit of the 2026-12-18 local 6.18.68 image build. The branch head (`bbd058e`) is not used.
+- **Why:** the local image build from Carbide PR #15 (`878be00`) passed the pre-build gate (31/31). The MI50 builder then stopped before image assembly: `build-mi50-clean` still held the 6.18.68 family config from that rebuild, and the builder refuses to overwrite a config that differs from the pin. The maintainer chose to build the 6.18.68 line.
+- **Policy:** a separate pin-update branch (`pin/mi50-arm-448b0c8-20261222`), stacked on PR #15, as the README requires for MI50 pin changes.
+- **Not verified yet:** the local image build at this pin, CI on this branch, and any physical MI50 or Orange Pi qualification.
+
+## 2026-12-22 — Local image build at this pin (maintainer laptop)
+
+- **Sources:** Carbide `82ddf02` (PR #15 plus this pin), mi50-arm `448b0c8`, OmniCortex `adf9327`, Armbian `db15c9ea6`. Linux v6.18.68 (`a3c82e3f`), with the same kernel package hash as the 2026-12-18 build (`Sa3c8-D7c7d-P5aca-…`). ROCm 6.3.3 prefix reused, inputs digest v2 `eb328134…`. Docker and containerd on the external `docker-armbian` store.
+- **Results, in order:**
+  1. Launcher pre-build gate: 31 passed, 0 failed.
+  2. Armbian `kernel-patches-to-git` validation passed (14:05 local).
+  3. Image assembled at 14:27, report written at 14:35 (`mi50-image-report-local-20261222T220504Z-1714640`).
+- **Image:** `Armbian-unofficial_26.11.0-trunk_Orangepi5-plus_resolute_current_6.18.68_kde-plasma_desktop.img`
+  - `.img` SHA-256 `bf7c221679316c308eea92b491e71a0f5cf954568c4e74e88886dc7898284f8c`
+  - `.img.zst` SHA-256 `07f097fe2ce005124eb70a81da7be1aecb24d0ee781fd43b90a6ebf8f2a4a943`
+- **Manifest readiness:** alpha, 70/100.
+  - `included_source_component_compile` passed: ROCm/HIP core, rocBLAS, hipBLAS, gfx906 Tensile kernels and the MI50 amdgpu module.
+  - `image_integrity` passed, 14 checks: GPT/ext4, Resolute identity, AArch64 ELF and dependency closure, ROCm symlinks, MI50 systemd/udev integration, amdgpu module, zstd, SHA-256 and split reassembly, Docker `.tmp` mount.
+  - `orangepi5_plus_boot` (0/3 cold boots), `mi50_pcie_driver_kfd` (0/5) and the HIP workload gates are `not_tested`.
+- **Not in the image:** `rknpu.ko`, by design. Follow `docs/HARDWARE-TESTS.md` step 0b on the board.
+- **Fixes found during the build:** the launcher called `docker-armbian` without sudo (fixed in `878be00`); the builder refused the stale 6.18.68 family config under the 6.18.67 pin (resolved by this pin change).
+- **Not verified:** board boot, MI50 PCIe/KFD/HIP, NPU binding and MEM_SYNC on hardware.
 ## 2026-12-22 — Board NPU driver selection added to the hardware test page
 
 - **Finding:** the pinned Armbian current config (`db15c9ea6`) builds Rocket as `CONFIG_DRM_ACCEL_ROCKET=m`. Rocket and the RKNPU candidate both match `rockchip,rk3588-rknn-core`, and the image ships no `rknpu.ko`. So on a fresh board, Rocket is expected to own the NPU cores, the strict owner probe would exit 3, and `./test memsync` would find no `rknpu` node. `docs/NPU-REVIEW.md` already required a single explicit owner, but `docs/HARDWARE-TESTS.md` had no step for it.

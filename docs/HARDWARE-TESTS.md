@@ -24,7 +24,7 @@ parity and benchmark steps run work on the device.
 ## 0. Setup and image identity
 
 ```bash
-git clone https://github.com/HelaFaye/Carbide.git
+git clone -b pin/mi50-arm-448b0c8-20261222 https://github.com/HelaFaye/Carbide.git   # until merged into main
 cd Carbide
 git submodule update --init platform/mi50-arm
 sudo mount -t debugfs none /sys/kernel/debug 2>/dev/null   # step 1 diagnostics and step 3 read debugfs
