@@ -3380,3 +3380,10 @@ Not verified: hardware MEM_SYNC behaviour and cache maintenance (QEMU does not m
 - **Also:** `docs/LICENSING.md` still named an older MI50 pin (`b4a122a`); it now names this one.
 - **Not verified yet:** a Carbide image build at this pin, and any physical MI50 or Orange Pi qualification. The 2026-12-22 local image was built from `448b0c8`.
 
+## 2026-12-23 — OmniCortex pin moved to `a5068a7` (separate pin-update branch)
+
+- **Change:** `workbench/omnicortex` moves from `2eac30962616` to `a5068a7868a135c96f6ce073d2ade8cdf9d69ff0`, OmniCortex `main` at the merge of OmniCortex PR #62. The range brings #60 (MI50 coding-model SWE-bench runbook, docs only), #61 (Godot `.uid` files, virtualenv test fix, subprocess-race test fix) and #62 (BSL scope inventory and licensing closeout, docs only; no license applied). OmniCortex licence files are unchanged.
+- **Evidence before the pin:** OmniCortex CI passed on each PR head; the #60 and #62 merges went in with only the macOS ARM64 installer job still queued for a runner. Local full suites: 1,277 passed on the #61 and #62 heads.
+- **Why:** the laptop's OmniCortex checkout is at this commit, and the local launcher requires component HEADs to equal the Carbide gitlinks.
+- **Not verified yet:** Carbide CI on this branch, an image build at this pin, and any hardware run.
+
