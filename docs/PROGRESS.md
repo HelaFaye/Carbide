@@ -3367,3 +3367,7 @@ Not verified: hardware MEM_SYNC behaviour and cache maintenance (QEMU does not m
 - **Policy:** a separate pin-update branch (`pin/omnicortex-2eac309-20261223`), stacked on the MI50 pin branch `pin/mi50-arm-448b0c8-20261222`. The HANDOFF current-pin list also now names the MI50 pin `448b0c8` (it still showed `6810a56`).
 - **Not verified yet:** Carbide CI on this branch, an image build at this pin (the 2026-12-22 image used `adf9327`), and any hardware run.
 
+
+## 2026-12-23 — Board clone instructions point at `main` again
+
+- PRs #15, #16 and #17 merged, so `main` pins `platform/mi50-arm` at `448b0c8`, the MI50 commit of the 2026-12-22 image. The board clone commands in `README.md` and `docs/HARDWARE-TESTS.md` no longer need `-b pin/mi50-arm-448b0c8-20261222`.
