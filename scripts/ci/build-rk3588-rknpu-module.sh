@@ -49,6 +49,17 @@ test "$actual_driver" = "$DRIVER_COMMIT" || {
     exit 1
 }
 
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+PATCH_RELATIVE_PATH="patches/rknpu/0001-memsync-allow-empty-in-range.patch"
+PATCH_FILE="$REPO_ROOT/$PATCH_RELATIVE_PATH"
+test -s "$PATCH_FILE"
+PATCH_SHA256="$(sha256sum "$PATCH_FILE" | awk '{print $1}')"
+git -C "$DRIVER_DIR" apply --check "$PATCH_FILE"
+git -C "$DRIVER_DIR" apply "$PATCH_FILE"
+git -C "$DRIVER_DIR" diff --check
+printf 'Applied Carbide RKNPU patch %s (SHA-256 %s).\n' \
+    "$PATCH_RELATIVE_PATH" "$PATCH_SHA256"
+
 curl --fail --location --silent --show-error \
     "https://raw.githubusercontent.com/armbian/build/$ARMBIAN_COMMIT/$CONFIG_PATH" \
     --output "$CONFIG_FILE"
@@ -149,6 +160,13 @@ cat > "$REPORT_DIR/build-manifest.json" <<EOF
     "license": "GPL-2.0",
     "module_sha256": "$MODULE_SHA256"
   },
+  "patches": [
+    {
+      "path": "$PATCH_RELATIVE_PATH",
+      "sha256": "$PATCH_SHA256",
+      "purpose": "allow valid zero-length MEM_SYNC no-ops while retaining strict nonempty range bounds"
+    }
+  ],
   "target": "aarch64",
   "kernel_config": {
     "CONFIG_DRM": "y",

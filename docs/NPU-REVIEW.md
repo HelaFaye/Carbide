@@ -1,6 +1,6 @@
 # RK3588 NPU backend and driver review
 
-Updated: 2026-12-05
+Updated: 2026-12-16
 
 ## Status
 
@@ -16,6 +16,86 @@ CPU processes, workbench services, graphics/display and host-side MI50
 allocations compete for SoC DRAM. Reserved memory and runtime workspaces
 reduce what is actually available for model weights.
 
+## MEM_SYNC empty-range regression — Carbide candidate fix (2026-12-16)
+
+The zero-length regression is understood at the pinned source revision
+`lurenJBD/rk3588-rknn-core@a6bcdb120b8a21255c6520f0504a13a5d37b9045`.
+
+- Upstream PR #8 documents the intended contract: valid empty ranges succeed
+  as no-ops, including `offset == object_size`; they perform no DMA or
+  exporter operation.
+- Upstream PR #12 removed the compatibility fallback that also normalized
+  zero-length ranges while restoring strict rejection of oversized requests.
+  The inline `rknpu_gem_sync_is_valid()` helper still rejects `size == 0`,
+  making the ioctl's existing validated-empty-range early return unreachable.
+- The old stress test labels the object-end/zero-length case informational
+  (`must = -1`); it does not assert that this case must fail.
+
+Carbide now carries a narrowly scoped local patch candidate at
+`patches/rknpu/0001-memsync-allow-empty-in-range.patch`. It removes only the
+`!size` rejection from the helper. The existing overflow-safe expression
+`offset <= object_size && size <= object_size - offset` then accepts empty
+ranges at either boundary, rejects offsets beyond the object, and continues
+to reject every nonempty over-range request. No oversized-range clamping is
+restored, and the third-party driver repository is not modified.
+
+The candidate CI harness,
+`scripts/ci/test-rknpu-mem-sync.py`, extracts the actual production ioctl
+body, the actual inline validator from `rknpu_gem.h`, and the sync/memory
+enums from the pinned UAPI header. It does not maintain a duplicate validator.
+It exercises the 19 original ioctl control-flow cases, one added strict-overrange ioctl
+case, and eight direct validator boundary cases under ASan/UBSan. The manual/focused-PR candidate
+workflow applies the same patch before both sanitizer testing and the
+separate Linux 6.18 AArch64 module/MODPOST build, and records the patch hash
+in the module manifest.
+
+This is a Carbide integration patch candidate, not an upstream-accepted fix.
+CI and hardware results must be recorded separately; it does not qualify a
+loaded module or physical NPU execution.
+
+## Armbian Orange Pi 5 Plus current-kernel build target — 2026-12-17
+
+The correct mainline `current` patch directory for the Orange Pi 5 Plus is
+`patch/kernel/archive/rockchip64-6.18`, not
+`patch/kernel/archive/rockchip-6.18`.
+
+This was re-derived from Armbian build framework commit
+`db15c9ea657a9723dfb62d0c862d17a33987d12a`:
+
+- `config/boards/orangepi5-plus.conf` selects
+  `BOARDFAMILY=rockchip-rk3588` and advertises the current target.
+- `config/sources/families/rockchip-rk3588.conf` uses
+  `rockchip64_common.inc`.
+- For `BRANCH=current`, that include selects
+  `LINUXFAMILY=rockchip64`, `KERNEL_MAJOR_MINOR=6.18`, and the default
+  kernel patch path therefore resolves to `archive/rockchip64-6.18`.
+- At that immutable framework ref, the directory contains 217 non-empty
+  root-level `.patch` files, no `series.conf`, and separate `dt/` and
+  `overlay/` directories. Armbian's `patching.py` applies regular patches
+  sorted by filename, then performs the declared DTS/overlay copying and
+  device-tree Makefile auto-patching.
+
+An earlier handoff cited the distinct `rockchip-6.18/series.conf` stack
+(114 active entries). That is not the path selected by Orange Pi 5 Plus
+`current`; do not use its entry count or patch list as evidence for this
+board.
+
+The reproducible kernel input selected for the exact-stack validation is
+`gregkh/linux@2c7bb1d0212c23234a9f85123eb7a36eecc76776`, Linux 6.18.66
+(committed 2026-11-30). The framework's normal `linux-6.18.y` selection is
+a moving stable branch; it had advanced to 6.18.68 by 2026-12-14. Therefore
+6.18.66 is an explicit, immutable validation baseline, not a claim that a
+fresh Armbian build today would automatically resolve to the same kernel
+commit. Record the resolved kernel commit in every image manifest.
+
+Carbide now has a separate CI workflow,
+`.github/workflows/rknpu-armbian-current.yml`, which invokes the pinned
+Armbian `lib/tools/patching.py` against that framework and kernel commit,
+then builds the patched RKNPU module with strict MODPOST. It records the
+framework, patch-set, patcher-log, config, kernel, driver and module hashes.
+The workflow is pending exact-head validation; no patched-kernel pass is
+claimed yet. It still does not load the module or execute an NPU workload.
+
 ## Driver stacks are not interchangeable
 
 ### Mainline Rocket
@@ -26,6 +106,31 @@ driver does not establish compatibility with Rockchip librknnrt or librkllmrt,
 or with a backend written for the vendor RKNPU2 interface.
 
 Reference: https://docs.kernel.org/next/accel/rocket/index.html
+
+#### Exclusive driver ownership on the Orange Pi 5 Plus current DT
+
+The pinned Linux 6.18.66 source
+`gregkh/linux@2c7bb1d0212c23234a9f85123eb7a36eecc76776` already has the
+OPI5 Plus board DTS include the common Orange Pi 5 DTSI, and that DTSI
+enables `rknn_core_0`, `rknn_core_1`, `rknn_core_2` plus their three
+MMU nodes. The common RK3588 DTSI declares all three cores with
+`compatible = "rockchip,rk3588-rknn-core"` and connects each to its
+corresponding IOMMU.
+
+Both the external candidate's `rknpu_drv.c` and mainline's
+`drivers/accel/rocket/rocket_drv.c` match that same compatible. The pinned
+Armbian `linux-rockchip64-current.config` also builds
+`CONFIG_DRM_ACCEL_ROCKET=m`. Consequently, both driver modules can be
+present in the filesystem, but they must not compete to bind the same
+platform devices. The board image must select exactly one NPU driver owner:
+for the vendor RKNPU2/RKNN path, disable or blacklist Rocket and verify the
+actual `/sys/bus/platform/devices/*/driver` symlinks after boot. A successful
+external-module build does not resolve this binding policy.
+
+The exact-stack CI job currently checks source/build compatibility only; it
+does not yet build a final boot image or prove which driver binds on hardware.
+The single-owner decision must be reflected in the eventual Armbian kernel
+configuration and module blacklist policy before NPU userspace integration.
 
 ### Rockchip RKNPU / RKNN / RKLLM
 
@@ -153,16 +258,31 @@ the result to the latest inspected head or to Carbide.
 
 ## Carbide discovery helper
 
-Run on the board:
+Run the board inventory without imposing an owner policy:
 
     python3 scripts/probe-rk3588-npu.py
 
-The optional --require-bound switch returns status 2 unless an NPU device
-with a bound driver is found. The helper reports board model/DT compatibles, kernel release, MemTotal, NPU
-platform device, bound driver/module, associated accel/DRM/misc interfaces,
+For the Orange Pi 5 Plus RK3588's three NPU cores, the stricter vendor-RKNPU
+preflight is:
+
+    python3 scripts/probe-rk3588-npu.py \
+      --require-driver-owner rknpu --expect-device-count 3
+
+Use `--require-driver-owner rocket` only when intentionally testing the
+mainline Rocket path. The helper reports per-device bound driver/module,
+summarizes the owner set, and labels the NPU as `single-owner`, `mixed`,
+`partially-bound`, `unbound` or `not-detected`. Exit status 2 from
+`--require-bound` means no device is bound; status 3 means the expected
+single driver does not own every detected NPU device; status 4 means the
+detected NPU platform-device count differs from the requested count.
+The original `--require-bound` remains useful for general inventory.
+
+The helper reports board model/DT compatibles, kernel release, MemTotal, NPU
+platform devices, bound drivers/modules, associated accel/DRM/misc interfaces,
 and matching device-node metadata. It also fingerprints discovered
-librknnrt.so and librkllmrt.so candidates with paths, sizes and SHA-256 hashes.
-Use repeatable --runtime-search-dir arguments for SDK-specific directories.
+`librknnrt.so` and `librkllmrt.so` candidates with paths, sizes and SHA-256
+hashes. Use repeatable `--runtime-search-dir` arguments for SDK-specific
+directories.
 
 The helper is strictly read-only. It does not open devices, load modules,
 change permissions/governors, load runtime libraries or call RKNN/RKLLM APIs.
@@ -172,8 +292,9 @@ performance. A sysfs node, driver binding or render node is not a successful
 inference test.
 
 CI runs synthetic fixtures for vendor RKNPU, mainline Rocket, unbound/no NPU,
-unrelated class devices, RKNN/RKLLM library discovery, symlink resolution and
-SHA-256 calculation. That validates read-only inventory logic only.
+unrelated class devices, RKNN/RKLLM library discovery, symlink resolution,
+SHA-256 calculation and three-core exclusive-owner enforcement (including a
+mixed RKNPU/Rocket binding that must fail the strict preflight). That validates read-only inventory logic only.
 
 ## Read-only NPU telemetry sampler
 
@@ -485,3 +606,159 @@ not restore them. Do not invoke it unchanged on the Orange Pi. Any physical
 acceptance wrapper must record original values and guarantee restoration
 across success/error/signal/timeout. The board remains untested.
 
+
+## LittleBit-2 factorized-linear to RKNPU operator POC (2026-12-16)
+
+A CPU-side proof of concept is being developed on Carbide branch
+research/littlebit-rknpu-poc, based on main
+9043749dd13d5e804a6d5bbeadf9f54cee7fb039. It is isolated from the RKNPU
+driver/MEM_SYNC PR and does not alter the MI50 runtime or OmniCortex pin.
+
+The target is the non-commercial research checkpoint
+LittleBitLLM/littlebit-qwen3-8b-0.55bpw. The official LittleBit repository
+uses packed, row-major, LSB-first 32-bit words for ±1 latent factors, with
+separate scale vectors and an optional residual factorization. For each path,
+scale folding produces W_in=[rank,input] and W_out=[output,rank]; residual
+paths concatenate along the rank dimension. This turns the exact layer into
+two matrix multiplications plus bias.
+
+The POC implements packed decoding, scale folding, an unfolded CPU reference,
+a folded two-matmul reference, a dense diagnostic reference, and a local
+Safetensors layer extractor. The extractor does not download models, load
+Transformers architecture code, execute remote Python, or load pickle files.
+It requires an operator-selected layer and emits float32 NumPy arrays plus
+provenance; it does not emit a deployable RKNN model or perform NPU dispatch.
+
+The first acceptance gate is synthetic CPU numerical parity and CI. Next
+gates are exact real-checkpoint extraction, measured expanded working-set
+size, licensed and version-pinned RKNPU2/RKNN runtime support, quantized
+two-stage matmul calibration, then physical Orange Pi 5 Plus output parity
+and process-specific NPU-use evidence. Do not infer NPU support from this POC.
+
+The target checkpoint and official implementation carry CC BY-NC 4.0 terms.
+Use only for authorized non-commercial research; do not package or redistribute
+weights in general Carbide images/releases. The published Qwen3-8B checkpoint
+is an early 0.5-epoch artifact and is not a model-quality or production claim.
+
+
+## RKNN MatMul API feasibility review (2026-12-16)
+
+A direct userspace operator route exists in Rockchip's RKNPU2 stack: the
+public RKNN MatMul C API exposes matrix creation, memory binding, run and
+destroy calls, and SDK demo material includes an AArch64 Linux build target.
+The current public header lists FP16×FP16, INT8×INT8, FP16×INT8,
+FP16×INT4, INT8×INT4 and INT4×INT4 variants; the v1.6 changelog specifically
+notes RK3588 INT4×INT4→INT16 support. RK3588 is listed as a supported platform.
+
+Primary references:
+
+- https://github.com/airockchip/rknn-toolkit2/blob/v2.5.0/rknpu2/runtime/Linux/librknn_api/include/rknn_matmul_api.h
+- https://github.com/airockchip/rknn-toolkit2/blob/master/CHANGELOG.md
+- https://github.com/rockchip-linux/rknn-toolkit2 (archived mirror; README says moved to airockchip)
+- https://github.com/airockchip/rknn-toolkit2/issues/550
+
+This makes a two-MatMul operator a credible candidate, not a demonstrated
+LittleBit backend. The operator form for one LittleBit factor path is:
+
+1. CPU-precondition activation rows by the input scale vector v2.
+2. NPU first MatMul: X_scaled × V_binaryᵀ.
+3. Apply the per-rank scale product v1*u2 to the intermediate rows.
+4. NPU second MatMul: H_scaled × U_binaryᵀ.
+5. Apply output scale u1, then bias.
+
+For a residual path, the corresponding main and residual intermediate
+representations can be concatenated across rank, as in the exact CPU
+reference. A real implementation must handle dynamic token-row count,
+factor padding/packing, layout transforms, NPU buffers and output datatype.
+
+**Quantization caveat:** the header advertises per-layer/per-channel/per-group
+weight quantization for B, but a still-open public issue #550 reports
+RK3588 Linux runtime 2.3.2 and 2.4.2a2 returning all-zero output for INT8
+per-channel and per-group cases, despite successful API return codes. The
+issue also reports INT8→FP32 per-channel creation failing. Do not rely on
+those modes until independently retested with the exact runtime selected for
+Carbide. A conservative first experiment should use only a datatype/mode that
+passes the official MatMul demo plus independent CPU parity on the actual
+board; keep LittleBit scales as explicit CPU-side operations until the
+runtime's scale handling is proven. The v2.5.0 release notes do not explicitly
+state that issue #550 is fixed.
+
+**SDK and licensing caveat:** the current airockchip header carries an explicit
+Rockchip confidential/proprietary notice prohibiting copying or use without
+express written permission. The older rockchip-linux/rknn-toolkit2 mirror
+advertises BSD-3-Clause but is explicitly unmaintained and moved. These are
+not interchangeable permissions. Do not vendor that header or runtime
+libraries, and do not package the vendor runtime until the exact current
+header/runtime redistribution license is verified. Keep SDK paths external
+and user-supplied for now.
+
+API constraints visible in the header include K <= 10240, RK3588
+datatype-dependent alignment requirements for K and N, and dynamic-shape
+support limited to M. The actual supported combinations and layout/alignment
+rules must be checked against the exact Linux ARM64 SDK/runtime build selected
+for the Orange Pi 5 Plus.
+
+The next gate is therefore a small C/C++ RKNN MatMul conformance harness,
+not a Qwen3 graph converter: test one fixed shape, normal layout, one datatype
+combination, input/output buffer binding, and scalar/per-layer quantization
+against a CPU reference; only then test INT4 or mixed FP16/INT8 and scale
+placement. No RKNPU MatMul call, runtime load, or physical-board test is
+included in this PR yet.
+
+
+## SDK-external RKNN MatMul conformance harness (2026-12-16)
+
+The first runtime operator gate is now represented by a Carbide-owned C ABI
+under scripts/research/littlebit_rknpu/cpp/. It loads a locally built adapter
+shared object. The repository does not include Rockchip declarations, headers
+or runtime libraries. The local bridge must only be built by an operator who
+has verified express written permission for the exact SDK material.
+
+The tested contract is signed INT8 x INT8 -> INT32, normal row-major layout,
+symmetric per-layer quantization and zero points 0. It covers standalone
+M=4/K=128/N=128 and a LittleBit-shaped two-stage path
+M=4/input=128/rank=64/output=128. Each raw INT32 accumulator is checked
+exactly against CPU dot products. The resulting quantized path is checked
+against the FP32 LittleBit reference with a 3.5% relative RMS threshold.
+
+The host CI adapter is a software mock only. It reports the HOST_MOCK flag,
+prints that it is not NPU evidence, and is rejected by the executable's
+--require-rknn guard. A real adapter must report exact runtime/target
+metadata and handle vendor context, scalar qparams, I/O buffer binding,
+synchronization and cleanup. Even real-adapter metadata is not independent
+proof of process-specific hardware execution.
+
+Upstream source was rechecked on 2026-12-16. The official airockchip/rknn-toolkit2
+v2.5.0 tag resolves to 2c723177a94fac65cbc036d722907ddbc91980cf. Its Linux
+ARM64 MatMul demo documents the RK3588 build target and INT8xINT8->INT32 mode.
+The matching Linux header path is
+rknpu2/runtime/Linux/librknn_api/include/rknn_matmul_api.h; Git blob
+7a321b32cf652582f52be51c533b7fbae7db953b. That header explicitly describes
+its contents as confidential/proprietary and prohibits use without express
+written permission. Do not copy it into Carbide or bundle the runtime.
+
+The first conformance mode uses symmetric per-layer quantization only. The
+header says A/C quantization is per-layer only and supports per-layer B
+quantization. Public issue #550 remains open, with zero comments, and reports
+broken per-channel/per-group B quantization on RK3588 runtime 2.3.2/2.4.2a2.
+The v2.5.0 release notes do not say that issue is fixed. We exclude these
+quantization modes from the first gate.
+
+No authorized bridge, runtime call or physical-board execution is included.
+The mock only validates ABI/harness logic.
+
+
+## MatMul harness host validation (2026-12-16)
+
+Exact Carbide PR #7 head \`2b022605b7535e01f0b8354332f44d8c38c24bcc\`
+passed focused POC workflow [49989437777](https://github.com/HelaFaye/Carbide/actions/runs/49989437777)
+and Core CI [49989437807](https://github.com/HelaFaye/Carbide/actions/runs/49989437807).
+The focused workflow compiled the adapter harness and mock with
+\`-Wall -Wextra -Werror -pedantic\` and passed seven tests, including exact raw
+INT32 parity and the LittleBit-shaped two-stage FP32 reference threshold.
+
+The mock is software-only, is explicitly identified as HOST_MOCK, and is
+rejected by \`--require-rknn\`. This validates the Carbide C ABI and test logic,
+not the Rockchip runtime or hardware. Next physical gate is the official
+v2.5.0 Linux AArch64 MatMul demo on the Orange Pi 5 Plus, followed by an
+authorized local adapter and independent process-specific NPU-use evidence.

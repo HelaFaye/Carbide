@@ -378,6 +378,79 @@ def runtime_library_inventory(
     }
 
 
+
+def read_deferred_devices(root: Path) -> list[dict[str, str]] | None:
+    """Parse debugfs devices_deferred: one "device<TAB>reason" entry per line.
+
+    Returns None when the file is unreadable (debugfs not mounted, or not run
+    as root). The probe never mounts debugfs itself.
+    """
+    path = root / "sys/kernel/debug/devices_deferred"
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    entries = []
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        name, _, reason = line.partition("\t")
+        entries.append({"device": name.strip(), "reason": reason.strip()})
+    return entries
+
+
+def npu_regulators(root: Path) -> list[dict[str, Any]]:
+    """Report regulators whose name mentions the NPU (for example vdd_npu_s0)."""
+    regulators = []
+    base = root / "sys/class/regulator"
+    try:
+        entries = sorted(base.iterdir(), key=lambda item: item.name)
+    except OSError:
+        return regulators
+    for entry in entries:
+        name = read_text(entry / "name")
+        if not name or "npu" not in name.lower():
+            continue
+        regulators.append({
+            "regulator": entry.name,
+            "name": name,
+            "state": read_text(entry / "state"),
+            "microvolts": read_text(entry / "microvolts"),
+        })
+    return regulators
+
+
+def scmi_bound(root: Path) -> bool | None:
+    """Whether any device is bound to the arm-scmi platform driver (SCMI clocks)."""
+    driver = root / "sys/bus/platform/drivers/arm-scmi"
+    if not driver.is_dir():
+        return None
+    try:
+        return any(item.is_symlink() and item.name != "module" for item in driver.iterdir())
+    except OSError:
+        return None
+
+
+def binding_diagnosis(root: Path, npu_devices: list[dict[str, Any]]) -> dict[str, Any]:
+    """Explain why NPU cores are unbound, from read-only kernel state."""
+    deferred = read_deferred_devices(root)
+    npu_names = {item["platform_device"] for item in npu_devices}
+    npu_deferred = None
+    if deferred is not None:
+        npu_deferred = [item for item in deferred if item["device"] in npu_names]
+    return {
+        "deferred_probe_readable": deferred is not None,
+        "npu_deferred": npu_deferred,
+        "all_deferred": deferred,
+        "npu_regulators": npu_regulators(root),
+        "scmi_driver_bound": scmi_bound(root),
+        "note": (
+            "devices_deferred needs root and a mounted debugfs; run "
+            "'sudo mount -t debugfs none /sys/kernel/debug' if it is unreadable."
+        ),
+    }
+
+
 def collect(
     root: Path,
     runtime_search_dirs: list[Path] | None = None,
@@ -434,6 +507,19 @@ def collect(
     npu_devices.sort(key=lambda item: item["platform_device"])
     detected = bool(npu_devices)
     bound = any(item["driver"] for item in npu_devices)
+    owner_names = sorted({item["driver"] for item in npu_devices if item["driver"]})
+    unbound_count = sum(1 for item in npu_devices if not item["driver"])
+    if not detected:
+        ownership_status = "not-detected"
+    elif not owner_names:
+        ownership_status = "unbound"
+    elif len(owner_names) > 1:
+        ownership_status = "mixed"
+    elif unbound_count:
+        ownership_status = "partially-bound"
+    else:
+        ownership_status = "single-owner"
+
     if not detected:
         status = "not-detected"
     elif bound:
@@ -454,7 +540,18 @@ def collect(
             "status": status,
             "detected": detected,
             "driver_bound": bound,
+            "driver_ownership": {
+                "status": ownership_status,
+                "owners": owner_names,
+                "unbound_device_count": unbound_count,
+                "device_count": len(npu_devices),
+            },
             "devices": npu_devices,
+            "binding_diagnosis": (
+                binding_diagnosis(root, npu_devices)
+                if detected and unbound_count
+                else None
+            ),
         },
         "userspace_runtimes": userspace_runtimes,
         "limitations": [
@@ -465,6 +562,47 @@ def collect(
             "A bound driver and device node do not prove NPU job submission, operator offload, numerical correctness, or inference performance.",
         ],
     }
+
+
+
+def format_text(report: dict[str, Any], expect_device_count: int | None) -> str:
+    """Human-readable PASS/WARN/FAIL summary of a collect() report."""
+    npu = report["npu"]
+    ownership = npu["driver_ownership"]
+    lines = [f"model: {report['host']['device_tree_model'] or 'unknown'}",
+             f"kernel: {report['host']['kernel_release'] or 'unknown'}"]
+    count = ownership["device_count"]
+    bound = count - ownership["unbound_device_count"]
+    if not npu["detected"]:
+        lines.append("FAIL npu: no RK3588 NPU device-tree node found")
+    else:
+        expected = expect_device_count or count
+        verdict = "PASS" if bound == expected and count == expected else "FAIL"
+        owners = ", ".join(ownership["owners"]) or "none"
+        lines.append(f"{verdict} npu: {bound}/{expected} cores bound (driver: {owners})")
+    diagnosis = npu.get("binding_diagnosis")
+    if diagnosis:
+        if not diagnosis["deferred_probe_readable"]:
+            lines.append("WARN npu: deferred-probe list unreadable; " + diagnosis["note"])
+        for item in diagnosis["npu_deferred"] or []:
+            lines.append(f"  deferred {item['device']}: {item['reason'] or 'no reason given'}")
+        regulators = diagnosis["npu_regulators"]
+        if regulators:
+            for item in regulators:
+                lines.append(f"  regulator {item['name']}: {item['state'] or 'state unknown'}")
+        else:
+            lines.append("  regulator: no NPU supply registered (expected vdd_npu_s0 on Orange Pi 5 Plus)")
+        scmi = diagnosis["scmi_driver_bound"]
+        if scmi is False:
+            lines.append("  scmi: arm-scmi driver present but unbound (NPU clocks come from SCMI)")
+        elif scmi is None:
+            lines.append("  scmi: arm-scmi driver not present")
+    runtimes = report["userspace_runtimes"]
+    found = runtimes.get("libraries") if isinstance(runtimes, dict) else None
+    if found is not None:
+        lines.append(f"info runtime libraries found: {len(found)}")
+    lines.append("note: a bound driver does not prove NPU job submission or inference.")
+    return "\n".join(lines) + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -488,13 +626,49 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="return status 2 unless an NPU device with a bound driver is found",
     )
+    parser.add_argument(
+        "--require-driver-owner",
+        choices=("rknpu", "rocket"),
+        help="return status 3 unless every detected NPU device is bound to this driver",
+    )
+    parser.add_argument(
+        "--expect-device-count",
+        type=int,
+        help="return status 4 unless this exact number of NPU platform devices is detected",
+    )
+    parser.add_argument(
+        "--format",
+        choices=("json", "text"),
+        default="json",
+        help="output a JSON report (default) or a PASS/WARN/FAIL text summary",
+    )
     args = parser.parse_args(argv)
 
+    if args.expect_device_count is not None and args.expect_device_count < 1:
+        parser.error("--expect-device-count must be positive")
+
     report = collect(args.root, args.runtime_search_dir)
-    json.dump(report, sys.stdout, indent=2, sort_keys=True)
-    sys.stdout.write("\n")
+    if args.format == "text":
+        sys.stdout.write(format_text(report, args.expect_device_count))
+    else:
+        json.dump(report, sys.stdout, indent=2, sort_keys=True)
+        sys.stdout.write("\n")
     if args.require_bound and not report["npu"]["driver_bound"]:
         return 2
+    if args.require_driver_owner and (
+        not report["npu"]["detected"]
+        or report["npu"]["driver_ownership"]["status"] != "single-owner"
+        # Platform driver names differ in case from the module name
+        # (rknpu.ko registers "RKNPU"), so compare case-insensitively.
+        or [o.lower() for o in report["npu"]["driver_ownership"]["owners"]]
+        != [args.require_driver_owner.lower()]
+    ):
+        return 3
+    if (
+        args.expect_device_count is not None
+        and report["npu"]["driver_ownership"]["device_count"] != args.expect_device_count
+    ):
+        return 4
     return 0
 
 

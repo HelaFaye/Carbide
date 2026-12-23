@@ -24,7 +24,7 @@ guidance:
 
 | Component | Pinned source | Revision | State |
 | --- | --- | --- | --- |
-| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `6810a56500001575faf5e8deee8e5e76aedd1774` | MI50 `main`; PRs #8/#9 merged; standard and gfx906 compile CI passed; physical MI50 job skipped |
+| MI50 platform | [HelaFaye/mi50-arm](https://github.com/HelaFaye/mi50-arm) | `6ba8629ca3b32f0c9fbafc56a79c9eb2625786b5` | Intentional core pin; 20 commits behind `mi50-arm/main` at `c3a8d3bb`; physical MI50 qualification remains outstanding |
 | OmniCortex | [HelaFaye/OmniCortex](https://github.com/HelaFaye/OmniCortex) | `adf932704803756dd7126d66b8dcafc95187be29` | Reviewed OmniCortex `main`; full software suite passed; hardware qualification remains external |
 
 Clone with submodules:
@@ -81,6 +81,32 @@ classic UI, browser console and mobile assets from reviewed Proxmox sources
 only for the optional Proxmox profile. Carbide may later integrate PVE
 lifecycle management through a separately authenticated, least-privilege PVE
 API; do not add PVE administration to the OpenAI-compatible inference API.
+
+## Hardware checks on a fresh install
+
+The full on-hardware test sequence, with pass criteria, is in
+[docs/HARDWARE-TESTS.md](docs/HARDWARE-TESTS.md). On the board, from a fresh image install:
+
+    git clone https://github.com/HelaFaye/Carbide.git
+    cd Carbide
+    git submodule update --init platform/mi50-arm
+    sudo ./check          # every check; saves carbide-check-<UTC time>.log
+    sudo ./check npu      # RK3588 NPU: all 3 cores bound, or why not
+    sudo ./check mi50     # MI50 checks from the pinned platform/mi50-arm
+    sudo ./test memsync   # active: RKNPU MEM_SYNC edge cases + stress (needs gcc, git, network)
+
+`./check` is read-only and prints PASS/WARN/FAIL per check, then
+`RESULT: PASS` or `RESULT: FAIL`; work through the first FAIL. For an
+unbound NPU it lists each core's deferred-probe reason, the NPU supply
+regulator and the SCMI clock driver state (debugfs must be mounted:
+`sudo mount -t debugfs none /sys/kernel/debug`). A pass shows enumeration
+and driver binding only, not NPU job submission or inference.
+
+`./test` holds active tests that open device nodes and allocate or sync
+driver buffers; run them after `./check` passes. `sudo ./test memsync`
+fetches the pinned RKNPU driver source, applies Carbide's MEM_SYNC
+patches, builds the upstream stress test and runs it against the loaded
+module (issue #4). It writes `carbide-test-memsync-<UTC time>.log`.
 
 ## Heterogeneous accelerator policy
 
@@ -151,9 +177,9 @@ The Studio linked-host adapter is implemented in `server/tools/configure-omnicor
 The canonical local build procedure is [docs/LOCAL-BUILD.md](docs/LOCAL-BUILD.md). It uses the three maintained source clones and verifies their exact revisions against Carbide's immutable source gitlinks before the MI50 image builder is invoked.
 
 - **Golden integration branch:** Carbide PR #3 was merged into `main` at [`6bb4408`](https://github.com/HelaFaye/Carbide/commit/6bb4408451ce7e2dd9e94fc317c5160000b04361). Its exact PR-head core workflow and post-merge CI passed.
-- **MI50 production pin:** `platform/mi50-arm` remains at `6810a56500001575faf5e8deee8e5e76aedd1774`. The selective HSA ABI/TheRock work was merged into MI50 `main` at [`c45306f`](https://github.com/HelaFaye/mi50-arm/commit/c45306f63cab68b2b09ef789f3333641fde55dc7), and the exact-head standard CI, gfx906 compile/HSACO/bitsandbytes, and TheRock source audit passed. The native TheRock build remains unperformed; ROCm 6.3.3 remains production. The separate rocBLAS/Tensile/hipBLAS experiment remains deferred pending actual stage builds and ELF/ABI validation.
-- **OmniCortex pin:** Carbide PR #5 merged the 88-commit gitlink update at [`da52af1`](https://github.com/HelaFaye/Carbide/commit/da52af1f6e1e1ef0b9be9d84c9884d73de3bc843), advancing `workbench/omnicortex` from `dfdd97cfd1757ac85f1c73b04240a4d08fe9c829` to `adf932704803756dd7126d66b8dcafc95187be29`. OmniCortex exact-main tests [49092917875](https://github.com/HelaFaye/OmniCortex/actions/runs/49092917875), Carbide PR-head CI [49114792678](https://github.com/HelaFaye/Carbide/actions/runs/49114792678), and Carbide post-merge CI [49114979828](https://github.com/HelaFaye/Carbide/actions/runs/49114979828) passed. The MI50 gitlink remains unchanged.
-- **External RK3588 RKNPU candidate:** it is not in the MI50 core payload or blocking the core Carbide workflow. Its Linux 6.18 module/MODPOST and offline sanitizer checks remain available through the manual-only `.github/workflows/rknpu-candidate.yml` workflow. The offline MEM_SYNC model still fails cases 14–16 (`ret=-22`), tracked in [Carbide issue #4](https://github.com/HelaFaye/Carbide/issues/4); do not call the candidate approved or hardware-qualified.
+- **MI50 platform pin:** `platform/mi50-arm` remains at `6ba8629ca3b32f0c9fbafc56a79c9eb2625786b5`. This is an intentional immutable pin, 20 commits behind `mi50-arm/main` at `c3a8d3bb6f95feec85cb4f10cab3ee57c56a7cd1` as of 2026-12-21. Newer platform work is being reviewed through MI50 PR #23; any Carbide update belongs in a separate focused pin-update PR after exact-head validation. ROCm 6.3.3 remains the production baseline; the TheRock 10.3.0 ARM64 build remains an isolated manual experiment. Cross-BLAS build evidence is recorded in `mi50-arm/TESTING.md` and remains tied to its recorded source revision. Physical MI50 PCIe/KFD/HIP qualification is still outstanding.
+- **OmniCortex pin:** `workbench/omnicortex` remains at `adf932704803756dd7126d66b8dcafc95187be29`, advanced in Carbide PR #5. It is 19 commits behind `OmniCortex/main` at `44a4f96e0074c5513ae1f081149e203a6973a160` as of 2026-12-21. The newer range includes licensing/source-register and intervention changes; keep the pin unchanged until a focused source-diff, release and integration review is complete.
+- **External RK3588 RKNPU candidate:** it is not in the MI50 core payload. The current integration candidate adds a local GPL-scoped MEM_SYNC correction, offline sanitizer coverage and Linux 6.18 MODPOST validation. Carbide issue #4 remains open because the zero-length API contract must be reconciled with the older upstream stress-test expectation. The current exact-head RKNPU and Armbian validation runs are [#50765874316](https://github.com/HelaFaye/Carbide/actions/runs/50765874316) and [#50765874522](https://github.com/HelaFaye/Carbide/actions/runs/50765874522); both were in progress when this README was updated. A previous Armbian/QEMU run built and linked `rknpu.ko` but panicked in `clear_page()` during `paging_init()` before initramfs. Keep RKNPU out of the production MI50 image; do not claim module runtime, physical NPU execution or LittleBit hardware inference.
 - The next image build is guarded by `scripts/test-next-build.sh`. Run `scripts/build-local.sh test` for the standalone pinned-source test gate; `image` and `build` modes run it automatically after read-only preflight/prefix checks and before writes. Full details and prerequisites are in [docs/LOCAL-BUILD.md](docs/LOCAL-BUILD.md); reports are retained under `Carbide/build/test-reports/`.
 - `carbide-engine.service` remains an integration template for a Unix-socket, API-key-protected MX llama-server. The MX fork is a reviewed candidate, not yet an accepted release dependency; see [ENGINE-REVIEW.md](docs/ENGINE-REVIEW.md).
 - The locked ARM64 engine binary/model, complete image composition, OmniCortex target dependencies, and Studio service are not yet built. No physical RK3588/MI50 boot, PCIe/KFD, ROCm/HIP inference, soak, or security-penetration result is claimed.
@@ -216,8 +242,3 @@ management guest on the same PVE machine or from another machine. It inventories
 PVE version, nodes, QEMU/LXC guests and storage over verified HTTPS using a
 dedicated protected API token. It cannot mutate guests or execute commands.
 See docs/PROXMOX-CONTROL-PLANE.md.
-
-
-## Licensing and source provenance
-
-Carbide's Apache-2.0 recommendation is limited to cleared Carbide-owned integration code; it does not cover the independent MI50 and OmniCortex submodules, kernel-derived patches, firmware, models or other upstream components. See [docs/LICENSING.md](docs/LICENSING.md) and [docs/THIRD_PARTY_INVENTORY.md](docs/THIRD_PARTY_INVENTORY.md). No root license has been adopted yet.
