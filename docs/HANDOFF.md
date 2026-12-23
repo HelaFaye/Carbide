@@ -19,7 +19,7 @@ git status --short
 
 Pinned source commits:
 
-- `platform/mi50-arm`: `71efc86f96f71ccf0111afc75b8e862789069aad` (mi50-arm `main` after PRs #23/#24, Linux 6.18.68; same core pin as VexRock; pin-update branch `pin/mi50-arm-71efc86-20261223`; previous pin `448b0c8`, from which the 2026-12-22 local image was built; physical MI50 not tested)
+- `platform/mi50-arm`: `48c9b33288070cfda133851d18bb1c9cd6cc845b` (mi50-arm `main` after PRs #23–#25, Linux 6.18.68; same core pin as VexRock; pin-update branch `pin/mi50-arm-48c9b33-20261223`; earlier pins `71efc86` and `448b0c8`, from which the 2026-12-22 local image was built; physical MI50 not tested)
 - `workbench/omnicortex`: `a5068a7868a135c96f6ce073d2ade8cdf9d69ff0` (OmniCortex `main` at the PR #62 merge; pin-update branch `pin/omnicortex-a5068a7-20261223`, stacked on the MI50 pin branch; previous pin `2eac3096261695051538b2dd29f40ec64caa7312`)
 
 Do not advance gitlinks just to follow upstream branches. Read each
