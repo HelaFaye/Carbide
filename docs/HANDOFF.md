@@ -19,8 +19,8 @@ git status --short
 
 Pinned source commits:
 
-- `platform/mi50-arm`: `6810a56500001575faf5e8deee8e5e76aedd1774` (MI50 `main`; PRs #8/#9 merged; standard and gfx906 CI passed; physical MI50 job skipped)
-- `workbench/omnicortex`: `adf932704803756dd7126d66b8dcafc95187be29` (updated in Carbide PR #5, merged at `da52af1f6e1e1ef0b9be9d84c9884d73de3bc843`; OmniCortex exact-main, Carbide PR-head and Carbide post-merge CI passed)
+- `platform/mi50-arm`: `448b0c8347d6185b788f4e785c699dff71d9b566` (MI50 branch `rebuild/6.18.68-rocm-6.3.3-pins`, Linux 6.18.68; pin-update branch `pin/mi50-arm-448b0c8-20261222`; local image built 2026-12-22; physical MI50 not tested)
+- `workbench/omnicortex`: `2eac3096261695051538b2dd29f40ec64caa7312` (OmniCortex `main` at the PR #56 merge; pin-update branch `pin/omnicortex-2eac309-20261223`, stacked on the MI50 pin branch; previous pin `adf932704803756dd7126d66b8dcafc95187be29` from Carbide PR #5)
 
 Do not advance gitlinks just to follow upstream branches. Read each
 submodule's `AGENTS.md` and its plan/progress/handoff before editing.
@@ -104,7 +104,7 @@ exact-key and credential tests are part of the core integration gate. The
 helper does not print or persist its bearer token outside its private generated
 runtime configuration.
 
-The MI50 source pin remains
+Historical (before the 2026-12-22/23 pin-update branches): the MI50 source pin was
 `6810a56500001575faf5e8deee8e5e76aedd1774`. The OmniCortex pin
 `adf932704803756dd7126d66b8dcafc95187be29` was adopted in Carbide PR #5,
 merged at [`da52af1`](https://github.com/HelaFaye/Carbide/commit/da52af1f6e1e1ef0b9be9d84c9884d73de3bc843).
