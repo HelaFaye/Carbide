@@ -3387,3 +3387,10 @@ Not verified: hardware MEM_SYNC behaviour and cache maintenance (QEMU does not m
 - **Why:** the laptop's OmniCortex checkout is at this commit, and the local launcher requires component HEADs to equal the Carbide gitlinks.
 - **Not verified yet:** Carbide CI on this branch, an image build at this pin, and any hardware run.
 
+
+## 2026-12-23 — MI50 pin moved to mi50-arm `main` `48c9b33` after a local build failure (separate pin-update branch)
+
+- **Observed:** the local Carbide build at `71efc86` (Carbide `10d277e`) built the image and passed the image audit (raw SHA-256 `9d915c24839c…`, kernel package reused), then failed in the mi50-arm SBOM/notice step: `no Armbian kernel source worktree matches manifest commit a3c82e3…`.
+- **Cause:** the Armbian kernel worktree is created as root inside Docker, so the host user's git refused it, and Armbian's patch commits put its HEAD 278 commits after `kernel_source_ref`.
+- **Change:** mi50-arm PR #25 fixed the lookup and merged at `48c9b33288070cfda133851d18bb1c9cd6cc845b`. `platform/mi50-arm` moves there from `71efc86` (an ancestor). No kernel, kernel config, patch or image content changes; VexRock pins the same commit.
+- **Not verified yet:** a successful local build at this pin, and any hardware run.
