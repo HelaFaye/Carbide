@@ -20,7 +20,7 @@ git status --short
 Pinned source commits:
 
 - `platform/mi50-arm`: `667cc20f3a75e3758e1f6edda0d14addd14319f5` (mi50-arm `main` after PRs #26–#27: Armbian `3342199`, Linux 6.18.70, prior-ref ROCm prefix reuse; same core pin as VexRock; pin-update branch `pin/mi50-arm-667cc20-20261224`; previous pin `48c9b33`; physical MI50 not tested)
-- `workbench/omnicortex`: `ec667e3de409375dc2a8f978cf38b7bae16bbfeb` (OmniCortex `main` at the PR #62 merge; pin-update branch `pin/omnicortex-a5068a7-20261223`, stacked on the MI50 pin branch; previous pin `2eac3096261695051538b2dd29f40ec64caa7312`)
+- `workbench/omnicortex`: `7995db0932ceb1a0b03f8a4990b1e3144785830c` (OmniCortex `main` at the PR #65 merge, v0.1.2 preparation with `VERSION` 0.1.2; pin-update branch `pin/omnicortex-7995db0-20261224`; previous pin `ec667e3de409375dc2a8f978cf38b7bae16bbfeb`)
 
 Do not advance gitlinks just to follow upstream branches. Read each
 submodule's `AGENTS.md` and its plan/progress/handoff before editing.
