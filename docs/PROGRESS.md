@@ -3415,3 +3415,12 @@ Not verified: hardware MEM_SYNC behaviour and cache maintenance (QEMU does not m
 - `omnicortex-setup --version` prints `OmniCortex <version> (commit <sha>)`, and the first-run copy message names the version too.
 - Tests: `tests/test_carbide_customize_image.py` adds the version-display and malformed-version cases. The full suite passes (170). Not yet seen in a built image.
 
+## 2026-12-24 — MI50 pin moved to mi50-arm `main` `667cc20` (separate pin-update branch)
+
+- **Change:** `platform/mi50-arm` moves from `48c9b33` (an ancestor) to `667cc20f3a75e3758e1f6edda0d14addd14319f5`, mi50-arm `main` after PRs #26 and #27.
+  - PR #26: Armbian framework `db15c9e` → `3342199`, and Linux 6.18.68 → 6.18.70. It retires the empty CAN override and the `rk3588-1302` HDMI fix; the core's preparation step removes the exact copies an earlier build staged.
+  - PR #27: a cached ROCm prefix whose manifest records `db15c9e` is reused when its full input digest matches. The cross-build reads nothing from Armbian.
+- **Launcher:** `scripts/build-local.sh` hard-coded `db15c9e` as the only accepted prefix Armbian ref. It now accepts the pinned core's `3342199` or the prior `db15c9e`, or exactly `MI50_ARMBIAN_REF` when that is set. Image mode still runs the core's authoritative digest check. `tests/test_local_build_launcher.py` covers both accepted refs and an unknown one.
+- **Checked here:** the full Carbide suite passes. In mi50-arm: the 6.18 patch series applies to 6.18.70; the watchdog, Rockchip DRM, amdgpu and TTM objects cross-compile; all fast checks pass; and the laptop's real prefix manifest (inputs `eb328134…`, MI50 source `448b0c8`, Armbian `db15c9e`) verifies against `667cc20`.
+- **Not yet run:** a full image build at this pin, and any physical MI50 test.
+

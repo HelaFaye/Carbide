@@ -250,6 +250,36 @@ class LocalBuildLauncherTests(unittest.TestCase):
             self.assertLess(recorded.index("test-gate"), len(recorded) - 1)
 
 
+    def test_prefix_armbian_ref_check_follows_the_pinned_core(self):
+        for ref, ok in (("3342199060c4d79079e2bca39b31ef089697429a", True),
+                        ("db15c9ea657a9723dfb62d0c862d17a33987d12a", True),
+                        ("2" * 40, False)):
+            with self.subTest(ref=ref), tempfile.TemporaryDirectory() as raw:
+                tmp = Path(raw)
+                carbide, mi50, omni = fixture_repos(tmp)
+                manifest = mi50 / "build/ArmbianOPi5P/build/cache/mi50-arm64-cross/.mi50-ci-prefix-manifest"
+                manifest.parent.mkdir(parents=True)
+                manifest.write_text(
+                    "ROCM_VER=6.3.3\n"
+                    f"ARMBIAN_REF={ref}\n"
+                    f"MI50_REPO_SHA={git(mi50, 'rev-parse', 'HEAD')}\n"
+                    f"PREFIX_INPUTS_SHA={'a' * 64}\n"
+                )
+                env = os.environ.copy()
+                env.pop("MI50_ARMBIAN_REF", None)
+                env["CARBIDE_TEST_EVENTS"] = str(tmp / "events.log")
+                env["CARBIDE_ADAPTER_LOG"] = str(tmp / "adapter.log")
+                result = subprocess.run([
+                    "bash", str(carbide / "scripts/build-local.sh"),
+                    "--carbide", str(carbide), "--mi50", str(mi50),
+                    "--omnicortex", str(omni), "image",
+                ], env=env, text=True, capture_output=True)
+                if ok:
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                else:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("ROCm prefix Armbian ref mismatch", result.stdout + result.stderr)
+
     def test_failed_test_gate_blocks_image_assembly_and_retains_report(self):
         with tempfile.TemporaryDirectory() as raw:
             tmp = Path(raw)
