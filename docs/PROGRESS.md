@@ -3394,3 +3394,10 @@ Not verified: hardware MEM_SYNC behaviour and cache maintenance (QEMU does not m
 - **Cause:** the Armbian kernel worktree is created as root inside Docker, so the host user's git refused it, and Armbian's patch commits put its HEAD 278 commits after `kernel_source_ref`.
 - **Change:** mi50-arm PR #25 fixed the lookup and merged at `48c9b33288070cfda133851d18bb1c9cd6cc845b`. `platform/mi50-arm` moves there from `71efc86` (an ancestor). No kernel, kernel config, patch or image content changes; VexRock pins the same commit.
 - **Not verified yet:** a successful local build at this pin, and any hardware run.
+
+## 2026-12-24 — OmniCortex pin moved to `ec667e3` (separate pin-update branch)
+
+- **Change:** `workbench/omnicortex` moves from `a5068a7` to `ec667e3de409375dc2a8f978cf38b7bae16bbfeb`, OmniCortex `main` at the merge of PR #64. The range brings #63 (reading quantized GGUF matrices stored with trailing unit dims, which fixed the llama.cpp `b13681` compatibility failure) and #64 (installer `--deploy standalone|proxmox`). OmniCortex licence files are unchanged.
+- **Evidence:** OmniCortex CI passed on both PR heads apart from the queued macOS ARM64 installer job; the llama.cpp compatibility workflow passed on #63's branch against `b13681`; the full suite passed (1,299). `scripts/check-omnicortex-in-image.sh` (Carbide PR #22) ran the installer at `cce9d0c` (#64's head, same tree) inside the 2026-12-24 Carbide image's ARM64 userland: 5/5 passed (Studio install without PyTorch, core imports, Studio answering on loopback, `--deploy proxmox` failing closed without Proxmox VE). It also found that the image lacks `python3-venv`; Carbide PR #22's image layer installs it.
+- **Why:** the next Carbide image is to include this OmniCortex and its installer.
+
