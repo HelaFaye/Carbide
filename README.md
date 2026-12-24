@@ -198,7 +198,7 @@ for other locations. It verifies both immutable gitlinks and all three clean
 source checkouts before building.
 
 ```bash
-VOL=/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7
+VOL=/path/to/build-volume   # the external drive holding the Carbide, mi50-arm and OmniCortex clones
 sudo -v
 bash "$VOL/Carbide/scripts/build-local.sh" \
   --carbide-source "$VOL/Carbide" \

@@ -12,10 +12,10 @@ The maintained source roots are:
 
 | Component | Source checkout | Local build output |
 | --- | --- | --- |
-| Carbide integration | `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/Carbide` | `Carbide/build/` |
-| MI50 platform pin | `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/mi50-arm-carbide-pin` (detached, exact gitlink) | `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/mi50-arm/build/` (Armbian worktrees, ROCm prefix, image and reports) |
-| OmniCortex workbench | `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/OmniCortex` | `OmniCortex/build/` |
-| External Docker/containerd store | `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/containerd-root` | Managed by the host's `docker-armbian` / `docker-normal` profile switchers |
+| Carbide integration | `$VOL/Carbide` | `Carbide/build/` |
+| MI50 platform pin | `$VOL/mi50-arm-carbide-pin` (detached, exact gitlink) | `$VOL/mi50-arm/build/` (Armbian worktrees, ROCm prefix, image and reports) |
+| OmniCortex workbench | `$VOL/OmniCortex` | `OmniCortex/build/` |
+| External Docker/containerd store | `$VOL/containerd-root` | Managed by the host's `docker-armbian` / `docker-normal` profile switchers |
 
 MI50 and OmniCortex already ignore their repository-root `/build/` directories.
 Carbide's root build directory is excluded through that clone's
@@ -40,7 +40,7 @@ from the command-line arguments. The defaults are the paths in the table
 above. Equivalent environment overrides are also available.
 
 ```bash
-VOL=/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7
+VOL=/path/to/build-volume   # the external drive holding the Carbide, mi50-arm and OmniCortex clones
 CARBIDE_SOURCE="$VOL/Carbide"
 MI50_SOURCE="$VOL/mi50-arm-carbide-pin"
 OMNICORTEX_SOURCE="$VOL/OmniCortex"

@@ -271,7 +271,7 @@ turn. No physical Orange Pi boot or MI50 runtime qualification is claimed.
   weakening pin checks. The external checkout's worktree must still satisfy
   the platform builder's clean-checkout requirement before a real build.
 - No local build was run in this environment: the maintainer's
-  `/run/media/hela/...` mount is not exposed to this execution environment.
+  external build-volume mount is not exposed to this execution environment.
   Exact-head CI is required to validate the adapter changes.
 
 

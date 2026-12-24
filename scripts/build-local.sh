@@ -8,10 +8,12 @@ set -o pipefail
 fail() { printf '[carbide-local] ERROR: %s\n' "$*" >&2; exit 1; }
 log() { printf '\n[carbide-local] %s\n' "$*"; }
 
-VOLUME=${CARBIDE_VOLUME:-/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7}
-CARBIDE_SOURCE=${CARBIDE_SOURCE_DIR:-"$VOLUME/Carbide"}
-MI50_SOURCE=${MI50_SOURCE_DIR:-"$VOLUME/mi50-arm"}
-OMNICORTEX_SOURCE=${OMNICORTEX_SOURCE_DIR:-"$VOLUME/OmniCortex"}
+# No machine-specific default: the three clones come from --*-source options,
+# their *_SOURCE_DIR variables, or CARBIDE_VOLUME/{Carbide,mi50-arm,OmniCortex}.
+VOLUME=${CARBIDE_VOLUME:-}
+CARBIDE_SOURCE=${CARBIDE_SOURCE_DIR:-${VOLUME:+$VOLUME/Carbide}}
+MI50_SOURCE=${MI50_SOURCE_DIR:-${VOLUME:+$VOLUME/mi50-arm}}
+OMNICORTEX_SOURCE=${OMNICORTEX_SOURCE_DIR:-${VOLUME:+$VOLUME/OmniCortex}}
 BUILDER_ROOT=${MI50_BUILDER_ROOT:-}
 CONTAINERD_ROOT=${CARBIDE_CONTAINERD_ROOT:-}
 SWITCH_DOCKER=0
@@ -90,6 +92,8 @@ require_repo_root() {
   [ "$actual" = "$path" ] || fail "Pass the repository root, not a subdirectory: $path"
 }
 
+[ -n "$CARBIDE_SOURCE" ] && [ -n "$MI50_SOURCE" ] && [ -n "$OMNICORTEX_SOURCE" ] \
+  || fail 'Name the source clones: pass --carbide-source, --mi50-source and --omnicortex-source, or set CARBIDE_VOLUME to the directory that holds Carbide, mi50-arm and OmniCortex.'
 CARBIDE_SOURCE=$(resolve_dir "$CARBIDE_SOURCE")
 MI50_SOURCE=$(resolve_dir "$MI50_SOURCE")
 OMNICORTEX_SOURCE=$(resolve_dir "$OMNICORTEX_SOURCE")
