@@ -3441,3 +3441,10 @@ Not verified: hardware MEM_SYNC behaviour and cache maintenance (QEMU does not m
 - **Fix:** the gitlink is now `667cc20f3a75e3758e1f6edda0d14addd14319f5`. New `tests/test_pinned_gitlinks.py` requires the README status line and the LICENSING row for each submodule to name the index gitlink. It fails on `0ca32e8` and passes here.
 - **Image impact:** none so far. No image was built from `main` between those merges and this fix.
 
+## 2026-12-24 — MI50 pin moved to mi50-arm `main` `860b28c` (separate pin-update branch)
+
+- `platform/mi50-arm` moves from `667cc20` (an ancestor) to `860b28c9b6d26568b7688f8132d7f7f566206b2d`, mi50-arm `main` after PR #28 and PR #29.
+  - PR #28: patch mode retires the exact empty CAN override and `rk3588-1302` HDMI fix an earlier build staged. The first local `build` at `667cc20` stopped on that override in patch mode; it was unblocked by moving the same two exact files aside by hand.
+  - PR #29: no machine-specific default `MI50_VOLUME`.
+- No kernel, config, patch or image-content change; VexRock pins the same commit (VexRock PR #28). The local Carbide image build that was in progress uses `667cc20`.
+
