@@ -58,9 +58,16 @@ PY
 [[ -f "$OC_DIR/scripts/install_product.py" && -f "$OC_DIR/requirements-core.txt" ]] \
   || fail "OmniCortex payload has no installer (scripts/install_product.py) or requirements-core.txt"
 printf '%s\n' "$OC_COMMIT" > "$OC_DIR/.carbide-omnicortex-commit"
+# OmniCortex v0.1.2 and later carry their project version in VERSION.
+OC_VERSION=unversioned
+if [ -e "$OC_DIR/VERSION" ]; then
+  [ -f "$OC_DIR/VERSION" ] && [ ! -L "$OC_DIR/VERSION" ] || fail "OmniCortex VERSION is not a regular file"
+  OC_VERSION=$(tr -d '[:space:]' < "$OC_DIR/VERSION")
+  [[ "$OC_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "OmniCortex VERSION is not X.Y.Z: $OC_VERSION"
+fi
 [ "$(id -u)" -ne 0 ] || chown -R root:root "$OC_DIR"
 chmod -R u=rwX,go=rX "$OC_DIR"
-log "Installed OmniCortex $OC_COMMIT at /opt/carbide/omnicortex."
+log "Installed OmniCortex $OC_VERSION ($OC_COMMIT) at /opt/carbide/omnicortex."
 
 # The core Studio environment, without PyTorch: the same requirements-core.txt
 # OmniCortex's installer uses for its no-torch install.
@@ -80,8 +87,18 @@ cat > "$SETUP_BIN" <<'SETUP'
 # Any arguments go to OmniCortex's installer, for example:
 #   omnicortex-setup --profile studio --yes --torch none
 #   omnicortex-setup --deploy proxmox --ctid 101
+#   omnicortex-setup --version      # the OmniCortex version and commit in this image
 set -euo pipefail
 src=/opt/carbide/omnicortex
+version() {
+  local v=unversioned
+  [ -f "$1/VERSION" ] && v=$(tr -d '[:space:]' < "$1/VERSION")
+  printf 'OmniCortex %s (commit %s)\n' "$v" "$(cat "$1/.carbide-omnicortex-commit")"
+}
+if [ "${1:-}" = "--version" ]; then
+  version "$src"
+  exit 0
+fi
 dest=${OMNICORTEX_HOME:-$HOME/OmniCortex}
 if [ "$(id -u)" -eq 0 ] && [ -z "${OMNICORTEX_HOME:-}" ] && [ "${1:-}" != "--deploy" ]; then
   echo "omnicortex-setup: run this as your normal user (it installs into your home), or set OMNICORTEX_HOME." >&2
@@ -89,7 +106,7 @@ if [ "$(id -u)" -eq 0 ] && [ -z "${OMNICORTEX_HOME:-}" ] && [ "${1:-}" != "--dep
 fi
 if [ ! -e "$dest" ]; then
   cp -a "$src" "$dest"
-  echo "Copied OmniCortex $(cat "$src/.carbide-omnicortex-commit") to $dest"
+  echo "Copied $(version "$src") to $dest"
 elif [ ! -f "$dest/scripts/install_product.py" ]; then
   echo "omnicortex-setup: $dest exists but is not an OmniCortex checkout; set OMNICORTEX_HOME." >&2
   exit 2

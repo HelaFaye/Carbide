@@ -40,12 +40,15 @@ hash-verified downstream contract. `build-platform-base.sh` archives the
 customizer. It:
 
 - installs that exact OmniCortex tree read-only at `/opt/carbide/omnicortex`
-  and records its commit in `.carbide-omnicortex-commit`;
+  and records its commit in `.carbide-omnicortex-commit`. It checks the tree's
+  `VERSION` file (OmniCortex v0.1.2 and later) is `X.Y.Z`; older pins show as
+  `unversioned`;
 - builds the no-PyTorch core environment at `/opt/carbide/venv-omnicortex`
   from OmniCortex's `requirements-core.txt`, the path `carbide-studio.service`
   expects;
 - installs `omnicortex-setup`, which copies that tree to the user's home and
   runs OmniCortex's own installer (`--profile`, `--deploy standalone|proxmox`).
+  `omnicortex-setup --version` prints the version and commit in the image.
 
 The MI50 image manifest records the Carbide commit, hook SHA-256 and payload
 SHA-256. Services stay disabled until the gateway and engine are in the image.
