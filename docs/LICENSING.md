@@ -13,7 +13,7 @@ Do not apply Apache-2.0 to the repository indiscriminately. Carbide deliberately
 | Path | Exact pinned source | Treatment |
 |---|---|---|
 | `platform/mi50-arm` | `HelaFaye/mi50-arm@667cc20f3a75e3758e1f6edda0d14addd14319f5` | Independent project; follow that repository's license decision and per-component notices. |
-| `workbench/omnicortex` | `HelaFaye/OmniCortex@ec667e3de409375dc2a8f978cf38b7bae16bbfeb` | Independent project; its interim rights-reserved status and BSL proposal remain separate. |
+| `workbench/omnicortex` | `HelaFaye/OmniCortex@7995db0932ceb1a0b03f8a4990b1e3144785830c` | Independent project; its interim rights-reserved status and BSL proposal remain separate. |
 
 The exact gitlink entries are mode `160000`; these are not copied source directories. Do not relicense them through Carbide's root.
 

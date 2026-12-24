@@ -3424,3 +3424,11 @@ Not verified: hardware MEM_SYNC behaviour and cache maintenance (QEMU does not m
 - **Checked here:** the full Carbide suite passes. In mi50-arm: the 6.18 patch series applies to 6.18.70; the watchdog, Rockchip DRM, amdgpu and TTM objects cross-compile; all fast checks pass; and the laptop's real prefix manifest (inputs `eb328134…`, MI50 source `448b0c8`, Armbian `db15c9e`) verifies against `667cc20`.
 - **Not yet run:** a full image build at this pin, and any physical MI50 test.
 
+## 2026-12-24 — OmniCortex pin moved to `7995db0` (v0.1.2 preparation; separate pin-update branch)
+
+- **Change:** `workbench/omnicortex` moves from `ec667e3` (an ancestor) to `7995db0932ceb1a0b03f8a4990b1e3144785830c`, OmniCortex `main` after PR #65.
+- **What the range adds:** the root `VERSION` file (`0.1.2`); Buildozer and the browser extensions read it; the Android workflow checks the APK manifest's `versionName`; the release gate requires the tag to match `VERSION`; and the v0.1.2 release notes.
+- **In the image:** the image layer (PR #24) reads `VERSION`, logs `Installed OmniCortex 0.1.2 (<commit>)`, and `omnicortex-setup --version` prints it.
+- **Checked:** PR #65's exact-head CI ran without failures. Its Android job built `omnicortex-0.1.2-arm64-v8a_armeabi-v7a-debug.apk` and checked its manifest `versionName` 0.1.2 against `VERSION` with `aapt`.
+- **Not part of this pin:** the best-effort `linux-armv7` binary was still running, and the `macos-x64` binary job was cancelled before it got a runner; neither affects the ARM64 image. The `v0.1.2` tag and its release assets come separately.
+
