@@ -254,9 +254,21 @@ verify_prefix_manifest() {
   value=$(sed -n 's/^ROCM_VER=//p' "$manifest" | sed -n '1p')
   [ "$value" = "${MI50_ROCM_VER:-6.3.3}" ] \
     || fail "ROCm prefix version mismatch: expected ${MI50_ROCM_VER:-6.3.3}, found ${value:-<missing>}."
+  # The pinned core (mi50-arm 667cc20) builds with Armbian 3342199 and, through
+  # PRIOR_ARMBIAN_REFS in scripts/mi50-prefix-provenance.py, still reuses a
+  # prefix recorded under the previous framework db15c9e when its full input
+  # digest matches. The ROCm cross-build reads nothing from Armbian. Image mode
+  # repeats the authoritative check.
   value=$(sed -n 's/^ARMBIAN_REF=//p' "$manifest" | sed -n '1p')
-  [ "$value" = "${MI50_ARMBIAN_REF:-db15c9ea657a9723dfb62d0c862d17a33987d12a}" ] \
-    || fail "ROCm prefix Armbian ref mismatch: found ${value:-<missing>}."
+  if [ -n "${MI50_ARMBIAN_REF:-}" ]; then
+    [ "$value" = "$MI50_ARMBIAN_REF" ] \
+      || fail "ROCm prefix Armbian ref mismatch: expected $MI50_ARMBIAN_REF, found ${value:-<missing>}."
+  else
+    case "$value" in
+      3342199060c4d79079e2bca39b31ef089697429a|db15c9ea657a9723dfb62d0c862d17a33987d12a) ;;
+      *) fail "ROCm prefix Armbian ref mismatch: found ${value:-<missing>}." ;;
+    esac
+  fi
   value=$(sed -n 's/^MI50_REPO_SHA=//p' "$manifest" | sed -n '1p')
   [[ "$value" =~ ^[0-9a-f]{40}$ ]] || fail 'ROCm prefix manifest has no valid original MI50_REPO_SHA.'
   value=$(sed -n 's/^PREFIX_INPUTS_SHA=//p' "$manifest" | sed -n '1p')
