@@ -39,6 +39,7 @@ pass=0; failn=0
 result() { if [ "$2" -eq 0 ]; then echo "PASS: $1"; pass=$((pass+1)); else echo "FAIL: $1 (exit $2)"; failn=$((failn+1)); fi; }
 . /etc/os-release
 echo "image: $PRETTY_NAME, $(uname -m), $(python3 --version 2>&1)"
+getent hosts ports.ubuntu.com >/dev/null && echo "DNS: ok" || echo "DNS: cannot resolve ports.ubuntu.com"
 mkdir -p /root/OmniCortex && tar -xf /mnt/check/omnicortex.tar -C /root/OmniCortex
 cd /root/OmniCortex || exit 2
 echo "--- installer --check on the image as built"
@@ -49,6 +50,10 @@ if ! python3 -c 'import venv, ensurepip' 2>/dev/null; then
 fi
 echo "--- full Studio install (no PyTorch)"
 python3 scripts/install_product.py --yes --torch none --no-shortcut --no-browser; result "Studio install" $?
+if [ ! -x venv/bin/python ]; then
+  echo "no Studio environment was created; skipping the import and serve checks"
+  failn=$((failn+2))
+else
 venv/bin/python -c 'import numpy, transformers, gguf, jinja2, sklearn, pandas; print("imports ok")'
 result "core imports" $?
 echo "--- Studio serves on loopback"
@@ -68,6 +73,7 @@ done
 kill "$sp" 2>/dev/null; wait "$sp" 2>/dev/null
 [ "$ok" -eq 0 ] || tail -20 /tmp/studio.log
 result "Studio answers on 127.0.0.1:7999" $ok
+fi
 echo "--- --deploy proxmox on a board without Proxmox VE must stop and name Carbide"
 out=$(python3 scripts/install_product.py --deploy proxmox --check 2>&1); rc=$?
 echo "$out" | tail -3
@@ -79,7 +85,7 @@ chmod +x "$WORK/inner.sh"
 
 log "image: $IMAGE"
 log "OmniCortex: $COMMIT (from $OC_REPO)"
-systemd-nspawn --quiet --image="$IMAGE" --volatile=overlay --resolv-conf=copy-host \
+systemd-nspawn --quiet --image="$IMAGE" --volatile=overlay --resolv-conf=replace-host \
   --bind-ro="$WORK:/mnt/check" --setenv=DEBIAN_FRONTEND=noninteractive \
   /bin/bash /mnt/check/inner.sh
 status=$?
