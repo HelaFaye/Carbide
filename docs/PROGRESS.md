@@ -3408,3 +3408,10 @@ Not verified: hardware MEM_SYNC behaviour and cache maintenance (QEMU does not m
 - **Image check:** `scripts/check-omnicortex-in-image.sh` runs the installer inside a built image's ARM64 userland with systemd-nspawn and a throwaway overlay.
 - **Not verified yet:** the image check on the 2026-12-24 image, a full image build with this layer, and any board boot.
 
+## 2026-12-24 — OmniCortex version shown by the image layer
+
+- `image/carbide-customize-image.sh` now reads OmniCortex's `VERSION` file, which v0.1.2 added. It refuses one that is not a regular `X.Y.Z` file. Older pins are logged as `unversioned`.
+- The build log line now reads `Installed OmniCortex <version> (<commit>)`.
+- `omnicortex-setup --version` prints `OmniCortex <version> (commit <sha>)`, and the first-run copy message names the version too.
+- Tests: `tests/test_carbide_customize_image.py` adds the version-display and malformed-version cases. The full suite passes (170). Not yet seen in a built image.
+
