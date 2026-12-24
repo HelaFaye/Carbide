@@ -3394,3 +3394,11 @@ Not verified: hardware MEM_SYNC behaviour and cache maintenance (QEMU does not m
 - **Cause:** the Armbian kernel worktree is created as root inside Docker, so the host user's git refused it, and Armbian's patch commits put its HEAD 278 commits after `kernel_source_ref`.
 - **Change:** mi50-arm PR #25 fixed the lookup and merged at `48c9b33288070cfda133851d18bb1c9cd6cc845b`. `platform/mi50-arm` moves there from `71efc86` (an ancestor). No kernel, kernel config, patch or image content changes; VexRock pins the same commit.
 - **Not verified yet:** a successful local build at this pin, and any hardware run.
+
+## 2026-12-24 — OmniCortex and its installer in the Carbide image (Carbide image layer)
+
+- **Change:** image builds now add Carbide's own layer through the MI50 core's downstream hook and payload contract. `image/build-platform-base.sh` archives the `workbench/omnicortex` gitlink commit as the payload `carbide-omnicortex-src.tar` and exports `MI50_DOWNSTREAM_*`. `image/carbide-customize-image.sh` runs in the image chroot. It installs that OmniCortex tree at `/opt/carbide/omnicortex`, builds `/opt/carbide/venv-omnicortex` from `requirements-core.txt`, and adds `omnicortex-setup`, which runs OmniCortex's installer from a per-user copy, including `--deploy standalone|proxmox`. The launcher passes its OmniCortex clone to the adapter. A Carbide tree with uncommitted or untracked files is refused (the MI50 core requires the same), so `/build/` and `__pycache__/` are now ignored and the 34 committed `.pyc` files are untracked.
+- **Tests:** `tests/test_carbide_customize_image.py` runs the hook on a fixture rootfs (install, missing payload, non-git-archive tar, path traversal, existing install). `tests/test_image_build_entrypoint.py` checks the exported layer, payload SHA-256 and tar commit, that `patch` mode stages nothing, and that a dirty tree is refused.
+- **Image check:** `scripts/check-omnicortex-in-image.sh` runs the installer inside a built image's ARM64 userland with systemd-nspawn and a throwaway overlay.
+- **Not verified yet:** the image check on the 2026-12-24 image, a full image build with this layer, and any board boot.
+

@@ -160,7 +160,7 @@ printf '  OmniCortex: %s @ %s\n' "$OMNICORTEX_SOURCE" "$OMNICORTEX_SHA"
 printf '  Carbide build:    %s\n' "$CARBIDE_BUILD"
 printf '  MI50 builder:     %s\n' "$BUILDER_ROOT"
 printf '  OmniCortex build: %s\n' "$OMNICORTEX_BUILD"
-log 'OmniCortex is kept in its own build directory and is not rebuilt by the MI50 base-image step.'
+log 'OmniCortex keeps its own build directory; image builds stage its gitlink commit into the image (image/carbide-customize-image.sh).'
 
 verify_containerd_root() {
   local expected actual docker_root containerd_bin inspection attempt ready
@@ -218,7 +218,7 @@ run_adapter() {
   # adapter's repository-root contract.
   (
     cd "$CARBIDE_SOURCE" || fail "Could not enter Carbide checkout: $CARBIDE_SOURCE"
-    MI50_BUILDER_ROOT="$BUILDER_ROOT" \
+    MI50_BUILDER_ROOT="$BUILDER_ROOT" OMNICORTEX_SOURCE_DIR="$OMNICORTEX_SOURCE" \
       bash "$ADAPTER" --platform-source "$MI50_SOURCE" "$mode" "$@"
   )
 }

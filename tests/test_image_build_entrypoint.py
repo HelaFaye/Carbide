@@ -34,6 +34,9 @@ def init_repo(path: Path, *, include_builder=False):
         builder.write_text(
             '#!/usr/bin/env bash\n'
             'printf "%s\\n" "$@" > "$CARBIDE_TEST_ARGS"\n'
+            'if [ -n "${CARBIDE_TEST_LAYER:-}" ]; then\n'
+            '  env | grep "^MI50_DOWNSTREAM_" | sort > "$CARBIDE_TEST_LAYER"\n'
+            'fi\n'
             'if [ -n "${CARBIDE_TEST_ENV:-}" ]; then\n'
             '  printf "%s\\n" "$MI50_PREFIX_LEGACY_SOURCE_LABEL" > "$CARBIDE_TEST_ENV"\n'
             'fi\n'
@@ -59,7 +62,85 @@ def install_adapter(root: Path) -> Path:
     return adapter
 
 
+def add_omnicortex_layer(root: Path, temp: Path) -> str:
+    """Give the fixture Carbide an OmniCortex gitlink, the hook and an origin."""
+    oc = temp / "omnicortex-source"
+    oc.mkdir()
+    run(["git", "init", "-q", str(oc)])
+    (oc / "requirements-core.txt").write_text("")
+    run(["git", "-C", str(oc), "add", "-A"])
+    run(["git", "-C", str(oc), "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "oc"])
+    oc_commit = run(["git", "-C", str(oc), "rev-parse", "HEAD"]).stdout.strip()
+    run(["git", "-C", str(root), "update-index", "--add", "--cacheinfo", f"160000,{oc_commit},workbench/omnicortex"])
+    run(["git", "-C", str(root), "config", "-f", ".gitmodules", "submodule.workbench/omnicortex.path",
+         "workbench/omnicortex"])
+    run(["git", "-C", str(root), "config", "-f", ".gitmodules", "submodule.workbench/omnicortex.url", oc.as_uri()])
+    run(["git", "-C", str(root), "add", ".gitmodules"])
+    (root / "workbench/omnicortex").mkdir(parents=True)   # as a checkout leaves an uninitialized submodule
+    hook = root / "image/carbide-customize-image.sh"
+    hook.parent.mkdir(parents=True, exist_ok=True)
+    hook.write_text("#!/usr/bin/env bash\ntrue\n")
+    run(["git", "-C", str(root), "add", "image/carbide-customize-image.sh"])
+    run(["git", "-C", str(root), "commit", "-qm", "layer"])
+    run(["git", "-C", str(root), "remote", "add", "origin", "https://github.com/HelaFaye/Carbide.git"])
+    return oc_commit
+
+
 class ImageEntrypointTests(unittest.TestCase):
+    def test_image_modes_stage_the_omnicortex_layer_and_payload(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            temp = Path(tmp)
+            root = temp / "carbide"
+            platform_source = temp / "platform-source"
+            init_repo(root)
+            init_repo(platform_source, include_builder=True)
+            add_platform_submodule(root, platform_source)
+            oc_commit = add_omnicortex_layer(root, temp)
+            adapter = install_adapter(root)
+            # Stage only the adapter: add -A would drop the gitlink, whose directory is absent.
+            run(["git", "-C", str(root), "add", "image/build-platform-base.sh"])
+            run(["git", "-C", str(root), "commit", "-qm", "adapter"])
+            layer = temp / "layer.txt"
+            env = os.environ.copy()
+            env.update(CARBIDE_TEST_ARGS=str(temp / "args.txt"), CARBIDE_TEST_LAYER=str(layer),
+                       OMNICORTEX_SOURCE_DIR=str(temp / "omnicortex-source"),
+                       MI50_BUILDER_ROOT=str(temp / "builder"))
+            run(["bash", str(adapter), "image", "--check-only"], cwd=root, env=env)
+            got = dict(line.split("=", 1) for line in layer.read_text().splitlines())
+            self.assertEqual(got["MI50_DOWNSTREAM_ID"], "carbide")
+            self.assertEqual(got["MI50_DOWNSTREAM_REPOSITORY"], "https://github.com/HelaFaye/Carbide.git")
+            self.assertEqual(got["MI50_DOWNSTREAM_HOOK_PATH"], "image/carbide-customize-image.sh")
+            self.assertEqual(got["MI50_DOWNSTREAM_PAYLOAD_NAME"], "carbide-omnicortex-src.tar")
+            payload = Path(got["MI50_DOWNSTREAM_PAYLOAD_PATH"])
+            self.assertEqual(payload, temp / "builder/artifacts/carbide-omnicortex" / f"omnicortex-{oc_commit}.tar")
+            import hashlib, tarfile
+            self.assertEqual(hashlib.sha256(payload.read_bytes()).hexdigest(), got["MI50_DOWNSTREAM_PAYLOAD_SHA256"])
+            with tarfile.open(payload) as tar:
+                self.assertEqual(tar.pax_headers.get("comment"), oc_commit)
+
+            # patch mode builds no image, so it stages no layer.
+            layer.unlink()
+            run(["bash", str(adapter), "patch", "--check-only"], cwd=root, env=env)
+            self.assertEqual(layer.read_text(), "")
+
+    def test_image_layer_refuses_a_dirty_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            temp = Path(tmp)
+            root = temp / "carbide"
+            platform_source = temp / "platform-source"
+            init_repo(root)
+            init_repo(platform_source, include_builder=True)
+            add_platform_submodule(root, platform_source)
+            add_omnicortex_layer(root, temp)
+            adapter = install_adapter(root)            # left uncommitted: the tree is dirty
+            env = os.environ.copy()
+            env.update(CARBIDE_TEST_ARGS=str(temp / "args.txt"),
+                       OMNICORTEX_SOURCE_DIR=str(temp / "omnicortex-source"))
+            result = run(["bash", str(adapter), "image"], cwd=root, env=env, check=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("uncommitted changes", result.stdout)
+            self.assertFalse((temp / "args.txt").exists())
+
     def test_forwards_arguments_from_exact_pinned_submodule(self):
         with tempfile.TemporaryDirectory() as tmp:
             temp = Path(tmp)

@@ -1,3 +1,8 @@
 # Board-side ./check and ./test reports
 carbide-check-*.log
 carbide-test-*.log
+
+# Local launcher build/test output and Python bytecode
+/build/
+__pycache__/
+*.pyc
