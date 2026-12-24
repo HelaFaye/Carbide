@@ -3432,3 +3432,12 @@ Not verified: hardware MEM_SYNC behaviour and cache maintenance (QEMU does not m
 - **Checked:** PR #65's exact-head CI ran without failures. Its Android job built `omnicortex-0.1.2-arm64-v8a_armeabi-v7a-debug.apk` and checked its manifest `versionName` 0.1.2 against `VERSION` with `aapt`.
 - **Not part of this pin:** the best-effort `linux-armv7` binary was still running, and the `macos-x64` binary job was cancelled before it got a runner; neither affects the ARM64 image. The `v0.1.2` tag and its release assets come separately.
 
+## 2026-12-24 — MI50 gitlink corrected to `667cc20` (regression from PRs #24/#25)
+
+- **Found:** after PR #26 merged, `platform/mi50-arm` on `main` was `6ba8629`, a mi50-arm commit from 2026-12-17, not `667cc20`.
+  - PR #24, the version display, staged with `git add -A` from a checkout whose submodule sat at `6ba8629`, so it moved the gitlink back by accident.
+  - PR #25's `git add -A` then re-staged that commit over the intended `667cc20`.
+  - The README, HANDOFF, LICENSING and PROGRESS already named `667cc20`, and CI had no check comparing them.
+- **Fix:** the gitlink is now `667cc20f3a75e3758e1f6edda0d14addd14319f5`. New `tests/test_pinned_gitlinks.py` requires the README status line and the LICENSING row for each submodule to name the index gitlink. It fails on `0ca32e8` and passes here.
+- **Image impact:** none so far. No image was built from `main` between those merges and this fix.
+
