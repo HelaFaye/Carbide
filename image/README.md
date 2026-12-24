@@ -31,6 +31,30 @@ a Proxmox host. Conversely, a Proxmox worker guest must not carry the full
 workbench dependency tree merely to keep management features available.
 
 
+## OmniCortex in the image
+
+Image builds (`all`, `image`) add Carbide's own layer through the MI50 core's
+hash-verified downstream contract. `build-platform-base.sh` archives the
+`workbench/omnicortex` gitlink commit (`git archive`) as the payload, and
+`carbide-customize-image.sh` runs in the image chroot after the MI50 core
+customizer. It:
+
+- installs that exact OmniCortex tree read-only at `/opt/carbide/omnicortex`
+  and records its commit in `.carbide-omnicortex-commit`;
+- builds the no-PyTorch core environment at `/opt/carbide/venv-omnicortex`
+  from OmniCortex's `requirements-core.txt`, the path `carbide-studio.service`
+  expects;
+- installs `omnicortex-setup`, which copies that tree to the user's home and
+  runs OmniCortex's own installer (`--profile`, `--deploy standalone|proxmox`).
+
+The MI50 image manifest records the Carbide commit, hook SHA-256 and payload
+SHA-256. Services stay disabled until the gateway and engine are in the image.
+The build refuses an uncommitted Carbide tree.
+
+`scripts/check-omnicortex-in-image.sh` runs the OmniCortex installer inside an
+already-built image's own ARM64 userland (systemd-nspawn with a throwaway
+overlay and QEMU user emulation) without booting or modifying the image.
+
 ## Build the current platform base
 
 This deliverable is the MI50/Resolute **platform base**, not yet the complete
