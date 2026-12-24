@@ -322,7 +322,7 @@ including `all --check-only`, are forwarded unchanged.
 Example using the requested external checkout:
 
 ```bash
-MI50_PLATFORM_SOURCE_DIR=/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/mi50-arm \
+MI50_PLATFORM_SOURCE_DIR=$VOL/mi50-arm \
   bash image/build-platform-base.sh all --check-only
 ```
 
@@ -339,7 +339,7 @@ source-pin policy tests, pinned/external image-adapter tests, and the static
 ARM64 gateway cross-build.
 
 The current execution environment still does not expose the maintainer's
-`/run/media/hela/...` mount. The workstation checkout has not been inspected
+external build volume ($VOL). The workstation checkout has not been inspected
 or built from this environment. Next: run the documented preflight on the
 workstation with the external source-path command above, then start the
 platform build only after that preflight passes.
@@ -1831,14 +1831,14 @@ rebuilds it and writes a manifest.
 ### Maintainer workstation state observed
 
 - Carbide build checkout:
-  `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/Carbide-mi50-image-build`,
+  `$VOL/Carbide-mi50-image-build`,
   detached at the pre-gitlink-update base `e59d198ebb89b1e920695a2b958ccdf99510faa8`.
 - Isolated MI50 build checkout:
-  `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/mi50-arm-image-build-e3c1d2a`,
+  `$VOL/mi50-arm-image-build-e3c1d2a`,
   clean detached at `2e85fe5a153a0744a468bc2de1173d66bc8147a5`. Directory name retains its earlier `e3c1d2a`
   label; the actual HEAD is authoritative.
 - Persistent cross-build workspace:
-  `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/mi50-builder/ArmbianOPi5P/build/cache/mi50-arm64-cross`.
+  `$VOL/mi50-builder/ArmbianOPi5P/build/cache/mi50-arm64-cross`.
   The target prefix occupies approximately 2.9 GiB.
 - Cached source checkouts `rocm-cmake`, `llvm-project`, `ROCR-Runtime`,
   `rocminfo`, `HIP` and `clr` report exact tag `rocm-6.3.3` and ROCm
@@ -2003,7 +2003,7 @@ step.
 ### 1. Inspect the retained checkouts before changing any refs
 
 ```bash
-VOL=/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7
+VOL=/path/to/build-volume   # the external drive holding the Carbide, mi50-arm and OmniCortex clones
 CARBIDE_SOURCE="$VOL/Carbide"
 MI50_SOURCE="$VOL/mi50-arm"
 OMNI_SOURCE="$VOL/OmniCortex"
@@ -2244,7 +2244,7 @@ MI50 standard CI [47791817058](https://github.com/HelaFaye/mi50-arm/actions/runs
 After verifying `git status --short` in the retained Carbide and MI50 repositories, fetch/fast-forward the existing MI50 checkout and Carbide feature branch. Confirm the separate MI50 HEAD equals the new Carbide `platform/mi50-arm` gitlink; do not clone replacement repositories or overwrite local work. Then, from the Carbide repo root:
 
 ```bash
-VOL=/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7
+VOL=/path/to/build-volume   # the external drive holding the Carbide, mi50-arm and OmniCortex clones
 sudo -v
 MI50_BUILDER_ROOT="$VOL/mi50-arm/build" \
   bash image/build-platform-base.sh \
@@ -2283,10 +2283,10 @@ The current Carbide source branch is `feat/arm64-platform-image-build`. The MI50
 
 Read `docs/LOCAL-BUILD.md` before using the local launcher. Canonical source paths:
 
-- Carbide: `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/Carbide`
-- MI50: `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/mi50-arm`
-- OmniCortex: `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/OmniCortex`
-- External containerd root requested by maintainer: `/run/media/hela/19c7eeb5-52f1-4c37-8483-e37745655fc7/docker-root`
+- Carbide: `$VOL/Carbide`
+- MI50: `$VOL/mi50-arm`
+- OmniCortex: `$VOL/OmniCortex`
+- External containerd root requested by maintainer: `$VOL/docker-root`
 
 The new `scripts/build-local.sh` accepts `--carbide-source`, `--mi50-source`, `--omnicortex-source`, `--builder-root` and optional `--containerd-root`. It compares independent clone HEADs with the two Carbide gitlinks, refuses dirty source checkouts, creates each separate `build/` directory and never fetches/clones/updates/reset/stashes any source repository. It does not build OmniCortex during the MI50 platform-base stage.
 

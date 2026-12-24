@@ -250,6 +250,18 @@ class LocalBuildLauncherTests(unittest.TestCase):
             self.assertLess(recorded.index("test-gate"), len(recorded) - 1)
 
 
+    def test_sources_have_no_machine_specific_default(self):
+        script = (ROOT / "scripts/build-local.sh").read_text() if "ROOT" in globals() else \
+            (Path(__file__).resolve().parents[1] / "scripts/build-local.sh").read_text()
+        self.assertNotIn("/run/media/", script)
+        with tempfile.TemporaryDirectory() as raw:
+            env = {k: v for k, v in os.environ.items()
+                   if k not in ("CARBIDE_VOLUME", "CARBIDE_SOURCE_DIR", "MI50_SOURCE_DIR", "OMNICORTEX_SOURCE_DIR")}
+            result = subprocess.run(["bash", str(Path(__file__).resolve().parents[1] / "scripts/build-local.sh"), "status"],
+                                    env=env, cwd=raw, text=True, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Name the source clones", result.stdout + result.stderr)
+
     def test_prefix_armbian_ref_check_follows_the_pinned_core(self):
         for ref, ok in (("3342199060c4d79079e2bca39b31ef089697429a", True),
                         ("db15c9ea657a9723dfb62d0c862d17a33987d12a", True),
